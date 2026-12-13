@@ -3,6 +3,7 @@
 //
 //   globe.json               { generatedAt, asOf, countries: { [cc]: { cheapest, cheapestRoundTrip, cheapestOneWay } } }
 //                            every country; each Fare|null; cheapest = the round trip if any, else the one-way
+//                            globe.json also has `coverage` (counts against countries with a commercial airport)
 //   globe/YYYY-MM.json        same, for fares departing that month (the UI merges months for a range)
 //   cheapest.json             { generatedAt, asOf, fares, roundTrip, oneWay }  cheapest per country, sorted
 //   country/CC.json           { generatedAt, asOf, country, cheapest*, fares (one row per city per trip type), facts, stitched? }
@@ -133,7 +134,8 @@ export function buildSnapshot(input: SnapshotInput): Snapshot {
       allCountries.map((cc) => [cc, { cheapest: orNull(headline(b, cc)), cheapestRoundTrip: orNull(b.rt.get(cc)), cheapestOneWay: orNull(b.ow.get(cc)) }]),
     ),
   });
-  files.set("globe.json", globeDoc(bestAll));
+  const coverage = coverageOf(status, allCountries);
+  files.set("globe.json", { ...globeDoc(bestAll), coverage });
   for (const [m, best] of bestByMonth) files.set(`globe/${m}.json`, globeDoc(best));
   const ranked = (list: Fare[]) => list.sort((a, b) => a.priceUsd - b.priceUsd).slice(0, CHEAPEST_LIMIT).map(toApi);
   const withFare = allCountries.filter((cc) => headline(bestAll, cc));
@@ -199,7 +201,7 @@ export function buildSnapshot(input: SnapshotInput): Snapshot {
   return {
     files,
     status,
-    coverage: coverageOf(status, allCountries),
+    coverage,
     stats: {
       fares: fares.length,
       rejected,

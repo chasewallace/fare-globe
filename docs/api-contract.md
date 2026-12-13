@@ -67,3 +67,6 @@ Round trip and one-way are kept apart everywhere; nothing mixes them silently.
 
 ## Weak prices (Dec 13)
 Fare, optional: `weak: true` on a country's best fare of a trip type when it comes from a single observation (one itinerary for that country and trip type, and at most one day in the route's price history) AND is >= 40% above the median of the same-trip best fares of the 5 nearest countries with a fare (needs >= 3). A single observation alone is not weak. Set wherever that fare object appears (`cheapest*`, country rows). The UI shows a small muted "limited data" tag; the fare is never hidden. Rule and constants: `src/coverage.ts`, `WEAK` in `src/config.ts`.
+
+## Coverage (Dec 13)
+`globe.json` has `coverage: { countriesWithCommercialAirport, withAnyFare, withRoundTrip, withOneWay, weak, basis }`. The denominator is the countries on the globe with at least one commercial airport (226), not all 242: many globe entries are territories with no scheduled service. The list is `data/commercial-airports.json`, built by `scripts/build-commercial.ts` from Travelpayouts' static airports.json (`iata_type == "airport"` and `flightable`); details in docs/search-plan.md. The Country index shows "Round-trip fares for N of 226 countries with an airport" (one-way in one-way view).

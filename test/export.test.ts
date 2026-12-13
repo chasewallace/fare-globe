@@ -50,6 +50,11 @@ describe("export-snapshot (synthetic API, no network)", () => {
     expect(globe.countries.MN.cheapest).toBeNull(); // every country present, null = no fare
     expect(globe.countries.US).toBeUndefined(); // international only
     expect(r.stats.countriesWithFare).toBe(3); // AR, CL, UY
+    // coverage is measured against countries with a commercial airport, not all countries on the globe
+    expect(Object.keys(globe.countries).length).toBe(242);
+    expect(globe.coverage).toMatchObject({ countriesWithCommercialAirport: 226, withAnyFare: 3, withRoundTrip: 3, withOneWay: 2 });
+    expect(globe.coverage.basis).toMatch(/commercial airport/);
+    expect(r.coverage).toEqual(globe.coverage);
     const ar = read(join(t.out, "combos/AR.json"));
     const bueScl = ar.combos.find((c: any) => c.cityA === "BUE" && c.cityB === "SCL");
     expect(bueScl.headline).toMatchObject({ structure: "open-jaw-estimate", total: 790, estimate: true }); // ½·760 + ½·820

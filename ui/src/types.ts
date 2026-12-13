@@ -136,9 +136,20 @@ export interface GlobeEntry {
   cheapestOneWay?: Fare | null;
 }
 
+/** Counts against countries with a commercial airport (globe.json only; optional). */
+export interface Coverage {
+  countriesWithCommercialAirport: number;
+  withAnyFare: number;
+  withRoundTrip: number;
+  withOneWay: number;
+  weak: number;
+  basis?: string;
+}
+
 export interface GlobeResponse {
   asOf: ISOTime;
   countries: Record<string, GlobeEntry>;
+  coverage?: Coverage;
 }
 
 export interface CheapestResponse {

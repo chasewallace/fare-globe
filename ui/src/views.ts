@@ -39,7 +39,7 @@ import {
 import { bandFor, colorFor } from "./scale";
 import { buildRoute, comboTitle, headlineOf, sortOptions, ticketCount, type Route } from "./trip";
 import { faresForTrip, otherTypeLabel, type Shown, type TripType } from "./triptype";
-import type { Combo, CountryResponse, Fare, GlobeResponse, Option, Range, Stitched, Structure } from "./types";
+import type { Combo, CountryResponse, Coverage, Fare, GlobeResponse, Option, Range, Stitched, Structure } from "./types";
 import { isVisited } from "./visited";
 
 export type View = "anywhere" | "country" | "dates";
@@ -215,7 +215,7 @@ export function homeHtml(m: HomeModel): string {
       m.error,
     )}</div><button type="button" class="link" data-action="retry">Try again</button></div>`;
   } else if (m.view === "country") {
-    body += countryIndex(m.shown, m.trip);
+    body += countryIndex(m.shown, m.trip, m.globe?.coverage);
   } else if (m.loading && !m.fares) {
     body += `<div class="footnote">Loading fares…</div>` + skeletonRows(6);
   } else if (m.fares && !m.fares.length) {
@@ -260,7 +260,14 @@ function rareSlotHtml(f: Fare): string {
 }
 
 /** Country view: every destination A–Z, with its cheapest fare or "No fare". */
-function countryIndex(shown: Map<string, Shown>, trip: TripType): string {
+/** "Round-trip fares for 160 of 226 countries with an airport" (coverage is never measured against all 242). */
+export function coverageText(c: Coverage | undefined, trip: TripType): string {
+  if (!c || !c.countriesWithCommercialAirport) return "";
+  const n = trip === "rt" ? c.withRoundTrip : c.withOneWay;
+  return `${trip === "rt" ? "Round-trip" : "One-way"} fares for ${n} of ${c.countriesWithCommercialAirport} countries with an airport`;
+}
+
+function countryIndex(shown: Map<string, Shown>, trip: TripType, coverage?: Coverage): string {
   const list = allCountries()
     .filter((c) => !NOT_A_DESTINATION.has(c.cc))
     .sort((a, b) => a.name.localeCompare(b.name));
@@ -274,7 +281,8 @@ function countryIndex(shown: Map<string, Shown>, trip: TripType): string {
       </button></li>`;
     })
     .join("");
-  return `<div class="caption">Tap a country on the globe, or pick one</div><ol class="rank-list index">${rows}</ol>`;
+  const cov = coverageText(coverage, trip);
+  return `<div class="caption">Tap a country on the globe, or pick one</div>${cov ? `<div class="footnote muted">${esc(cov)}</div>` : ""}<ol class="rank-list index">${rows}</ol>`;
 }
 
 function rangeRow(m: HomeModel): string {

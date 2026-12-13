@@ -155,6 +155,8 @@ export async function runExport(o: ExportOptions): Promise<ExportReport> {
     const snap = buildSnapshot({ fares, geo, now: t, history: await loadHistory(d) });
     report.stats = snap.stats;
     report.coverage = snap.coverage;
+    const cv = snap.coverage;
+    log(`coverage (of ${cv.countriesWithCommercialAirport} countries with a commercial airport): any fare ${cv.withAnyFare}, round trip ${cv.withRoundTrip}, one-way ${cv.withOneWay}, weak ${cv.weak}`);
     if (snap.status) await saveCountryStatus(d, snap.status, new Date(t).toISOString());
     if (snap.stats.countriesWithFare === 0) throw new ExportError("export produced zero countries with a fare");
 
