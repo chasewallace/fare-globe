@@ -98,6 +98,43 @@ export const TRIP_ENGINE = {
   maxHubWaitDays: 2, maxRejoinDays: 2, maxHomeGapDays: 3,
   alternatives: 3, maxCandidates: 50_000, maxWaitingFor: 12,
 } as const;
+/**
+ * Dates pull (docs/dates-anywhere.md, src/datespull.ts). Denser real date calendars for countries that already
+ * have a fare, so the date filter and the Anywhere-by-month list have more than one date pair per month.
+ * OFF by default: the nightly spends nothing new until Chase turns it on (`enabled: true`, or `--dates` on the
+ * export). Two parts, both only when enabled:
+ * - denseSweep: the outbound sweep asks `unique=false` (every cached date to every destination) instead of
+ *   `unique=true` (one row per destination per month). Same calls; pages when a response is capped at 1,000.
+ * - per-route calendars: `prices_for_dates` with origin and destination and no `departure_at` (every cached
+ *   date for the route, all months at once), for the cheapest countries first, `citiesPerCountry` cities each:
+ *   round trip from WAS, one-way home (X -> WAS, includes BWI arrivals), one-way out from WAS, round trip from
+ *   BWI where BWI fares were seen. A cell with rows is asked again after `recheckHours`, an empty one after
+ *   `recheckEmptyDays`. At most `nightlyMax` calls, taken out of the fill (4% yield on Dec 13).
+ * - refresh runs (`--refresh`, the refresh workflow): only the `refreshTop` cheapest countries' cells that are
+ *   `refreshHours` old, at most `refreshMax` calls a run, so the trips at the top of the list are re-read from
+ *   the cache several times a day. They share the UTC day's ledger with the nightly (850 a day in total).
+ */
+export const DATES_PULL = {
+  enabled: false,
+  denseSweep: true,
+  nightlyMax: 300,
+  citiesPerCountry: 2,
+  recheckHours: 20,
+  recheckEmptyDays: 7,
+  refreshTop: 30,
+  refreshHours: 5,
+  refreshMax: 60,
+} as const;
+
+/**
+ * Freshness (docs/dates-anywhere.md). Fares are cached quotes from other people's searches, 0-7 days old when
+ * pulled and kept in SQLite for RETENTION_DAYS. With `enabled`, the export only builds trips from fares found
+ * within `maxAgeDays` (every piece of a "2 tickets" trip included), so older quotes are hidden, not shown
+ * dimmed. History and the rotation still keep everything. OFF by default (today's behaviour: shown with age).
+ * Dec 13 snapshot: round trips from DC reach 99 countries at <= 7 days, 77 at <= 4, 71 at <= 3, 56 at <= 2.
+ */
+export const FRESH = { enabled: false, maxAgeDays: 3 } as const;
+
 export const NEAR_MONTHS = 6; // months 0..5 refresh daily, the rest twice a week
 export const MONTHS_AHEAD = 12;
 

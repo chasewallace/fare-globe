@@ -40,10 +40,13 @@ jobs:
 
       # Fails (non-zero) on: missing token, every pull erroring, one_way=false returning no RT rows,
       # or zero countries with a fare. Nothing is committed in that case.
+      # With daytime refresh runs on (DATES_REFRESH repository variable "true", .github/workflows/refresh.yml),
+      # the nightly leaves 180 calls of the UTC day's 850 for the three refresh runs (60 each).
       - name: Export snapshot
         env:
           TRAVELPAYOUTS_TOKEN: ${{ secrets.TRAVELPAYOUTS_TOKEN }}
-        run: npm run export -- --max-calls 850
+          MAX_CALLS: ${{ vars.DATES_REFRESH == 'true' && '670' || '850' }}
+        run: npm run export -- --max-calls "$MAX_CALLS"
 
       # Rare-find pushes (src/alerts.ts gates, src/ntfy.ts). Runs on the fresh snapshot and records its find
       # state in data/antipode.sqlite, so it sits before the commit. Skips cleanly when the NTFY_TOPIC secret

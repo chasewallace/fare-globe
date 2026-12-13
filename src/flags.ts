@@ -35,6 +35,12 @@ export const FLAGS = {
   // Rare finds (PR #14): the "Rare find" / "Unverified" tags and the pinned rare-find row in the UI. Off by
   // default; ?flags=rareFind. Its backend switch is the ALERTS_ENABLED repository variable (nightly ntfy pushes), off unless "true".
   rareFind: false,
+  // Anywhere by month (ui/src/when.ts): month chips on the Anywhere list set a whole-month date filter, with the
+  // number of countries that have a complete trip that month. Off by default; ?flags=monthPicker
+  monthPicker: false,
+  // Live check on every list row (ui/src/when.ts): the fare's age and a "Check live" link that opens a new live
+  // search for the same trip and dates. Off by default; ?flags=liveCheck
+  liveCheck: false,
 };
 
 export type FeatureName = keyof typeof FLAGS;

@@ -59,7 +59,7 @@ export async function runPullInvocation(
   geo: Geo,
   now: number,
   makeClient: (maxRequests: number) => TpClient,
-  opts: { queueLimit?: number } = {},
+  opts: { queueLimit?: number; /** dense sweep (DATES_PULL); default from config */ dense?: boolean } = {},
 ): Promise<InvocationResult> {
   const day = utcDay(now);
   const ledger = await db.getLedger(d, day);
@@ -92,7 +92,7 @@ export async function runPullInvocation(
       if (!r) continue;
       const before = client.count;
       try {
-        const p = await pullRoute(client, r, { pulledAt, cityCode: geo.cityCode });
+        const p = await pullRoute(client, r, { pulledAt, cityCode: geo.cityCode }, { dense: opts.dense });
         fares.push(...p.fares);
         const cell = sweepCell(r, p.fares, now, sweepPrev.get(`sweep:${r.origin}:-:${r.month}:${r.oneWay === false ? "rt" : "ow"}`));
         if (cell) sweep.push(cell);

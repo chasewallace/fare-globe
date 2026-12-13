@@ -23,6 +23,7 @@ import { TripBuilder } from "./tripbuilder/controller";
 import { gridDatesFile, gridSectionHtml, loadGrid, onGridAction } from "./date-grid";
 import { chipText, DEFAULT_FLEX, matches, monthsFor, nothingText, parseFilter, parseFlex, undatedCheapest, writeFilter, type DateFilter, type DatesFile, type Flex } from "./dates";
 import { shownFor, shownMap, type Shown } from "./shown";
+import { countriesInMonth, monthFilter, upcomingMonths, type MonthChip } from "./when";
 import type { Fare, GlobeResponse } from "./types";
 import { airportLatLng, antipodeHtml, byKmToGo, countryHtml, FLAGS, homeHtml, ladderRungs, type AntipodeModel, type CountryModel, type View } from "./views";
 import type { StatesResponse } from "./types";
@@ -219,6 +220,24 @@ async function loadDates() {
   refreshAll();
 }
 
+/**
+ * Month chips (FLAGS.monthPicker): load the next 12 month files once, so each chip can show how many countries
+ * have a complete trip that month. The same files then serve the month filter itself.
+ */
+async function loadMonths() {
+  if (!FLAGS.monthPicker) return;
+  const need = upcomingMonths().filter((m) => !state.dateFiles.has(m));
+  if (!need.length) return;
+  const got = await Promise.allSettled(need.map((m) => api.dates(m)));
+  got.forEach((r, i) => state.dateFiles.set(need[i], r.status === "fulfilled" ? r.value.data : null));
+  if (!state.card) render();
+}
+
+function monthChips(): MonthChip[] | null {
+  if (!FLAGS.monthPicker) return null;
+  return upcomingMonths().map((ym) => ({ ym, count: state.dateFiles.has(ym) ? countriesInMonth(state.dateFiles.get(ym)) : null }));
+}
+
 function refreshAll() {
   state.fares = listFares();
   repaint();
@@ -368,6 +387,7 @@ function render() {
       globe: state.globe,
       fares: state.fares,
       states: statesOn() && state.statesDoc ? statesShown() : null,
+      months: monthChips(),
       loading: state.loading,
       error: state.error,
       cached: state.cached,
@@ -706,6 +726,13 @@ bodyEl.addEventListener("click", (e) => {
     case "retry":
       loadHome();
       break;
+    case "when-month": {
+      // Anywhere by month (FLAGS.monthPicker): "" = any time (clears the filter), else the whole month.
+      if (!FLAGS.monthPicker) return;
+      const ym = t.dataset.ym ?? "";
+      setDates(/^\d{4}-\d{2}$/.test(ym) ? monthFilter(ym) : null);
+      break;
+    }
     case "flex": {
       const flex: Flex = parseFlex(t.dataset.flex);
       state.flex = flex;
@@ -877,6 +904,7 @@ async function boot() {
   renderChip();
   loadHome();
   loadDates(); // a date filter from the URL (?d=...) survives a PWA restart
+  loadMonths(); // FLAGS.monthPicker only
   loadStates(); // FLAGS.usStates only
   loadPlaces().then(() => state.card && render());
   try {
