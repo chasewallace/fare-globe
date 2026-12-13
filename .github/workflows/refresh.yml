@@ -43,14 +43,6 @@ jobs:
       - name: Build (sanity check that the site builds with the new snapshot)
         run: npm run build
 
+      # Same push as the nightly (scripts/push-snapshot.sh): commits on top of the newest main, retries if main moved.
       - name: Commit snapshot
-        run: |
-          git config user.name "antipode-bot"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A data/antipode.sqlite public/api
-          if git diff --cached --quiet; then
-            echo "Snapshot unchanged, nothing to commit."
-            exit 0
-          fi
-          git commit -m "Daytime refresh $(date -u +%Y-%m-%dT%H:%MZ)"
-          git push origin HEAD:main
+        run: bash scripts/push-snapshot.sh "Daytime refresh $(date -u +%Y-%m-%dT%H:%MZ)" data/antipode.sqlite public/api
