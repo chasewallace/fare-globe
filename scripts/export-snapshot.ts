@@ -25,6 +25,7 @@ import { getLedger, loadFares } from "../src/db";
 import { buildSnapshot, type SnapshotStats } from "../src/export";
 import { createGeo } from "../src/geo";
 import { loadHistory, recordHistory } from "../src/history";
+import { buildHistoryFiles } from "../src/price-history";
 import { runPullInvocation, utcDay } from "../src/pipeline";
 import { scheduledRemaining } from "../src/planner";
 import { runFillPhase, saveCountryStatus } from "../src/search";
@@ -152,7 +153,10 @@ export async function runExport(o: ExportOptions): Promise<ExportReport> {
     if (rt.n === 0) throw new ExportError("no RT fares in the database (one_way=false data missing)");
 
     const fares = await loadFares(d, today, new Date(t - RETENTION_DAYS * DAY_MS).toISOString());
-    const snap = buildSnapshot({ fares, geo, now: t, history: await loadHistory(d) });
+    const history = await loadHistory(d);
+    const snap = buildSnapshot({ fares, geo, now: t, history });
+    // Price history per route for the card (src/price-history.ts): public/api/history/CC.json.
+    for (const [rel, doc] of buildHistoryFiles(history, geo, t)) snap.files.set(rel, doc);
     report.stats = snap.stats;
     report.coverage = snap.coverage;
     const cv = snap.coverage;

@@ -38,6 +38,8 @@ import {
 import { bandFor, colorFor } from "./scale";
 import { buildRoute, comboTitle, headlineOf, savingsText, sortOptions, ticketCount, type Route } from "./trip";
 import { GROUND } from "../../src/config";
+import { FEATURES } from "../../src/flags";
+import { historyFor, historyModel, priceHistoryHtml } from "./history";
 import { faresForTrip, otherTypeLabel, type Shown, type TripType } from "./triptype";
 import type { DateFilter, Flex } from "./dates";
 import type { Combo, CountryResponse, Coverage, Fare, GlobeResponse, Option, Stitched, Structure } from "./types";
@@ -394,6 +396,7 @@ export function countryHtml(m: CountryModel): string {
     if (fare.unusual) html += `<div class="soft-flag">Unusually cheap, check live before you plan around it</div>`;
     const tags = fareTags(fare).filter((t) => t.kind !== "estimate");
     if (tags.length) html += `<div class="tags">${tags.map(tagHtml).join("")}</div>`;
+    if (FEATURES.priceHistory) html += priceHistoryHtml(historyModel(historyFor(cc) ?? null, fare, !!dated));
     const pos = FLAGS.positioning ? fare.options?.find((o) => showPositioning(o.positioning, o.total)) : undefined;
     if (pos?.positioning) html += positioningHtml(pos.positioning);
   } else if (dated?.nothing) {
