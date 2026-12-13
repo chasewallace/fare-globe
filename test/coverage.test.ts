@@ -34,9 +34,17 @@ describe("weak price rule", () => {
     expect(ke.weak).toBe(false); // 1300 < 1.4 x 1250
   });
 
-  it("expensive but seen on several itineraries is not weak", () => {
-    const ke = status([...neighbours, ...kenya, rt("WAS", "NBO", 2150, "2027-03-01", "2027-03-15")]).get("KE")!.rt!;
+  it("a second itinerary from the same search day is still one observation (the Dec 13 Kenya data)", () => {
+    const ke = status([...neighbours, ...kenya, rt("WAS", "NBO", 2895, "2026-12-18", "2026-12-31")]).get("KE")!.rt!;
     expect(ke.itineraries).toBe(2);
+    expect(ke.searchDays).toBe(1);
+    expect(ke.weak).toBe(true);
+  });
+
+  it("expensive but seen on two different search days is not weak", () => {
+    const later = { ...rt("WAS", "NBO", 2150, "2027-03-01", "2027-03-15"), foundAt: "2026-12-10T00:00:00Z" };
+    const ke = status([...neighbours, ...kenya, later]).get("KE")!.rt!;
+    expect(ke.searchDays).toBe(2);
     expect(ke.weak).toBe(false);
   });
 

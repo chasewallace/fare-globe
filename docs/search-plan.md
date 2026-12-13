@@ -86,16 +86,38 @@ Compare: the per-cell grid with months would be 4,868 x 12 = 58,000 cells, about
 
 `weak: true` on a country's best fare of a trip type only when BOTH hold (Duet's rule):
 
-1. **single observation**: every fare seen for that country and trip type is one itinerary (one
-   depart/return date pair; WAS and BWI quoting the same dates count once). Nights of price history do
-   not count: the sweep re-reads the same cached quote every night, and the first real fill showed
-   per-destination calls returning the very quote the sweep already had; and
+1. **single observation**: every fare seen for that country and trip type was found on one search day
+   (the fare's `found_at` / `search_date` day). One search that quoted two holiday-week itineraries is one
+   observation; the same itinerary quoted on two different days is two. Nights of price history do not
+   count: the sweep re-reads the same cached quote every night, and the first real fill showed
+   per-destination calls returning the very quotes the sweep already had; and
 2. it is **>= 40% above the median** of the same-trip best fares of the **5 nearest countries** with a fare
    (distance between the best fares' destination airports; needs at least 3 such countries).
 
 A single observation alone is not weak, so the first weeks of data are not muted. Weak fares are never
-hidden; the UI adds a muted "limited data" tag. Kenya's $2,097 RT (one itinerary, quoted from WAS and BWI)
-meets both conditions on the Dec 13 data (see the report in the commit history).
+hidden; the UI adds a muted "limited data" tag. Kenya's $2,097 RT meets both conditions: after the first
+fill its fares are that itinerary (quoted from WAS and BWI) plus a $2,895 Dec 18-31 one, all from one
+Dec 8 search, against a neighbour median well under $1,500.
+
+## Measured: first real run (Dec 13, 2026)
+
+The sweep had already run at 02:34 UTC that day (161 calls: 48 outbound sweep, 24 inbound, 4 catch-alls,
+85 combo legs), so the ledger left 850 - 161 = **689** calls, all spent on the fill (173 countries, 302
+targets, 689 cells). Today's total: 850.
+
+| | Before | After |
+|---|---|---|
+| Countries with any fare (of 226) | 111 | 115 |
+| with a round trip | 96 | 99 |
+| with a one-way | 81 | 83 |
+| weak | 26 | 25 |
+
+Only **29 of 689 fill cells returned fares** (38 fares). The per-destination calls mostly returned the same
+cached quotes the sweep already had, and countries the sweep missed mostly have nothing in the
+Travelpayouts cache from WAS or BWI at all. The fill is limited by the cache, not by the budget: 1,532 cells
+for the no-fare countries will be worked through in about 2-3 more nights, then empty cells wait 10 days.
+If yield stays this low, the better use of the fill budget is more itineraries for countries that already
+have a fare (more dates for the date input), which would need the target rule widened.
 
 ## Coverage
 

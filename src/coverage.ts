@@ -2,11 +2,11 @@
 // list that coverage is measured against (data/commercial-airports.json, built by scripts/build-commercial.ts).
 //
 // Weak (Duet's rule): a country's best fare of a trip type is weak only when BOTH hold:
-//   1. it comes from a single observation: every fare seen for that country and trip type is the same
-//      itinerary (one depart/return date pair; WAS and BWI quoting the same dates count once). Price-history
-//      days do not count as extra observations: the nightly sweep re-reads the same cached quote every
-//      night, which is not a new sighting (first real run: per-destination calls returned the very quote the
-//      sweep already had); and
+//   1. it comes from a single observation: every fare seen for that country and trip type was found on one
+//      search day (found_at / search_date day). One search that quoted two holiday-week itineraries is one
+//      observation; the same itinerary quoted on two different days is two. Nights of price history do not
+//      count: the sweep re-reads the same cached quote every night, which is not a new sighting (first real
+//      run: per-destination calls returned the very quotes the sweep already had); and
 //   2. it is >= 40% above the median of the same-trip best fares of the 5 nearest countries with a fare
 //      (distance between the best fares' destination airports; needs >= 3 neighbours).
 // A single observation alone is not weak. Weak fares are never hidden; the UI shows "limited data".
@@ -24,6 +24,8 @@ export interface TripBest {
   fare: Fare;
   /** distinct depart/return date pairs seen for this country and trip type */
   itineraries: number;
+  /** distinct search days (found_at day) among those fares: the number of observations */
+  searchDays: number;
   /** days in the best route's price history */
   historyDays: number;
   single: boolean;
@@ -63,8 +65,9 @@ export function countryStatus(byCountry: Map<string, Fare[]>, geo: Geo, history?
       let best: Fare | undefined;
       for (const f of fares) if (betterFare(f, best)) best = f;
       const itineraries = new Set(fares.map((f) => `${f.departDate}|${f.returnDate ?? ""}`)).size;
+      const searchDays = new Set(fares.map((f) => f.foundAt.slice(0, 10))).size;
       const historyDays = history?.get(historyKey(best!))?.length ?? 0;
-      s[trip] = { fare: best!, itineraries, historyDays, single: itineraries <= 1, neighborMedian: null, weak: false };
+      s[trip] = { fare: best!, itineraries, searchDays, historyDays, single: searchDays <= 1, neighborMedian: null, weak: false };
     }
     status.set(cc, s);
   }
