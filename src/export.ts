@@ -10,6 +10,7 @@
 //   combos/CC.json            { generatedAt, asOf, allFlight, combos: Combo[] }  pairs with A or B in CC, each
 //                            option saving >= GROUND.minSavingsUsd vs allFlight (the ground-leg rule below)
 //   dates/YYYY-MM.json        { generatedAt, month, countries: { CC: DateRow[] }, names }  (src/dates.ts)
+//   grid/CC.json              { generatedAt, country, cells: [depart, return, price, seenDay, dest, origin][], names }  (src/date-grid.ts)
 import { DOMESTIC_COUNTRIES, GROUND, HOME_CITIES, MONTHS_AHEAD, STALE_DAYS } from "./config";
 import { distanceKm, type City, type Geo } from "./geo";
 import { dealPct, historyKey } from "./history";
@@ -22,6 +23,7 @@ import { landPathKm } from "./water";
 import { buildStitched, type ApiStitched } from "./stitched";
 import { rejectReason } from "./rejects";
 import { buildDateFiles } from "./dates";
+import { buildGridFiles } from "./date-grid";
 import { betterFare, countryOf, countryStatus, coverageOf, outboundByCountry, tripOf, type CountryStatus, type Coverage } from "./coverage";
 import type { CityPair, Fare } from "./types";
 
@@ -157,6 +159,8 @@ export function buildSnapshot(input: SnapshotInput): Snapshot {
 
   // Date files: cheapest fare per departure week per trip type, per country, one file per departure month.
   for (const [m, doc] of buildDateFiles(outByCountry, geo, months, generatedAt)) files.set(`dates/${m}.json`, doc);
+  // Date grid files: cheapest complete round trip per (depart, return) pair, per country (src/date-grid.ts).
+  for (const [cc, doc] of buildGridFiles(outByCountry, geo, generatedAt)) files.set(`grid/${cc}.json`, doc);
 
   // Trip context shared by combos, city rows and stitched rungs.
   const ctx: TripCtx = { geo, now, months, toApi, fares };

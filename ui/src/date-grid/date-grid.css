@@ -1,0 +1,107 @@
+/* Flex-date grid (ui/src/date-grid). Scrolls sideways inside the card; the depart column stays put. */
+.date-grid .dg-month {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 4px 0 8px;
+}
+.date-grid .dg-month-name {
+  font-weight: 600;
+}
+.date-grid .dg-step {
+  min-width: 44px;
+  min-height: 32px;
+  font-size: 22px;
+  line-height: 32px;
+  text-align: center;
+  color: var(--blue);
+}
+.date-grid .dg-step.off {
+  color: var(--l3);
+  opacity: 0.4;
+}
+.date-grid .dg-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin: 0 -4px;
+}
+.date-grid table.dg {
+  border-collapse: separate;
+  border-spacing: 3px;
+  font-size: 12px;
+  line-height: 15px;
+}
+.date-grid .dg th {
+  font-weight: 500;
+  color: var(--l2);
+  white-space: nowrap;
+  padding: 2px 4px;
+  text-align: center;
+}
+.date-grid .dg tbody th {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--sheet);
+  text-align: left;
+}
+.date-grid .dg-corner {
+  font-size: 10px;
+  line-height: 12px;
+  color: var(--l3);
+  text-align: left;
+}
+.date-grid .dg-corner span,
+.date-grid .dg-wd {
+  display: block;
+}
+.date-grid .dg-wd {
+  font-size: 10px;
+  color: var(--l3);
+}
+.date-grid td {
+  padding: 0;
+}
+.date-grid td.dg-empty {
+  min-width: 52px;
+  height: 40px;
+  border-radius: 8px;
+  border: 1px dashed var(--sep);
+}
+.date-grid .dg-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 52px;
+  height: 40px;
+  border-radius: 8px;
+  background: var(--dg-fill);
+  border: 1px solid transparent;
+  text-align: center;
+}
+.date-grid .dg-cell.best {
+  border-color: var(--dg-edge);
+}
+.date-grid .dg-cell.on {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 1px var(--blue);
+}
+.date-grid .dg-cell:active {
+  opacity: 0.7;
+}
+.date-grid .dg-price {
+  font-weight: 600;
+  color: var(--l1);
+}
+.date-grid .dg-age {
+  font-size: 10px;
+  line-height: 12px;
+  color: var(--seen);
+}
+.date-grid .dg-best {
+  margin-top: 8px;
+}
+.date-grid .dg-seen {
+  color: var(--seen);
+}

@@ -13,6 +13,7 @@ import { datedShown, homeList } from "./selection";
 import { cheapCutoff, colorFor, GLOBE_OLD_FARE_DAYS, isDeal, withAlpha } from "./scale";
 import { Sheet } from "./sheet";
 import { buildRoute, groundCombos } from "./trip";
+import { gridDatesFile, gridSectionHtml, loadGrid, onGridAction } from "./date-grid";
 import { chipText, DEFAULT_FLEX, matches, monthsFor, nothingText, parseFilter, parseFlex, undatedCheapest, writeFilter, type DateFilter, type DatesFile, type Flex } from "./dates";
 import { otherTypeLabel, shownMap, type Shown, type TripType } from "./triptype";
 import type { Combo, Fare, GlobeResponse, Stitched, Structure } from "./types";
@@ -193,7 +194,9 @@ function shown(): Map<string, Shown> {
   const f = state.dates;
   if (!f) return shownMap(state.globe, state.trip);
   // Dated: each country's cheapest matching fare; a country with fares but none in the window is grey.
-  return datedShown(state.globe, monthsFor(f).map((m) => state.dateFiles.get(m) ?? null), f, state.trip);
+  const files = monthsFor(f).map((m) => state.dateFiles.get(m) ?? null);
+  if (FLAGS.dateGrid) files.push(gridDatesFile()); // grid cells the user can tap, so a tapped cell always matches
+  return datedShown(state.globe, files, f, state.trip);
 }
 
 /** Fetch the month files the filter needs (once each), then redraw. */
@@ -330,7 +333,8 @@ function render() {
       fixtures: usingFixtures(),
     });
   } else if (c.kind === "country") {
-    bodyEl.innerHTML = countryHtml({ ...c, trip: state.trip, globeFare: globeFareFor(c.cc), dated: datedFor(c.cc) });
+    const extraHtml = FLAGS.dateGrid ? gridSectionHtml(c.cc, state.dates ? { depart: state.dates.d, return: state.dates.r } : null) : "";
+    bodyEl.innerHTML = countryHtml({ ...c, trip: state.trip, globeFare: globeFareFor(c.cc), dated: datedFor(c.cc), extraHtml });
   } else if (c.kind === "antipode") {
     bodyEl.innerHTML = antipodeHtml(c);
   } else {
@@ -448,6 +452,11 @@ async function openCountry(cc: string, opts: { fly?: boolean } = {}) {
   updatePills();
   updateRotation();
   if (opts.fly !== false) flyToCountry(cc);
+  if (FLAGS.dateGrid) {
+    loadGrid(cc, { fixtures: usingFixtures() }).then(() => {
+      if (state.card?.kind === "country" && state.card.cc === cc) render();
+    });
+  }
   const [country, combos] = await Promise.allSettled([api.country(cc, null), api.combos(cc, null)]);
   const card = state.card as Card;
   if (!card || card.kind !== "country" || card.cc !== cc) return;
@@ -676,6 +685,16 @@ bodyEl.addEventListener("click", (e) => {
       state.flex = flex;
       if (state.dates) setDates({ ...state.dates, flex, r: flex === "month" ? null : state.dates.r });
       else render();
+      break;
+    }
+    case "grid-cell":
+    case "grid-month": {
+      const got = onGridAction(t);
+      if (got === "redraw") render();
+      else if (got) {
+        if (state.trip !== "rt") setTrip("rt"); // grid cells are round trips
+        setDates({ d: got.d, r: got.r, flex: 0 });
+      }
       break;
     }
     case "visited": {

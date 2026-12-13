@@ -56,6 +56,8 @@ export const FLAGS = {
   deals: true,
   stitched: true,
   ladder: true,
+  // Off by default; on with ?flags=dateGrid. Per-destination calendar grid of stored round trips (ui/src/date-grid).
+  dateGrid: false,
 };
 
 const AIRPORT_NAMES: Record<string, string> = {
@@ -343,6 +345,8 @@ export interface CountryModel {
   error: string | null;
   cached: boolean;
   moreOpen: boolean;
+  /** extra section under the fare and reference rows (the date grid when FLAGS.dateGrid is on) */
+  extraHtml?: string;
 }
 
 export function cardHeader(title: string, sub: string, cc: string | null, closeAction = "close"): string {
@@ -410,6 +414,7 @@ export function countryHtml(m: CountryModel): string {
   }
 
   html += refRows(cc);
+  if (m.extraHtml) html += m.extraHtml;
 
   if (m.combos?.length) {
     html += `<section class="block"><div class="caption">Two-city trips</div><ol class="rank-list combos">${m.combos
