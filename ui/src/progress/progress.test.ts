@@ -8,7 +8,7 @@ const place = (code: string) => AIRPORT_COORDS[code] ?? null;
 
 const rt = (origin: string, dest: string, price: number, depart = "2027-03-04", ret: string | null = "2027-03-18"): Fare => ({
   price, depart, return: ret, oneWay: ret === null, originAirport: origin, destAirport: dest, destCity: dest, destCityName: dest,
-  countryCode: "AU", airline: "QF", stops: 1, market: "us", seenDaysAgo: 1, stale: false, estimate: false,
+  countryCode: "AU", airline: "QF", stops: 1, market: "us", seenDaysAgo: 1, stale: false,
 });
 
 const rec = (km: number, reachedOn: string, price = 1000, destCity = "MEL"): AntipodeRecord => ({ km, price, origin: "IAD", destCity, reachedOn });
@@ -49,10 +49,14 @@ describe("meter", () => {
 });
 
 describe("closestLoaded (fallback when antipode.json is missing)", () => {
-  it("never uses an estimate", () => {
-    const est = { ...rt("IAD", "PER", 1500), estimate: true };
-    expect(closestLoaded([est, rt("IAD", "MEL", 1144)], place)).toMatchObject({ destAirport: "MEL" });
-    const doc = { closest: { ...est, km: 1408 }, record: null, halfEarthKm: 20015, asOf: "" } as unknown as ProgressDoc;
+  it("counts a 2-ticket trip only when every piece has a real price", () => {
+    const out = rt("IAD", "PER", 700, "2027-03-04", null);
+    const home = { ...rt("PER", "IAD", 650, "2027-03-14", null), destCity: "WAS" };
+    const two = { ...rt("IAD", "PER", 1350, "2027-03-04", "2027-03-14"), trip: { kind: "two-one-ways" as const, pieces: [out, home], googleFlightsUrl: "" } };
+    expect(closestLoaded([two, rt("IAD", "MEL", 1144)], place)).toMatchObject({ destAirport: "PER", price: 1350 });
+    const unpriced = { ...two, trip: { ...two.trip, pieces: [out, { ...home, price: NaN }] } };
+    expect(closestLoaded([unpriced, rt("IAD", "MEL", 1144)], place)).toMatchObject({ destAirport: "MEL" });
+    const doc = { closest: { ...unpriced, km: 1408 }, record: null, halfEarthKm: 20015, asOf: "" } as unknown as ProgressDoc;
     expect(progressView(doc, [], place).closest).toBeNull();
   });
   it("uses only complete round trips from DC", () => {

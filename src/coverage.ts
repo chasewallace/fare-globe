@@ -111,6 +111,10 @@ export interface Coverage {
   withRoundTrip: number;
   withOneWay: number;
   weak: number;
+  /** countries with a complete trip from DC back to DC (src/complete.ts); set by the export */
+  withCompleteTrip?: number;
+  /** countries whose complete-trip total is weak; set by the export */
+  weakTrips?: number;
   basis: string;
 }
 

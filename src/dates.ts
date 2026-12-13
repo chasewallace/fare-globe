@@ -4,11 +4,12 @@
 //
 //   { generatedAt, month, countries: { CC: [{ origin, dest, depart, return|null, type, price, seenAt, deepLink }] }, names }
 //
-// Per country: the cheapest fare per departure week (weeks start Monday, UTC) per trip type, so about
-// 10 rows a country a month. Rows are sorted by depart date. `names` maps every dest code used to a city name.
+// Per country: the cheapest complete trip (DC and back, real fares only) per departure week (weeks start
+// Monday, UTC). Rows are sorted by depart date. `names` maps every airport/city code used to a city name.
 import { betterFare, tripOf, type Trip } from "./coverage";
+import type { Cand, TripKind } from "./complete";
 import type { Geo } from "./geo";
-import { gfRoundTrip } from "./trips";
+import { gfRoundTrip, type ApiFare } from "./trips";
 import type { Fare } from "./types";
 
 export interface DateRow {
@@ -18,8 +19,19 @@ export interface DateRow {
   return: string | null;
   type: Trip;
   price: number;
-  seenAt: string; // ISO, when the fare was found
+  seenAt: string; // ISO, when the fare was found (complete trips: the oldest piece)
   deepLink: string; // Aviasales search when the fare has a link, else Google Flights for the same route and dates
+  /** complete trips (Dec 13): how the trip is made, and its tickets when there is more than one */
+  kind?: TripKind;
+  pieces?: DatePiece[];
+}
+
+export interface DatePiece {
+  origin: string;
+  dest: string;
+  depart: string;
+  return: string | null;
+  price: number;
 }
 
 export interface DatesFile {
@@ -62,28 +74,56 @@ export function dateRow(f: Fare): DateRow {
 }
 
 /**
- * One file per month in `months`. `byCountry` = valid international outbound fares from home by country
- * (rejects already applied, as for every other export file).
+ * Complete-trip date files (Dec 13): per country, the cheapest complete trip (src/complete.ts) departing in
+ * each week of each month. `return` is the day the trip leaves for home, so a date match can require both
+ * the depart and the return to be inside the window. `type` is always "rt" (a trip home is included).
  */
-export function buildDateFiles(byCountry: Map<string, Fare[]>, geo: Geo, months: string[], generatedAt: string): Map<string, DatesFile> {
+export function buildTripDateFiles(
+  countries: string[],
+  byCountry: Map<string, Fare[]>,
+  geo: Geo,
+  months: string[],
+  generatedAt: string,
+  weekBest: (cc: string, month: string, week: string) => Cand | null,
+  toTrip: (c: Cand) => ApiFare,
+): Map<string, DatesFile> {
   const out = new Map<string, DatesFile>(months.map((m) => [m, { generatedAt, month: m, countries: {}, names: {} }]));
-  for (const [cc, fares] of [...byCountry].sort(([a], [b]) => a.localeCompare(b))) {
-    const best = new Map<string, Fare>(); // month|week|type -> cheapest
-    for (const f of fares) {
-      const month = f.departDate.slice(0, 7);
-      if (!out.has(month)) continue;
-      const k = `${month}|${weekStart(f.departDate)}|${tripOf(f)}`;
-      if (betterFare(f, best.get(k))) best.set(k, f);
-    }
-    for (const [k, f] of best) {
-      const file = out.get(k.slice(0, 7))!;
-      const row = dateRow(f);
+  for (const cc of [...countries].sort()) {
+    // departure weeks that can hold a trip: any outbound fare's week
+    const weeks = new Set<string>();
+    for (const f of byCountry.get(cc) ?? []) weeks.add(`${f.departDate.slice(0, 7)}|${weekStart(f.departDate)}`);
+    for (const k of [...weeks].sort()) {
+      const [month, week] = k.split("|");
+      const file = out.get(month);
+      if (!file) continue;
+      const c = weekBest(cc, month, week);
+      if (!c) continue;
+      const row = tripRow(toTrip(c), c);
       (file.countries[cc] ??= []).push(row);
-      file.names[row.dest] ??= geo.city(row.dest)?.name ?? geo.city(f.destCity)?.name ?? row.dest;
+      for (const code of [row.dest, ...(row.pieces ?? []).flatMap((p) => [p.origin, p.dest])]) file.names[code] ??= geo.city(code)?.name ?? code;
     }
   }
-  for (const file of out.values()) {
-    for (const rows of Object.values(file.countries)) rows.sort((a, b) => a.depart.localeCompare(b.depart) || a.type.localeCompare(b.type) || a.price - b.price);
-  }
+  for (const file of out.values()) for (const rows of Object.values(file.countries)) rows.sort((a, b) => a.depart.localeCompare(b.depart) || a.price - b.price);
   return out;
+}
+
+const AVIASALES = "https://www.aviasales.com";
+
+/** A complete trip (contract Fare with `trip`) as a date row. */
+export function tripRow(f: ApiFare, c: Pick<Cand, "kind" | "fares">): DateRow {
+  const pieces = f.trip?.pieces ?? [];
+  const seenAt = c.fares.map((x) => x.foundAt).sort()[0]; // the oldest piece
+  const row: DateRow = {
+    origin: f.originAirport,
+    dest: f.destAirport,
+    depart: f.depart,
+    return: f.return,
+    type: "rt",
+    price: f.price,
+    seenAt,
+    deepLink: c.kind === "round-trip" && f.link ? AVIASALES + f.link : f.trip?.googleFlightsUrl ?? "",
+    kind: c.kind,
+  };
+  if (c.kind !== "round-trip") row.pieces = pieces.map((p) => ({ origin: p.originAirport, dest: p.destAirport, depart: p.depart, return: p.return, price: p.price }));
+  return row;
 }

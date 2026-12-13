@@ -1,19 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { createStaticApi, snapshotUrl } from "./static-api";
-import type { CheapestResponse, CombosResponse, CountryResponse, Fare, GlobeResponse } from "./types";
+import type { CheapestResponse, CountryResponse, Fare, GlobeResponse } from "./types";
 
-const fare = (price: number, depart: string, cc = "AR"): Fare => ({
-  price, depart, return: null, oneWay: true, originAirport: "IAD", destAirport: "EZE", destCity: "BUE", destCityName: "Buenos Aires",
-  countryCode: cc, airline: "AA", stops: 1, market: "us", seenDaysAgo: 0, stale: false, estimate: false,
+const fare = (price: number, depart: string, cc = "AR", oneWay = false): Fare => ({
+  price, depart, return: oneWay ? null : "2027-03-01", oneWay, originAirport: "IAD", destAirport: "EZE", destCity: "BUE", destCityName: "Buenos Aires",
+  countryCode: cc, airline: "AA", stops: 1, market: "us", seenDaysAgo: 0, stale: false,
 });
 
 const docs: Record<string, unknown> = {
-  globe: { asOf: "2026-12-13T09:00:00Z", countries: { AR: { cheapest: fare(500, "2027-01-10") }, MN: { cheapest: null } } },
-  "globe-2027-01": { asOf: "2026-12-13T09:00:00Z", countries: { AR: { cheapest: fare(600, "2027-01-10") }, CL: { cheapest: fare(700, "2027-01-02", "CL") } } },
-  "globe-2027-02": { asOf: "2026-12-13T09:00:00Z", countries: { AR: { cheapest: fare(450, "2027-02-10") } } },
+  globe: { asOf: "2026-12-13T09:00:00Z", countries: { AR: { cheapestTrip: fare(500, "2027-01-10") }, MN: { cheapestTrip: null }, SX: { cheapestTrip: null, noWayHome: true } } },
+  "globe-2027-01": { asOf: "2026-12-13T09:00:00Z", countries: { AR: { cheapestTrip: fare(600, "2027-01-10") }, CL: { cheapestTrip: fare(700, "2027-01-02", "CL") }, SX: { cheapestTrip: null, noWayHome: true } } },
+  "globe-2027-02": { asOf: "2026-12-13T09:00:00Z", countries: { AR: { cheapestTrip: fare(450, "2027-02-10") }, SX: { cheapestTrip: fare(337, "2027-02-01", "SX") } } },
   cheapest: { asOf: "2026-12-13T09:00:00Z", fares: [fare(500, "2027-01-10")] },
   "country-AR": { asOf: "2026-12-13T09:00:00Z", country: { cc: "AR", name: "Argentina" }, fares: [fare(600, "2027-01-10"), fare(450, "2027-02-10")], facts: null },
-  "combos-AR": { asOf: "2026-12-13T09:00:00Z", combos: [{ cityA: "BUE" }] },
+  // an older snapshot: `cheapest` only, one-ways mixed in
+  "globe-2026-12": { asOf: "2026-12-13T09:00:00Z", countries: { PT: { cheapest: fare(289, "2026-12-20", "PT", true) }, JP: { cheapest: fare(834, "2026-12-20", "JP") } } },
 };
 const handle = createStaticApi(async <T,>(name: string) => (docs[name] as T) ?? null);
 
@@ -22,16 +23,28 @@ describe("static snapshot api", () => {
     expect(snapshotUrl("globe")).toBe("/api/globe.json");
     expect(snapshotUrl("globe-2027-01")).toBe("/api/globe/2027-01.json");
     expect(snapshotUrl("country-AR")).toBe("/api/country/AR.json");
-    expect(snapshotUrl("combos-AR")).toBe("/api/combos/AR.json");
+    expect(snapshotUrl("dates-2027-01")).toBe("/api/dates/2027-01.json");
     expect(snapshotUrl("cheapest")).toBe("/api/cheapest.json");
   });
 
-  it("merges per-month globe files for a range, cheapest wins", async () => {
+  it("merges per-month globe files for a range, cheapest complete trip wins", async () => {
     const g = (await handle("/globe?from=2027-01&to=2027-02")) as GlobeResponse;
-    expect(g.countries.AR.cheapest!.price).toBe(450);
-    expect(g.countries.CL.cheapest!.price).toBe(700);
+    expect(g.countries.AR.cheapestTrip!.price).toBe(450);
+    expect(g.countries.CL.cheapestTrip!.price).toBe(700);
+    expect(g.countries.SX).toMatchObject({ cheapestTrip: { price: 337 } });
+    expect(g.countries.SX.noWayHome).toBe(false);
+    const jan = (await handle("/globe?from=2027-01&to=2027-01")) as GlobeResponse;
+    expect(jan.countries.SX).toEqual({ cheapestTrip: null, noWayHome: true });
     const all = (await handle("/globe")) as GlobeResponse;
-    expect(all.countries.MN.cheapest).toBeNull();
+    expect(all.countries.MN.cheapestTrip).toBeNull();
+  });
+
+  it("an older snapshot never yields a bare one-way as a price", async () => {
+    const g = (await handle("/globe?from=2026-12&to=2026-12")) as GlobeResponse;
+    expect(g.countries.PT).toEqual({ cheapestTrip: null, noWayHome: true });
+    expect(g.countries.JP.cheapestTrip!.price).toBe(834);
+    const c = (await handle("/cheapest?from=2026-12&to=2026-12")) as CheapestResponse;
+    expect(c.fares.map((f) => f.countryCode)).toEqual(["JP"]);
   });
 
   it("cheapest in a range comes from the merged globe; country fares filter by month", async () => {
@@ -39,13 +52,12 @@ describe("static snapshot api", () => {
     expect(c.fares.map((f) => f.price)).toEqual([600]);
     const ar = (await handle("/country/AR?from=2027-02&to=2027-02")) as CountryResponse;
     expect(ar.fares.map((f) => f.price)).toEqual([450]);
+    expect(ar.cheapestTrip?.price).toBe(450);
   });
 
-  it("combos answer both ?country= and /combos/CC; unknown country is empty, not an error", async () => {
-    expect(((await handle("/combos?country=ar")) as CombosResponse).combos).toHaveLength(1);
-    expect(((await handle("/combos/AR")) as CombosResponse).combos).toHaveLength(1);
-    expect(((await handle("/combos?country=ZZ")) as CombosResponse).combos).toEqual([]);
+  it("an unknown country is empty, not an error; there is no combos endpoint", async () => {
     const zz = (await handle("/country/ZZ")) as CountryResponse;
     expect(zz.fares).toEqual([]);
+    await expect(handle("/combos/AR")).rejects.toThrow();
   });
 });

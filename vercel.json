@@ -7,11 +7,6 @@
   "cleanUrls": false,
   "trailingSlash": false,
   "rewrites": [
-    {
-      "source": "/api/combos",
-      "has": [{ "type": "query", "key": "country", "value": "(?<cc>[A-Za-z]{2})" }],
-      "destination": "/api/combos/:cc.json"
-    },
     { "source": "/api/(.*)", "destination": "/api/$1.json" }
   ],
   "headers": [

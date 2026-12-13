@@ -26,8 +26,8 @@ describe("formatPrice", () => {
     expect(formatPrice(1199.6)).toBe("$1,200");
     expect(formatPrice(389)).toBe("$389");
   });
-  it("marks estimates with ~ so they never read like an observed fare", () => {
-    expect(formatPrice(1200, true)).toBe("~$1,200");
+  it("never marks a price as an estimate (real observed fares only)", () => {
+    expect(formatPrice(1200)).toBe("$1,200");
   });
   it("shows a dash for missing prices", () => {
     expect(formatPrice(null)).toBe("—");
@@ -49,7 +49,7 @@ describe("dates", () => {
   it("counts nights", () => {
     expect(nights("2027-03-06", "2027-03-13")).toBe(7);
     expect(nightsLabel(1)).toBe("1 night");
-    expect(nightsLabel(null)).toBe("One way");
+    expect(nightsLabel(null)).toBe("");
   });
   it("adds months across years", () => {
     expect(addMonths("2026-12", 1)).toBe("2027-01");
@@ -131,10 +131,10 @@ describe("check live and compare", () => {
 });
 
 describe("provenance", () => {
-  it("names market, seller, trip type and only-fare", () => {
-    expect(provenanceText({ market: "us", gate: "Kiwi.com", oneWay: false, onlyFareSeen: true })).toBe(
+  it("names market, seller, round trip or 2 tickets, and only-fare", () => {
+    expect(provenanceText({ market: "us", gate: "Kiwi.com", onlyFareSeen: true })).toBe(
       "US market · via Kiwi.com · round trip · only fare seen",
     );
-    expect(provenanceText({ market: "us", oneWay: true })).toBe("US market · one way");
+    expect(provenanceText({ market: "us", trip: { kind: "two-one-ways" } })).toBe("US market · 2 tickets");
   });
 });

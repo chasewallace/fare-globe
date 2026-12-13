@@ -66,12 +66,11 @@ describe("weak price rule", () => {
     expect(s.ow).toBeUndefined();
   });
 
-  it("the export marks the weak fare weak: true wherever it appears and never hides it", () => {
+  it("the export marks the weak complete trip weak: true wherever it appears and never hides it", () => {
     const snap = buildSnapshot({ fares: [...neighbours, ...kenya], geo, now: NOW });
     const globe = snap.files.get("globe.json") as any;
-    expect(globe.countries.KE.cheapestRoundTrip).toMatchObject({ price: 2097, weak: true });
-    expect(globe.countries.KE.cheapest).toMatchObject({ price: 2097, weak: true });
-    expect(globe.countries.ET.cheapestRoundTrip.weak).toBeUndefined();
+    expect(globe.countries.KE.cheapestTrip).toMatchObject({ price: 2097, weak: true });
+    expect(globe.countries.ET.cheapestTrip.weak).toBeUndefined();
     expect((snap.files.get("country/KE.json") as any).fares[0].weak).toBe(true);
     expect(snap.stats.weak).toBe(1);
     expect(JSON.stringify([...snap.files.values()])).not.toMatch(/"verified"/);

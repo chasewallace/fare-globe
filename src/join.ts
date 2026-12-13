@@ -1,18 +1,10 @@
-// Nightly join: legs -> open-jaw combos (fly WAS->A, ground travel, fly B->WAS), per pair and outbound month.
-//
-// 1. Real: cheapest outbound one-way into A departing in the month + cheapest inbound one-way from B whose
-//    departure date is after the outbound arrival date. When both legs have per-day data (route calendars),
-//    the stay must be 3-21 days; otherwise (monthly-cheapest data only, or nothing fits the window) the combo
-//    is labelled "flexible dates" and only date order (plus a 45-day sanity bound) is enforced.
-// 2. Estimate: 0.5 x RT(WAS-A) + 0.5 x RT(WAS-B) for the month, flagged estimate=true.
-// 3. Otherwise "no recent fare for this leg".
-// Real one-ways always win over an estimate, even a cheaper one. Ages come from found_at/search_date;
-// combos older than STALE_DAYS are marked stale.
-import { FLEX_MAX_STAY_DAYS, HOME_CITIES, STALE_DAYS, STAY_DAYS } from "./config";
-import type { CityPair, Combo, Fare } from "./types";
+// One-way legs from and to DC, indexed for pairing into complete trips (src/complete.ts):
+// an outbound one-way into a city and an inbound one-way home from the same city 3-21 days later
+// (STAY_DAYS; issue #11). The inbound must leave after the outbound arrives. Only real observed fares.
+import { HOME_CITIES } from "./config";
+import type { Fare } from "./types";
 
 const DAY_MS = 86_400_000;
-export const NO_FARE_LABEL = "no recent fare for this leg";
 
 export const ageDays = (foundAt: string, now: number) => Math.max(0, Math.floor((now - Date.parse(foundAt)) / DAY_MS));
 
@@ -62,10 +54,6 @@ export function indexLegs(fares: Fare[], now: number): LegIndex {
   return idx;
 }
 
-function ageLabel(age: number, stale: boolean) {
-  return `seen ${age} day${age === 1 ? "" : "s"} ago${stale ? " (stale)" : ""}`;
-}
-
 /** Cheapest (out, in) with in.departDate after out arrival and stay within [minStay, maxStay]. */
 export function bestPair(outs: Fare[], ins: Fare[], minStay: number, maxStay: number): [Fare, Fare] | null {
   let best: [Fare, Fare] | null = null;
@@ -82,50 +70,4 @@ export function bestPair(outs: Fare[], ins: Fare[], minStay: number, maxStay: nu
     }
   }
   return best;
-}
-
-export function joinPair(p: CityPair, month: string, idx: LegIndex, now: number): Combo {
-  const base = { a: p.a, b: p.b, month, km: p.km };
-  const outs = (idx.outOW.get(p.a) ?? []).filter((f) => f.departDate.startsWith(month));
-  const ins = idx.inOW.get(p.b) ?? [];
-  if (outs.length && ins.length) {
-    const daily = idx.dailyOut.has(p.a) && idx.dailyIn.has(p.b);
-    let pick = daily ? bestPair(outs, ins, STAY_DAYS.min, STAY_DAYS.max) : null;
-    const flexible = !pick;
-    if (!pick) pick = bestPair(outs, ins, 1, FLEX_MAX_STAY_DAYS);
-    if (pick) {
-      const [o, i] = pick;
-      const age = Math.max(ageDays(o.foundAt, now), ageDays(i.foundAt, now));
-      const stale = age > STALE_DAYS;
-      return {
-        ...base, kind: "real", out: o, inb: i, outPriceUsd: o.priceUsd, inPriceUsd: i.priceUsd, totalUsd: o.priceUsd + i.priceUsd,
-        flexibleDates: flexible, estimate: false, ageDays: age, stale, label: ageLabel(age, stale) + (flexible ? " · flexible dates" : ""),
-      };
-    }
-  }
-  const rtA = idx.rt.get(`${p.a}|${month}`);
-  const rtB = idx.rt.get(`${p.b}|${month}`);
-  if (rtA && rtB) {
-    const age = Math.max(ageDays(rtA.foundAt, now), ageDays(rtB.foundAt, now));
-    const stale = age > STALE_DAYS;
-    return {
-      ...base, kind: "estimate", outPriceUsd: rtA.priceUsd / 2, inPriceUsd: rtB.priceUsd / 2, totalUsd: 0.5 * rtA.priceUsd + 0.5 * rtB.priceUsd,
-      flexibleDates: true, estimate: true, ageDays: age, stale, label: `estimate from round trips, ${ageLabel(age, stale)}`,
-    };
-  }
-  const missing: ("out" | "in")[] = [];
-  if (!outs.length) missing.push("out");
-  if (!ins.length) missing.push("in");
-  return {
-    ...base, kind: "none", outPriceUsd: outs[0]?.priceUsd ?? null, inPriceUsd: ins[0]?.priceUsd ?? null, totalUsd: null,
-    flexibleDates: false, estimate: false, ageDays: null, stale: false, missing,
-    label: missing.length ? NO_FARE_LABEL : "no date-compatible one-ways (inbound leaves before outbound arrives)",
-  };
-}
-
-export function joinAll(pairs: CityPair[], fares: Fare[], months: string[], now: number): Combo[] {
-  const idx = indexLegs(fares, now);
-  const out: Combo[] = [];
-  for (const p of pairs) for (const m of months) out.push(joinPair(p, m, idx, now));
-  return out;
 }

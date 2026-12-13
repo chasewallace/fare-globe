@@ -5,7 +5,6 @@ import {
   optionDelta,
   pinnedRareFind,
   rareFindLabel,
-  showPositioning,
   sortAnywhere,
   stopoverProgramFor,
   tagsFor,
@@ -28,7 +27,6 @@ const fare = (o: Partial<Fare> = {}): Fare => ({
   market: "us",
   seenDaysAgo: 0,
   stale: false,
-  estimate: false,
   ...o,
 });
 
@@ -52,15 +50,14 @@ describe("layovers", () => {
 });
 
 describe("tags", () => {
-  it("come in priority order: Deal > Rare find > Estimate > stop > Unverified", () => {
+  it("come in priority order: Deal > Rare find > stop > Unverified, and never say Estimate", () => {
     const f = fare({
       pctBelowUsual: 34,
       rareFind: true,
       verified: true,
-      estimate: true,
       layovers: [{ airport: "KEF", city: "Reykjavik", hours: 10 }],
     });
-    expect(tagsFor(f, { countryOfAirport: cc }).map((t) => t.kind)).toEqual(["deal", "rare", "estimate", "stop"]);
+    expect(tagsFor(f, { countryOfAirport: cc }).map((t) => t.kind)).toEqual(["deal", "rare", "stop"]);
   });
   it("labels an unverified rare find Unverified, never Rare find", () => {
     const kinds = tagsFor(fare({ rareFind: true })).map((t) => t.kind);
@@ -84,16 +81,6 @@ describe("stopover programs", () => {
   });
 });
 
-describe("positioning", () => {
-  const p = { origin: "PHL" as const, groundCost: 40, groundHint: "Amtrak ~1h 40m", savings: 150 };
-  it("needs >= $100 and >= 20% net savings", () => {
-    expect(showPositioning(p, 600)).toBe(true);
-    expect(showPositioning(p, 800)).toBe(false); // 18.75%
-    expect(showPositioning({ ...p, savings: 99 }, 300)).toBe(false);
-    expect(showPositioning(undefined, 600)).toBe(false);
-  });
-});
-
 describe("ordering", () => {
   it("sorts by price only; rare finds are not pinned to the top", () => {
     const a = fare({ price: 700, countryCode: "IT" });
@@ -109,19 +96,11 @@ describe("ordering", () => {
     ]);
   });
   it("structure deltas are relative to the headline", () => {
-    const opt = (total: number | null): Option => ({
-      structure: "two-one-ways",
-      label: "",
-      total,
-      legs: [],
-      estimate: false,
-      missingLeg: false,
-      googleFlightsUrl: "",
-    });
+    const opt = (total: number): Option => ({ structure: "two-one-ways", label: "2 tickets", total, legs: [], googleFlightsUrl: "" });
     const h = opt(1000);
     expect(optionDelta(opt(1084), h)).toBe(84);
     expect(optionDelta(h, h)).toBeNull();
-    expect(optionDelta(opt(null), h)).toBeNull();
+    expect(optionDelta(opt(900), null)).toBeNull();
   });
 });
 
