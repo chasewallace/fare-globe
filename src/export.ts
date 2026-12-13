@@ -10,6 +10,8 @@
 //   cheapest.json             { generatedAt, asOf, fares }  cheapest complete trip per country, sorted
 //   country/CC.json           { generatedAt, asOf, country, cheapestTrip, noWayHome?, fares (one complete trip per city), facts }
 //   dates/YYYY-MM.json        { generatedAt, month, countries: { CC: DateRow[] }, names }  cheapest complete trip per departure week (src/dates.ts)
+//   states.json               { generatedAt, asOf, coverage, states: { ST: { name, cheapestRoundTrip, fares } } }
+//                            domestic DC round trips by US state (src/states.ts; UI flag usStates, off by default)
 import { DOMESTIC_COUNTRIES, MONTHS_AHEAD, STALE_DAYS } from "./config";
 import type { Geo } from "./geo";
 import { dealPct, historyKey } from "./history";
@@ -17,6 +19,7 @@ import { ageDays, indexLegs } from "./join";
 import { monthsFrom } from "./planner";
 import { buildCityOptions, type ApiFare, type TripCtx } from "./trips";
 import { rejectReason } from "./rejects";
+import { buildStatesDoc } from "./states";
 import { buildTripDateFiles, weekStart } from "./dates";
 import { cheaperCand, cheapestCand, countryCands, tripFare, weakCountries, type Cand, type TripKind } from "./complete";
 import { commercialCountries, countryOf, countryStatus, coverageOf, outboundByCountry, type CountryStatus, type Coverage } from "./coverage";
@@ -49,6 +52,8 @@ export interface SnapshotStats {
   noWayHome: number;
   /** countries whose complete-trip total is weak (single observation and >= 40% above neighbours) */
   weakTrips: number;
+  /** US states (of 50) with a real round-trip fare from home (states.json) */
+  statesWithRoundTrip: number;
 }
 
 export interface Snapshot {
@@ -169,6 +174,10 @@ export function buildSnapshot(input: SnapshotInput): Snapshot {
   const weekBest = (cc: string, month: string, week: string) => cheapestCand(candsFor(cc, (d) => d.startsWith(month) && weekStart(d) === week));
   for (const [m, doc] of buildTripDateFiles(tripCountries, outByCountry, geo, months, generatedAt, weekBest, toTrip)) files.set(`dates/${m}.json`, doc);
 
+  // US states: domestic DC round trips only (src/states.ts).
+  const statesDoc = buildStatesDoc(fares, geo, today, toApi, head);
+  files.set("states.json", statesDoc);
+
   // Country files: one row per destination city (its cheapest complete trip: round trip or 2 tickets),
   // each with the round trip vs 2 tickets comparison when both are priced.
   const byKind: Record<TripKind, number> = { "round-trip": 0, "two-one-ways": 0 };
@@ -222,6 +231,7 @@ export function buildSnapshot(input: SnapshotInput): Snapshot {
       weakTrips: allCountries.filter((cc) => weakTrips.has(cc)).length,
       countryFiles: outByCountry.size,
       weak: weak.size,
+      statesWithRoundTrip: statesDoc.coverage.withRoundTrip,
     },
   };
 }

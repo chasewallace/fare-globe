@@ -6,7 +6,7 @@
 import { countryName } from "./countries";
 import type { DatesFile } from "./dates";
 import { shownFor } from "./shown";
-import type { CheapestResponse, CountryResponse, Fare, GlobeEntry, GlobeResponse } from "./types";
+import type { CheapestResponse, CountryResponse, Fare, GlobeEntry, GlobeResponse, StatesResponse } from "./types";
 
 /** Loads a document by name: "globe", "globe-2027-01", "cheapest", "country-AR". null = absent. */
 export type Loader = <T>(name: string) => Promise<T | null>;
@@ -111,6 +111,11 @@ export function createStaticApi(load: Loader, fixAsOf: (asOf: string | undefined
         noWayHome: shown.noWayHome,
         facts: null,
       } satisfies CountryResponse;
+    }
+    if (p === "/states") {
+      // US states (FLAGS.usStates): one file, all 50 states; null when the snapshot has none yet.
+      const s = await load<StatesResponse>("states");
+      return s ? ({ ...s, asOf: fixAsOf(s.asOf) } satisfies StatesResponse) : null;
     }
     const dm = p.match(/^\/dates\/(\d{4}-\d{2})$/);
     if (dm) return (await load<DatesFile>(`dates-${dm[1]}`)) ?? null; // null = no file for that month

@@ -33,6 +33,7 @@ import { NO_WAY_HOME, ticketsLabel, type Shown } from "./shown";
 import type { DateFilter, Flex } from "./dates";
 import type { CountryResponse, Coverage, Fare, GlobeResponse, Option, Structure } from "./types";
 import { isVisited } from "./visited";
+import { US_STATES, usStateName } from "../../src/us-states";
 
 // The one flags list lives in src/flags.ts; re-exported here so existing imports keep working.
 export { FLAGS };
@@ -96,7 +97,7 @@ export function ageLine(
 }
 
 /** Check live + Compare links for one fare, as ageLine options. */
-const fareLinks = (f: Fare) => {
+export const fareLinks = (f: Fare) => {
   const l = checkLinks(f);
   return { url: l.check, compare: l.compare };
 };
@@ -112,7 +113,7 @@ export function kmLine(f: Fare): string {
   return km == null ? "" : `${formatKmToGo(km)} to go`;
 }
 
-const dot = (price: number | null | undefined) => `<span class="band-dot" style="--c:${colorFor(price)}"></span>`;
+export const dot = (price: number | null | undefined) => `<span class="band-dot" style="--c:${colorFor(price)}"></span>`;
 
 // ---- home -------------------------------------------------------------------------------------
 
@@ -125,6 +126,8 @@ export interface HomeModel {
   flex: Flex;
   globe: GlobeResponse | null;
   fares: Fare[] | null; // ranked list for Anywhere/Dates
+  /** each US state's shown fare (FLAGS.usStates on and states.json loaded); listed in the Country index */
+  states?: Map<string, Fare | null> | null;
   loading: boolean;
   error: string | null;
   cached: boolean;
@@ -170,7 +173,7 @@ export function homeHtml(m: HomeModel): string {
       m.error,
     )}</div><button type="button" class="link" data-action="retry">Try again</button></div>`;
   } else if (m.view === "country") {
-    body += countryIndex(m.shown, m.globe?.coverage);
+    body += countryIndex(m.shown, m.globe?.coverage) + (m.states ? stateIndex(m.states) : "");
   } else if (m.loading && !m.fares) {
     body += `<div class="footnote">Loading fares…</div>` + skeletonRows(6);
   } else if (m.view === "dates" && !m.dates) {
@@ -192,9 +195,11 @@ function skeletonRows(n: number) {
 export function rowHtml(f: Fare, rank: number | null): string {
   const tags = fareTags(f).slice(0, 2);
   const sub = `${esc(f.originAirport)} · ${esc(formatDateRange(f.depart, f.return))}`;
-  return `<li><button type="button" class="row" data-action="open" data-cc="${esc(f.countryCode)}">
+  // A US state row (FLAGS.usStates) opens the state card; everything else opens a country.
+  const target = f.state ? `data-action="state" data-st="${esc(f.state)}"` : `data-action="open" data-cc="${esc(f.countryCode)}"`;
+  return `<li><button type="button" class="row" ${target}>
     <span class="rank">${rank ?? "·"}</span>
-    <span class="main"><span class="name">${esc(countryName(f.countryCode))}</span><span class="sub">${tags
+    <span class="main"><span class="name">${esc(f.state ? usStateName(f.state) : countryName(f.countryCode))}</span><span class="sub">${tags
       .filter((t) => t.kind === "deal")
       .map(tagHtml)
       .join("")}<span>${sub}</span>${tags
@@ -241,6 +246,19 @@ function countryIndex(shown: Map<string, Shown>, coverage?: Coverage): string {
     .join("");
   const cov = coverageText(coverage);
   return `<div class="caption">Tap a country on the globe, or pick one</div>${cov ? `<div class="footnote muted">${esc(cov)}</div>` : ""}<ol class="rank-list index">${rows}</ol>`;
+}
+
+/** US states A–Z under the countries (FLAGS.usStates): each state's real round trip or "No fare". */
+function stateIndex(states: Map<string, Fare | null>): string {
+  const rows = US_STATES.map((st) => {
+    const f = states.get(st.code) ?? null;
+    return `<li><button type="button" class="row row-compact" data-action="state" data-st="${st.code}">
+        <span class="main"><span class="name">${esc(st.name)}</span></span>
+        <span class="right">${dot(f?.price)}<span class="price${f ? "" : " none"}">${f ? esc(formatPrice(f.price)) : "No fare"}</span></span>
+      </button></li>`;
+  }).join("");
+  const n = [...states.values()].filter(Boolean).length;
+  return `<div class="caption">US states</div><div class="footnote muted">Round-trip fares for ${n} of ${US_STATES.length} states</div><ol class="rank-list index">${rows}</ol>`;
 }
 
 /**
@@ -428,7 +446,7 @@ export function piecesHtml(f: Fare, asOf: string | null): string {
 /** One ticket's Check live: its Aviasales link when it has one, else a one-way Google Flights search. */
 const aviasalesOr = (p: Fare) => checkLinks({ ...p, trip: undefined }).check ?? googleFlightsLink(p);
 
-function routeLine(f: Fare): string {
+export function routeLine(f: Fare): string {
   return `<div class="route-line"><div class="rl-end"><div class="code">${esc(f.originAirport)}</div><div class="rl-name">${esc(
     AIRPORT_NAMES[f.originAirport] ?? "Washington",
   )}</div></div><div class="rl-mid"><span class="rl-plane">✈</span></div><div class="rl-end right"><div class="code">${esc(

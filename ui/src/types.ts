@@ -48,6 +48,8 @@ export interface Fare {
   weak?: boolean;
   /** km from the destination airport to the antipode; the UI computes it when absent */
   km?: number;
+  /** US state postal code on a domestic round trip from states.json (flag usStates); countryCode is "US" */
+  state?: string;
   /**
    * Complete trip (Dec 13): set on every price the app shows. `price` is the whole trip from DC back to DC,
    * `depart` the day out, `return` the day it leaves for home; `trip.pieces` are the tickets it is made of.
@@ -150,4 +152,12 @@ export interface CountryResponse {
 export interface Range {
   from: string; // YYYY-MM
   to: string; // YYYY-MM
+}
+
+/** public/api/states.json (src/states.ts): domestic round trips from home by US state, all 50 present. */
+export interface StatesResponse {
+  asOf: string;
+  generatedAt?: string;
+  coverage?: { states: number; withRoundTrip: number; basis?: string };
+  states: Record<string, { name: string; cheapestRoundTrip: Fare | null; fares: Fare[] }>;
 }

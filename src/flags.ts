@@ -21,6 +21,9 @@ export const FLAGS = {
   // Price history per route on the country card: sparkline + "how good is this price" percentile
   // (ui/src/history/). Off by default; ?flags=priceHistory
   priceHistory: false,
+  // US states as tappable regions with domestic DC round-trip fares (ui/src/states.ts). Off by default;
+  // ?flags=usStates
+  usStates: false,
 };
 
 export type FeatureName = keyof typeof FLAGS;

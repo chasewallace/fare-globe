@@ -4,7 +4,7 @@
 // to the sample data when /api is unreachable.
 import { createStaticApi, snapshotUrl } from "./static-api";
 import type { DatesFile } from "./dates";
-import type { CheapestResponse, CountryResponse, GlobeResponse, Range } from "./types";
+import type { CheapestResponse, CountryResponse, GlobeResponse, Range, StatesResponse } from "./types";
 
 export interface Result<T> {
   data: T;
@@ -80,4 +80,6 @@ export const api = {
     get<CountryResponse>(`/country/${encodeURIComponent(cc)}${join(rangeQuery(r))}`),
   /** One month of dated fares (public/api/dates/YYYY-MM.json); null when the month has no file. */
   dates: (ym: string) => get<DatesFile | null>(`/dates/${ym}`),
+  /** US states (public/api/states.json); null when the snapshot has no states file. Only used with FLAGS.usStates. */
+  states: () => get<StatesResponse | null>("/states"),
 };

@@ -11,7 +11,12 @@ export interface CountryStyle {
 
 export interface Painter {
   canvas: HTMLCanvasElement;
-  paint(base: CanvasImageSource, style: (cc: string) => CountryStyle): void;
+  /**
+   * `overlay` (US states, FLAGS.usStates): regions painted over the countries with their own style and a
+   * thin line between them; set once with setOverlay. Without it the texture is exactly as before.
+   */
+  paint(base: CanvasImageSource, style: (cc: string) => CountryStyle, overlay?: (id: string) => CountryStyle): void;
+  setOverlay(regions: { id: string; features: unknown[] }[], borders: unknown): void;
 }
 
 export function createPainter(world: World, width: number): Painter {
@@ -56,10 +61,20 @@ export function createPainter(world: World, width: number): Painter {
   t.lineTo(pitch + 1, pitch - 1);
   t.stroke();
   const hatch = ctx.createPattern(tile, "repeat")!;
+  let overlayShapes: { cc: string; path: Path2D }[] = [];
+  let overlayBorders: Path2D | null = null;
 
   return {
     canvas,
-    paint(base, style) {
+    setOverlay(regions, lines) {
+      overlayShapes = regions.map((r) => {
+        const p = new Path2D();
+        for (const f of r.features) p.addPath(pathOf(f));
+        return { cc: r.id, path: p };
+      });
+      overlayBorders = pathOf(lines);
+    },
+    paint(base, style, overlay) {
       ctx.globalAlpha = 1;
       ctx.drawImage(base, 0, 0, W, H);
       const outlines: { path: Path2D; kind: "cheap" | "selected" | "old" }[] = [];
@@ -75,6 +90,16 @@ export function createPainter(world: World, width: number): Painter {
         }
         if (st.outline) outlines.push({ path: s.path, kind: st.outline });
       }
+      if (overlay) {
+        for (const s of overlayShapes) {
+          const st = overlay(s.cc);
+          if (st.fill) {
+            ctx.fillStyle = st.fill;
+            ctx.fill(s.path);
+          }
+          if (st.outline) outlines.push({ path: s.path, kind: st.outline });
+        }
+      }
       ctx.lineJoin = "round";
       ctx.strokeStyle = "rgba(255,255,255,.34)";
       ctx.lineWidth = 0.9 * k;
@@ -82,6 +107,11 @@ export function createPainter(world: World, width: number): Painter {
       ctx.strokeStyle = "rgba(0,0,0,.42)";
       ctx.lineWidth = 1.3 * k;
       ctx.stroke(coast);
+      if (overlay && overlayBorders) {
+        ctx.strokeStyle = "rgba(255,255,255,.22)";
+        ctx.lineWidth = 0.6 * k;
+        ctx.stroke(overlayBorders);
+      }
       const order = { old: 0, cheap: 1, selected: 2 } as const;
       for (const o of outlines.sort((a, b) => order[a.kind] - order[b.kind])) {
         if (o.kind === "old") {

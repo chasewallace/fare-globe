@@ -20,6 +20,9 @@ import { chipText, DEFAULT_FLEX, matches, monthsFor, nothingText, parseFilter, p
 import { shownFor, shownMap, type Shown } from "./shown";
 import type { Fare, GlobeResponse } from "./types";
 import { antipodeHtml, byKmToGo, countryHtml, FLAGS, homeHtml, ladderRungs, type AntipodeModel, type CountryModel, type View } from "./views";
+import type { StatesResponse } from "./types";
+import { loadStatesGeo, mergeByPrice, stateAt, stateListFares, stateShown, type StatesGeo } from "./states";
+import { stateHtml } from "./state-views";
 import {
   importVisited,
   isVisited,
@@ -65,6 +68,7 @@ window.addEventListener("resize", measureSafeAreas);
 type Card =
   | ({ kind: "country" } & CountryModel)
   | ({ kind: "antipode" } & AntipodeModel)
+  | { kind: "state"; st: string }
   | null;
 
 
@@ -84,6 +88,9 @@ const state = {
   error: null as string | null,
   cached: false,
   card: null as Card,
+  /** US states (FLAGS.usStates): public/api/states.json, null until loaded or when the flag is off */
+  statesDoc: null as StatesResponse | null,
+  statesLoading: false,
   savedPov: null as { lat: number; lng: number; altitude: number } | null,
 };
 let loadSeq = 0;
@@ -103,15 +110,20 @@ const fixtureChip = $("#fixture-chip")!;
 let world: World | null = null;
 let painter: Painter | null = null;
 let baseImage: CanvasImageSource | null = null;
+/** US state shapes, loaded only when FLAGS.usStates is on */
+let statesGeo: StatesGeo | null = null;
+const statesOn = () => FLAGS.usStates && !!statesGeo;
 
 const globeOptions: GlobeViewOptions = {
   onTap: (lat, lng) => {
     if (!world) return;
+    const st = statesOn() ? stateAt(statesGeo!, lng, lat) : null;
+    if (st) return openState(st);
     const cc = countryAt(world, lng, lat) ?? nearestCountry(world, lng, lat, 0.8);
     if (cc) openCountry(cc);
     else if (state.card) closeCard();
   },
-  onPillTap: (cc) => openCountry(cc),
+  onPillTap: (cc) => (cc.startsWith("US-") ? openState(cc.slice(3)) : openCountry(cc)),
   onAntipode: () => openAntipode(),
   onEdgeChip: () => {
     const c = state.card;
@@ -165,7 +177,7 @@ function repaint() {
   requestAnimationFrame(() => {
     paintQueued = false;
     if (!painter || !baseImage) return;
-    painter.paint(baseImage, styleFor());
+    painter.paint(baseImage, styleFor(), statesOn() ? stateStyle() : undefined);
     globe.setTextureCanvas(painter.canvas);
   });
 }
@@ -174,6 +186,7 @@ function highlighted(): Set<string> {
   const c = state.card;
   if (!c) return new Set();
   if (c.kind === "country") return new Set([c.cc]);
+  if (c.kind === "state") return new Set();
   return new Set(["AU"]);
 }
 
@@ -205,6 +218,7 @@ function refreshAll() {
   render();
   renderChip();
   if (state.card?.kind === "country") flyToCountry(state.card.cc, false);
+  if (state.card?.kind === "state") flyToState(state.card.st, false);
 }
 
 /** ?d=&r=&flex= in the URL, so the view survives a PWA restart (an old ?trip= is dropped). */
@@ -250,11 +264,31 @@ function styleFor(): (cc: string) => CountryStyle {
     let alpha = fare ? 0.58 : 0.4;
     let outline: CountryStyle["outline"] = fare && fare.seenDaysAgo > GLOBE_OLD_FARE_DAYS && !mode ? "old" : null;
     if (mode === "country") alpha = hl.has(cc) ? 0.82 : fare ? 0.44 : 0.3;
+    if (mode === "state") alpha = fare ? 0.44 : 0.3;
     if (mode === "country" && hl.has(cc)) outline = "selected";
     const isV = visited.has(cc);
     if (isV) alpha *= 0.55;
     else if (cutoff != null && fare && fare.price <= cutoff && !mode) outline = "cheap";
     return { fill: withAlpha(colorFor(fare?.price), alpha), hatch: isV, outline };
+  };
+}
+
+/** Each US state's shown fare (round trips only; date-matched when dates are set). */
+function statesShown(): Map<string, Fare | null> {
+  return stateShown(state.statesDoc, state.dates);
+}
+
+/** Fill for each state, painted over the US: the fare color, or grey with no real round trip. */
+function stateStyle(): (st: string) => CountryStyle {
+  const map = statesShown();
+  const mode = state.card?.kind ?? null;
+  const sel = state.card?.kind === "state" ? state.card.st : null;
+  return (st) => {
+    const fare = map.get(st) ?? null;
+    let alpha = fare ? 0.58 : 0.4;
+    if (mode && mode !== "state") alpha = fare ? 0.44 : 0.3;
+    if (mode === "state") alpha = st === sel ? 0.82 : fare ? 0.44 : 0.3;
+    return { fill: withAlpha(colorFor(fare?.price), alpha), hatch: false, outline: st === sel ? "selected" : null };
   };
 }
 
@@ -290,6 +324,21 @@ function updatePills() {
       dy: off?.[1],
     };
   });
+  if (statesOn()) {
+    const sel = state.card?.kind === "state" ? state.card.st : null;
+    // State pills rank after every country pill, so a crowded US never hides a country's price.
+    stateListFares(statesShown()).forEach((f, j) => {
+      const sh = statesGeo!.shapes.get(f.state!);
+      if (!sh) return;
+      const [lng, lat] = sh.anchor;
+      const me = f.state === sel;
+      pills.push({ cc: `US-${f.state}`, lat, lng, name: f.state!, price: formatPrice(f.price), color: colorFor(f.price), kind: me ? "selected" : "default", rank: me ? -2 : 1000 + j });
+    });
+    if (sel && !pills.some((p) => p.cc === `US-${sel}`)) {
+      const sh = statesGeo!.shapes.get(sel);
+      if (sh) pills.push({ cc: `US-${sel}`, lat: sh.anchor[1], lng: sh.anchor[0], name: sel, price: "No fare", color: colorFor(null), kind: "selected", rank: -2 });
+    }
+  }
   if (selected && !pills.some((p) => p.cc === selected) && world.shapes.has(selected)) {
     const [lng, lat] = world.shapes.get(selected)!.anchor;
     pills.push({ cc: selected, lat, lng, name: countryShort(selected), price: "No fare", color: colorFor(null), kind: "selected", rank: -2 });
@@ -310,6 +359,7 @@ function render() {
       flex: state.flex,
       globe: state.globe,
       fares: state.fares,
+      states: statesOn() && state.statesDoc ? statesShown() : null,
       loading: state.loading,
       error: state.error,
       cached: state.cached,
@@ -318,6 +368,8 @@ function render() {
     if (FLAGS.leaderboard && state.view === "anywhere") bodyEl.querySelector(".seg-trip")?.insertAdjacentHTML("afterend", board.entryHtml());
   } else if (c.kind === "country") {
     bodyEl.innerHTML = countryHtml({ ...c, globeFare: globeFareFor(c.cc), noWayHome: noWayHomeFor(c.cc), dated: datedFor(c.cc) });
+  } else if (c.kind === "state") {
+    bodyEl.innerHTML = stateHtml({ st: c.st, doc: state.statesDoc, shown: statesShown().get(c.st) ?? null, filter: state.dates, loading: state.statesLoading });
   } else {
     bodyEl.innerHTML = antipodeHtml(c);
   }
@@ -380,7 +432,11 @@ async function loadHome() {
  * The Anywhere list (ui/src/selection.ts): every country with a complete trip, ranked cheapest first.
  */
 function listFares(): Fare[] {
-  return state.globe ? homeList(shown()) : [];
+  if (!state.globe) return [];
+  const ranked = homeList(shown());
+  if (!statesOn() || !state.statesDoc) return ranked;
+  // US states (DC round trips only): ranked with the countries, cheapest first.
+  return mergeByPrice(ranked, stateListFares(statesShown()));
 }
 
 function globeFareFor(cc: string): Fare | null {
@@ -471,6 +527,51 @@ async function openAntipode() {
   render();
 }
 
+/** US state card (FLAGS.usStates). */
+function openState(st: string) {
+  if (!statesOn()) return;
+  if (!state.card) state.savedPov = globe.g.pointOfView();
+  state.card = { kind: "state", st };
+  sheet.setHalfHeight(496);
+  render();
+  sheet.snap("half");
+  repaint();
+  updatePills();
+  updateRotation();
+  flyToState(st);
+}
+
+function flyToState(st: string, fly = true) {
+  const sh = statesGeo?.shapes.get(st);
+  if (!sh) return;
+  const [lng, lat] = sh.anchor;
+  const fare = statesShown().get(st) ?? null;
+  globe.setRoute(fare ? { arcs: [{ from: [ORIGIN.lat, ORIGIN.lng], to: [lat, lng], style: "solid" }], ground: [], nodes: [] } : null);
+  if (!fly) return;
+  globe.flyTo(lat, lng, Math.max(globe.altitudeForRadius(200), Math.min(globe.g.pointOfView().altitude, globe.defaultAltitude())));
+}
+
+/** FLAGS.usStates: load the state shapes and fares, then put them on the globe and in the list. */
+async function loadStates() {
+  if (!FLAGS.usStates) return;
+  state.statesLoading = true;
+  const [geo, doc] = await Promise.allSettled([loadStatesGeo(), api.states()]);
+  state.statesLoading = false;
+  if (geo.status === "fulfilled") statesGeo = geo.value;
+  else console.warn("[antipode] US states shapes didn't load", geo.reason);
+  if (doc.status === "fulfilled") state.statesDoc = doc.value.data;
+  applyStatesOverlay();
+  refreshAll();
+}
+
+function applyStatesOverlay() {
+  if (!painter || !statesGeo) return;
+  painter.setOverlay(
+    [...statesGeo.shapes.values()].map((s) => ({ id: s.st, features: s.features })),
+    statesGeo.borders,
+  );
+}
+
 function flyToCountry(cc: string, fly = true) {
   if (!world) return;
   const shape = world.shapes.get(cc);
@@ -517,6 +618,10 @@ bodyEl.addEventListener("click", (e) => {
     case "open":
       e.preventDefault();
       openCountry(t.dataset.cc!);
+      break;
+    case "state":
+      e.preventDefault();
+      openState(t.dataset.st!);
       break;
     case "close":
       closeCard();
@@ -691,12 +796,14 @@ async function boot() {
   renderChip();
   loadHome();
   loadDates(); // a date filter from the URL (?d=...) survives a PWA restart
+  loadStates(); // FLAGS.usStates only
   loadPlaces().then(() => state.card && render());
   try {
     const [w, img] = await Promise.all([loadWorld(), loadImage("/generated/textures/standard-2048.jpg")]);
     world = w;
     baseImage = img;
     painter = createPainter(w, textureWidth());
+    applyStatesOverlay();
     repaint();
     updatePills();
     $("#splash")?.classList.add("gone");
@@ -749,4 +856,4 @@ if (import.meta.env.PROD) {
 }
 
 // Debug handle for the console and screenshot tests.
-(window as unknown as { antipode: unknown }).antipode = { state, openCountry, globe: () => globe, rebuildGlobe, sheet, countryName, isRareFind };
+(window as unknown as { antipode: unknown }).antipode = { state, openCountry, openState, globe: () => globe, rebuildGlobe, sheet, countryName, isRareFind };
