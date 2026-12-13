@@ -4,6 +4,7 @@
 // files (globe-YYYY-MM), cheapest-in-range comes from that merged globe, country fares are filtered by
 // departure month. Combos are not range-filtered.
 import { countryName } from "./countries";
+import type { DatesFile } from "./dates";
 import type { CheapestResponse, CombosResponse, CountryResponse, Fare, GlobeResponse } from "./types";
 
 /** Loads a document by name: "globe", "globe-2027-01", "cheapest", "country-AR", "combos-AR". null = absent. */
@@ -103,6 +104,8 @@ export function createStaticApi(load: Loader, fixAsOf: (asOf: string | undefined
         facts: null,
       } satisfies CountryResponse;
     }
+    const dm = p.match(/^\/dates\/(\d{4}-\d{2})$/);
+    if (dm) return (await load<DatesFile>(`dates-${dm[1]}`)) ?? null; // null = no file for that month
     const cm = p === "/combos" ? url.searchParams.get("country") : p.match(/^\/combos\/([A-Za-z]{2})$/)?.[1];
     if (cm != null) {
       const cc = cm.toUpperCase();
@@ -113,8 +116,8 @@ export function createStaticApi(load: Loader, fixAsOf: (asOf: string | undefined
   };
 }
 
-/** Static snapshot file for a document name: "globe-2027-01" -> /api/globe/2027-01.json. */
+/** Static snapshot file for a document name: "globe-2027-01" -> /api/globe/2027-01.json, "dates-2027-01" -> /api/dates/2027-01.json. */
 export function snapshotUrl(name: string): string {
-  const m = name.match(/^(globe|country|combos)-(.+)$/);
+  const m = name.match(/^(globe|country|combos|dates)-(.+)$/);
   return m ? `/api/${m[1]}/${m[2]}.json` : `/api/${name}.json`;
 }

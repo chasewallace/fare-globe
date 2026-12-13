@@ -1333,3 +1333,82 @@ body.card-open .legend {
   font-weight: 500;
   color: var(--l3);
 }
+
+/* Dates sheet: native date fields + Exact / ±3 days / Whole month */
+.date-sheet {
+  margin: 2px 0 8px;
+}
+.df-row {
+  display: flex;
+  gap: 10px;
+}
+.df {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.df-label {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--l2);
+}
+.df-input {
+  appearance: none;
+  -webkit-appearance: none;
+  height: 36px;
+  min-width: 0;
+  width: 100%;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--control);
+  color: #fff;
+  font: inherit;
+  font-size: 16px; /* >= 16px: iOS Safari does not zoom the page on focus */
+  line-height: 36px;
+  color-scheme: dark;
+}
+.df-input::-webkit-date-and-time-value {
+  text-align: left;
+}
+.seg.seg-flex {
+  height: 28px;
+  margin: 10px -4px 4px;
+}
+.seg.seg-flex .seg-item {
+  font-size: 12px;
+  line-height: 16px;
+}
+.seg.seg-flex[data-flex="3"] .seg-thumb {
+  transform: translateX(100%);
+}
+.seg.seg-flex[data-flex="month"] .seg-thumb {
+  transform: translateX(200%);
+}
+/* The date selection, under the header; the x clears it */
+.date-chip {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 28px;
+  margin-top: 10px;
+  padding: 0 2px 0 10px;
+  border-radius: 14px;
+  background: var(--pill);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.18);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.chip-x {
+  width: 28px;
+  height: 28px;
+  border-radius: 14px;
+  color: var(--l2);
+  font-size: 17px;
+  line-height: 28px;
+}

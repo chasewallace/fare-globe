@@ -3,7 +3,6 @@
 import { allCountries, countryInfo, countryName, countryRegion, NOT_A_DESTINATION } from "./countries";
 import { esc, extLink } from "./dom";
 import {
-  addMonths,
   asOfText,
   bestMonthsText,
   checkLinks,
@@ -39,7 +38,8 @@ import {
 import { bandFor, colorFor } from "./scale";
 import { buildRoute, comboTitle, headlineOf, sortOptions, ticketCount, type Route } from "./trip";
 import { faresForTrip, otherTypeLabel, type Shown, type TripType } from "./triptype";
-import type { Combo, CountryResponse, Coverage, Fare, GlobeResponse, Option, Range, Stitched, Structure } from "./types";
+import type { DateFilter, Flex } from "./dates";
+import type { Combo, CountryResponse, Coverage, Fare, GlobeResponse, Option, Stitched, Structure } from "./types";
 import { isVisited } from "./visited";
 
 export type View = "anywhere" | "country" | "dates";
@@ -159,8 +159,9 @@ export interface HomeModel {
   trip: TripType;
   /** each country's fare for the trip type (Country index) */
   shown: Map<string, Shown>;
-  range: Range;
-  pickerOpen: boolean;
+  /** date filter (null = no dates set) and the segment shown before a depart date is picked */
+  dates: DateFilter | null;
+  flex: Flex;
   globe: GlobeResponse | null;
   fares: Fare[] | null; // ranked list for Anywhere/Dates
   loading: boolean;
@@ -208,8 +209,7 @@ export function homeHtml(m: HomeModel): string {
       : ""
   }`;
   let body = "";
-  if (m.view === "dates") body += rangeRow(m);
-  if (m.view === "dates" && m.pickerOpen) return segmented(m.view) + meta + body + monthPicker(m.range);
+  if (m.view === "dates") body += dateSheet(m.dates, m.flex, m.trip);
   if (m.error && !m.fares) {
     body += `<div class="empty"><div class="empty-title">Couldn't load fares</div><div class="empty-sub">${esc(
       m.error,
@@ -218,8 +218,10 @@ export function homeHtml(m: HomeModel): string {
     body += countryIndex(m.shown, m.trip, m.globe?.coverage);
   } else if (m.loading && !m.fares) {
     body += `<div class="footnote">Loading fares…</div>` + skeletonRows(6);
+  } else if (m.view === "dates" && !m.dates) {
+    body += `<div class="footnote muted">Pick a departure date. Fares are matched on the dates seen in the last snapshot.</div>`;
   } else if (m.fares && !m.fares.length) {
-    body += `<div class="empty"><div class="empty-title">No fares for these dates</div><div class="empty-sub">Try another range</div></div>`;
+    body += `<div class="empty"><div class="empty-title">${m.dates ? "Nothing seen for these dates" : "No fares"}</div><div class="empty-sub">${m.dates ? "Try a wider window or another month" : ""}</div></div>`;
   } else if (m.fares) {
     const rare = pinnedRareFind(m.fares);
     if (rare) body += rareSlotHtml(rare);
@@ -285,36 +287,23 @@ function countryIndex(shown: Map<string, Shown>, trip: TripType, coverage?: Cove
   return `<div class="caption">Tap a country on the globe, or pick one</div>${cov ? `<div class="footnote muted">${esc(cov)}</div>` : ""}<ol class="rank-list index">${rows}</ol>`;
 }
 
-function rangeRow(m: HomeModel): string {
-  const r = m.range;
-  const text = r.from === r.to ? monthLabel(r.from) : `${monthLabel(r.from)} – ${monthLabel(r.to)}`;
-  return `<button type="button" class="range-row" data-action="picker" aria-expanded="${m.pickerOpen}">${esc(text)} <span class="chev">⌄</span></button>`;
-}
-
-const monthLabel = (ym: string) => `${monthShort(Number(ym.slice(5, 7)) - 1)} ${ym.slice(0, 4)}`;
-
-function monthPicker(r: Range): string {
-  const now = new Date();
-  const start = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-  const cells: string[] = [];
-  let year = "";
-  for (let i = 0; i < 13; i++) {
-    const ym = addMonths(start, i);
-    if (ym.slice(0, 4) !== year) {
-      year = ym.slice(0, 4);
-      cells.push(`<div class="mp-year">${year}</div>`);
-    }
-    const inR = ym >= r.from && ym <= r.to;
-    const edge = ym === r.from || ym === r.to;
-    cells.push(
-      `<button type="button" class="mp-cell${inR ? " in" : ""}${edge ? " edge" : ""}${i === 0 ? " today" : ""}" data-action="month" data-ym="${ym}">${monthShort(
-        Number(ym.slice(5, 7)) - 1,
-      )}</button>`,
-    );
-  }
-  return `<div class="picker"><div class="footnote">Tap a first and last month. Cheapest in range.</div><div class="mp-grid">${cells.join(
-    "",
-  )}</div><button type="button" class="done" data-action="picker-done">Done</button></div>`;
+/**
+ * Dates sheet: two native date fields (iOS shows its own picker) and Exact / ±3 days / Whole month.
+ * Return only shows for round trips (and not for a whole month, which takes any return).
+ */
+function dateSheet(f: DateFilter | null, pendingFlex: Flex, trip: TripType): string {
+  const today = new Date();
+  const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const min = iso(today);
+  const max = iso(new Date(today.getFullYear() + 1, today.getMonth() + 1, 0));
+  const flex = f?.flex ?? pendingFlex;
+  const field = (key: "d" | "r", label: string, value: string, lo: string) =>
+    `<label class="df"><span class="df-label">${label}</span><input type="date" class="df-input" data-date="${key}" value="${esc(value)}" min="${lo}" max="${max}"></label>`;
+  const showReturn = trip === "rt" && flex !== "month";
+  const item = (v: Flex, label: string) =>
+    `<button type="button" role="radio" aria-checked="${flex === v}" class="seg-item${flex === v ? " on" : ""}" data-action="flex" data-flex="${v}">${label}</button>`;
+  return `<div class="date-sheet"><div class="df-row">${field("d", "Depart", f?.d ?? "", min)}${showReturn ? field("r", "Return", f?.r ?? "", f?.d ?? min) : ""}</div>
+    <div class="seg seg-flex" role="radiogroup" aria-label="Date flexibility" data-flex="${flex}"><span class="seg-thumb"></span>${item(0, "Exact")}${item(3, "±3 days")}${item("month", "Whole month")}</div></div>`;
 }
 
 // ---- country card -----------------------------------------------------------------------------
@@ -323,6 +312,8 @@ export interface CountryModel {
   cc: string;
   /** round trip / one-way (set by main.ts when rendering) */
   trip?: TripType;
+  /** set when a date filter is on: the cheapest matching fare, the no-match line, and a filter for other rows */
+  dated?: { match: Fare | null; nothing: string | null; keep: (f: Fare) => boolean } | null;
   data: CountryResponse | null;
   combos: Combo[] | null;
   globeFare: Fare | null; // shown immediately while /api/country loads
@@ -355,8 +346,10 @@ export function countryHtml(m: CountryModel): string {
   const flag = facts?.flagEmoji ? `${facts.flagEmoji} ` : "";
   let html = cardHeader(`${flag}${name}`, countryRegion(cc), cc);
   const trip = m.trip ?? "rt";
-  const fares = faresForTrip(m.data?.fares ?? [], trip).fares;
-  const fare = cheapestOf(fares) ?? m.globeFare;
+  const dated = m.dated ?? null;
+  let fares = faresForTrip(m.data?.fares ?? [], trip).fares;
+  if (dated) fares = fares.filter(dated.keep);
+  const fare = dated ? dated.match : cheapestOf(fares) ?? m.globeFare;
   const asOf = m.data?.asOf ?? m.asOf;
 
   if (NOT_A_DESTINATION.has(cc)) {
@@ -382,6 +375,8 @@ export function countryHtml(m: CountryModel): string {
     if (tags.length) html += `<div class="tags">${tags.map(tagHtml).join("")}</div>`;
     const pos = FLAGS.positioning ? fare.options?.find((o) => showPositioning(o.positioning, o.total)) : undefined;
     if (pos?.positioning) html += positioningHtml(pos.positioning);
+  } else if (dated?.nothing) {
+    html += `<div class="nofare"><div class="nofare-title">${esc(dated.nothing)}</div><div class="sub">Clear the dates to see it, or widen the window.</div></div>`;
   } else if (m.loading) {
     html += `<div class="skeleton card-sk"><div class="sk-row"><i></i><i></i></div><div class="sk-row"><i></i><i></i></div></div>`;
   } else {
@@ -420,7 +415,7 @@ export function countryHtml(m: CountryModel): string {
     html += `<div class="footnote muted">No facts for ${esc(name)} yet.</div>`;
   }
 
-  const others = fares.filter((f) => f !== fare);
+  const others = fares.filter((f) => f !== fare && !(fare && f.destAirport === fare.destAirport && f.depart === fare.depart && f.oneWay === fare.oneWay));
   if (others.length || facts?.wikiUrl || fare?.options?.length) {
     if (!m.moreOpen) {
       html += `<button type="button" class="link more" data-action="more">More facts ›</button>`;

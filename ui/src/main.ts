@@ -4,7 +4,7 @@ import { ANTIPODE } from "./antipode";
 import { api, onModeChange, usingFixtures } from "./api";
 import { countryName, countryShort, NOT_A_DESTINATION, toIso2 } from "./countries";
 import { $, esc } from "./dom";
-import { addMonths, fetchedText, formatPrice } from "./format";
+import { fetchedText, formatPrice } from "./format";
 import { countryAt, loadPlaces, loadWorld, nearestCountry, ORIGIN, placeSync, type World } from "./geo";
 import { GlobeView, type GlobeViewOptions, type Pill, type RouteDraw } from "./globe";
 import { createPainter, type CountryStyle, type Painter } from "./paint";
@@ -12,8 +12,9 @@ import { dedupeByCountry, isRareFind } from "./rules";
 import { cheapCutoff, colorFor, GLOBE_OLD_FARE_DAYS, isDeal, withAlpha } from "./scale";
 import { Sheet } from "./sheet";
 import { buildRoute } from "./trip";
+import { cheapestMatches, chipText, DEFAULT_FLEX, matches, monthsFor, nothingText, parseFilter, rowToFare, undatedCheapest, writeFilter, type DateFilter, type DatesFile, type Flex } from "./dates";
 import { otherTypeLabel, rankedShown, shownMap, type Shown, type TripType } from "./triptype";
-import type { Combo, Fare, GlobeResponse, Range, Stitched, Structure } from "./types";
+import type { Combo, Fare, GlobeResponse, Stitched, Structure } from "./types";
 import {
   airportLatLng,
   antipodeHtml,
@@ -71,8 +72,6 @@ type Card =
   | ({ kind: "antipode" } & AntipodeModel)
   | null;
 
-const now = new Date();
-const thisMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 
 const urlParams = new URLSearchParams(location.search);
 
@@ -80,10 +79,13 @@ const state = {
   view: "anywhere" as View,
   /** round trip by default; ?trip=ow keeps one-way across a PWA restart */
   trip: (urlParams.get("trip") === "ow" ? "ow" : "rt") as TripType,
-  range: { from: addMonths(thisMonth, 1), to: addMonths(thisMonth, 3) } as Range,
-  pickerOpen: false,
-  pickStart: null as string | null,
-  globe: null as GlobeResponse | null, // current view's globe (range in Dates)
+  /** date filter (?d=&r=&flex=); null = no dates, everything as before */
+  dates: parseFilter(urlParams) as DateFilter | null,
+  /** Exact / ±3 / Whole month shown before a depart date is picked */
+  flex: (parseFilter(urlParams)?.flex ?? DEFAULT_FLEX) as Flex,
+  /** loaded public/api/dates/YYYY-MM.json files (null = none for that month) */
+  dateFiles: new Map<string, DatesFile | null>(),
+  globe: null as GlobeResponse | null, // all dates
   fares: null as Fare[] | null,
   loading: true,
   error: null as string | null,
@@ -185,7 +187,71 @@ function highlighted(): Set<string> {
 
 /** Each country's fare for the current trip type (and, later, dates). */
 function shown(): Map<string, Shown> {
-  return shownMap(state.globe, state.trip);
+  const f = state.dates;
+  if (!f) return shownMap(state.globe, state.trip);
+  // Dated: each country's cheapest matching fare; a country with fares but none in the window is grey.
+  const files = monthsFor(f).map((m) => state.dateFiles.get(m) ?? null);
+  const names = Object.assign({}, ...files.map((x) => x?.names ?? {}));
+  const found = cheapestMatches(files, f, state.trip);
+  const out = new Map<string, Shown>();
+  for (const cc of Object.keys(state.globe?.countries ?? {})) {
+    const m = found.get(cc);
+    out.set(cc, m ? { fare: rowToFare(m.row, cc, names), otherType: m.otherType } : { fare: null, otherType: false });
+  }
+  return out;
+}
+
+/** Fetch the month files the filter needs (once each), then redraw. */
+async function loadDates() {
+  const f = state.dates;
+  if (!f) return;
+  const need = monthsFor(f).filter((m) => !state.dateFiles.has(m));
+  if (need.length) {
+    const got = await Promise.allSettled(need.map((m) => api.dates(m)));
+    got.forEach((r, i) => state.dateFiles.set(need[i], r.status === "fulfilled" ? r.value.data : null));
+  }
+  if (state.dates !== f) return;
+  refreshAll();
+}
+
+function refreshAll() {
+  state.fares = listFares();
+  repaint();
+  updatePills();
+  render();
+  renderChip();
+  if (state.card?.kind === "country") flyToCountry(state.card.cc, false);
+}
+
+/** ?trip= and ?d=&r=&flex= in the URL, so the view survives a PWA restart. */
+function syncUrl() {
+  const u = new URL(location.href);
+  if (state.trip === "ow") u.searchParams.set("trip", "ow");
+  else u.searchParams.delete("trip");
+  writeFilter(u.searchParams, state.dates);
+  history.replaceState(history.state, "", u);
+}
+
+function setDates(f: DateFilter | null) {
+  state.dates = f;
+  if (f) state.flex = f.flex;
+  syncUrl();
+  if (f) loadDates();
+  else refreshAll();
+}
+
+const chipEl = document.createElement("div");
+chipEl.className = "date-chip hidden";
+$(".top")!.appendChild(chipEl);
+chipEl.addEventListener("click", (e) => {
+  if ((e.target as HTMLElement).closest("[data-chip=clear]")) setDates(null);
+});
+
+/** Chip under the header with the date selection and an x that clears it. */
+function renderChip() {
+  const f = state.dates;
+  chipEl.classList.toggle("hidden", !f);
+  if (f) chipEl.innerHTML = `<span>${esc(chipText(f, state.trip))}</span><button type="button" class="chip-x" data-chip="clear" aria-label="Clear dates">×</button>`;
 }
 
 function styleFor(): (cc: string) => CountryStyle {
@@ -258,8 +324,8 @@ function render() {
       view: state.view,
       trip: state.trip,
       shown: shown(),
-      range: state.range,
-      pickerOpen: state.pickerOpen,
+      dates: state.dates,
+      flex: state.flex,
       globe: state.globe,
       fares: state.fares,
       loading: state.loading,
@@ -268,7 +334,7 @@ function render() {
       fixtures: usingFixtures(),
     });
   } else if (c.kind === "country") {
-    bodyEl.innerHTML = countryHtml({ ...c, trip: state.trip, globeFare: globeFareFor(c.cc) });
+    bodyEl.innerHTML = countryHtml({ ...c, trip: state.trip, globeFare: globeFareFor(c.cc), dated: datedFor(c.cc) });
   } else if (c.kind === "antipode") {
     bodyEl.innerHTML = antipodeHtml(c);
   } else {
@@ -305,12 +371,11 @@ function toast(text: string, ms = 2200) {
 // ---- data ----------------------------------------------------------------------------------------
 async function loadHome() {
   const seq = ++loadSeq;
-  const range = state.view === "dates" ? state.range : null;
   state.loading = true;
   state.error = null;
   render();
   try {
-    const g = await api.globe(range);
+    const g = await api.globe(null);
     if (seq !== loadSeq) return;
     state.globe = g.data;
     state.cached = g.cached;
@@ -346,15 +411,20 @@ function globeFareFor(cc: string): Fare | null {
 function setTrip(trip: TripType) {
   if (trip === state.trip) return;
   state.trip = trip;
-  const u = new URL(location.href);
-  if (trip === "ow") u.searchParams.set("trip", "ow");
-  else u.searchParams.delete("trip");
-  history.replaceState(history.state, "", u);
-  state.fares = listFares();
-  repaint();
-  updatePills();
-  render();
-  if (state.card?.kind === "country") flyToCountry(state.card.cc, false);
+  syncUrl();
+  refreshAll();
+}
+
+/** Country card with a date filter on: the matching fare, or "Nothing these dates, cheapest in <Month>: $X". */
+function datedFor(cc: string) {
+  const f = state.dates;
+  if (!f) return null;
+  const match = globeFareFor(cc);
+  return {
+    match,
+    nothing: match ? null : nothingText(undatedCheapest(state.globe, cc, state.trip)),
+    keep: (x: Fare) => matches(x, f, x.oneWay ? "ow" : "rt"),
+  };
 }
 
 async function openCountry(cc: string, opts: { fly?: boolean } = {}) {
@@ -379,8 +449,7 @@ async function openCountry(cc: string, opts: { fly?: boolean } = {}) {
   updatePills();
   updateRotation();
   if (opts.fly !== false) flyToCountry(cc);
-  const range = state.view === "dates" ? state.range : null;
-  const [country, combos] = await Promise.allSettled([api.country(cc, range), api.combos(cc, range)]);
+  const [country, combos] = await Promise.allSettled([api.country(cc, null), api.combos(cc, null)]);
   const card = state.card as Card;
   if (!card || card.kind !== "country" || card.cc !== cc) return;
   card.loading = false;
@@ -404,8 +473,7 @@ async function openAntipode() {
   updatePills();
   updateRotation();
   globe.flyTo(ANTIPODE.lat, ANTIPODE.lng, globe.altitudeForRadius(2600));
-  const range = state.view === "dates" ? state.range : null;
-  const [au] = await Promise.allSettled([api.country("AU", range), loadPlaces()]);
+  const [au] = await Promise.allSettled([api.country("AU", null), loadPlaces()]);
   const card = state.card as Card;
   if (card?.kind !== "antipode") return;
   const auFares = au.status === "fulfilled" ? au.value.data.fares : [];
@@ -559,11 +627,8 @@ bodyEl.addEventListener("click", (e) => {
     case "view": {
       const v = t.dataset.view as View;
       if (v === state.view) return;
-      const reload = v === "dates" || state.view === "dates";
       state.view = v;
-      state.pickerOpen = false;
       render();
-      if (reload) loadHome();
       break;
     }
     case "trip":
@@ -604,35 +669,34 @@ bodyEl.addEventListener("click", (e) => {
     case "retry":
       loadHome();
       break;
-    case "picker":
-      state.pickerOpen = !state.pickerOpen;
-      state.pickStart = null;
-      render();
-      sheet.snap(state.pickerOpen ? "full" : "half");
-      break;
-    case "month": {
-      const ym = t.dataset.ym!;
-      if (!state.pickStart || ym < state.pickStart) {
-        state.pickStart = ym;
-        state.range = { from: ym, to: ym };
-      } else {
-        state.range = { from: state.pickStart, to: ym };
-        state.pickStart = null;
-      }
-      render();
+    case "flex": {
+      const v = t.dataset.flex;
+      const flex: Flex = v === "month" ? "month" : v === "0" ? 0 : 3;
+      state.flex = flex;
+      if (state.dates) setDates({ ...state.dates, flex, r: flex === "month" ? null : state.dates.r });
+      else render();
       break;
     }
-    case "picker-done":
-      state.pickerOpen = false;
-      state.pickStart = null;
-      sheet.snap("half");
-      loadHome();
-      break;
     case "visited": {
       const cc = t.dataset.cc!;
       setVisited(cc, !isVisited(cc));
       break;
     }
+  }
+});
+
+// Native date fields (iOS shows its own picker; "change" fires when it closes).
+bodyEl.addEventListener("change", (e) => {
+  const t = e.target as HTMLInputElement;
+  const key = t.dataset?.date;
+  if (!key) return;
+  const v = /^\d{4}-\d{2}-\d{2}$/.test(t.value) ? t.value : null;
+  if (key === "d") {
+    if (!v) return setDates(null);
+    const r = state.dates?.r && state.dates.r >= v ? state.dates.r : null;
+    setDates({ d: v, r, flex: state.flex });
+  } else if (state.dates) {
+    setDates({ ...state.dates, r: v && v >= state.dates.d ? v : null });
   }
 });
 
@@ -748,7 +812,9 @@ async function boot() {
   sheet.setHalfHeight(400);
   sheet.snap("half", false);
   render();
+  renderChip();
   loadHome();
+  loadDates(); // a date filter from the URL (?d=...) survives a PWA restart
   loadPlaces().then(() => state.card && render());
   try {
     const [w, img] = await Promise.all([loadWorld(), loadImage("/generated/textures/standard-2048.jpg")]);

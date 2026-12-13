@@ -3,6 +3,7 @@
 // (static-api.ts). ?fixtures=1 serves bundled sample data instead; in `npm run dev` the UI also falls back
 // to the sample data when /api is unreachable.
 import { createStaticApi, snapshotUrl } from "./static-api";
+import type { DatesFile } from "./dates";
 import type { CheapestResponse, CombosResponse, CountryResponse, GlobeResponse, Range } from "./types";
 
 export interface Result<T> {
@@ -77,6 +78,8 @@ export const api = {
   cheapest: (r: Range | null, limit = 50) => get<CheapestResponse>(`/cheapest${join(rangeQuery(r), `limit=${limit}`)}`),
   country: (cc: string, r: Range | null) =>
     get<CountryResponse>(`/country/${encodeURIComponent(cc)}${join(rangeQuery(r))}`),
+  /** One month of dated fares (public/api/dates/YYYY-MM.json); null when the month has no file. */
+  dates: (ym: string) => get<DatesFile | null>(`/dates/${ym}`),
   combos: (cc: string, r: Range | null) =>
     get<CombosResponse>(`/combos${join(`country=${encodeURIComponent(cc)}`, rangeQuery(r))}`),
 };

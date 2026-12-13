@@ -8,6 +8,7 @@
 //   cheapest.json             { generatedAt, asOf, fares, roundTrip, oneWay }  cheapest per country, sorted
 //   country/CC.json           { generatedAt, asOf, country, cheapest*, fares (one row per city per trip type), facts, stitched? }
 //   combos/CC.json            { generatedAt, asOf, combos: Combo[] }  pairs with A or B in CC
+//   dates/YYYY-MM.json        { generatedAt, month, countries: { CC: DateRow[] }, names }  (src/dates.ts)
 import { DOMESTIC_COUNTRIES, HOME_CITIES, MONTHS_AHEAD, STALE_DAYS } from "./config";
 import { distanceKm, type Geo } from "./geo";
 import { dealPct, historyKey } from "./history";
@@ -17,6 +18,7 @@ import { monthsFrom } from "./planner";
 import { buildCombo, buildCityOptions, type ApiCombo, type ApiFare, type ApiOption, type TripCtx } from "./trips";
 import { buildStitched, type ApiStitched } from "./stitched";
 import { rejectReason } from "./rejects";
+import { buildDateFiles } from "./dates";
 import { betterFare, countryOf, countryStatus, coverageOf, outboundByCountry, tripOf, type CountryStatus, type Coverage } from "./coverage";
 import type { CityPair, Fare } from "./types";
 
@@ -145,6 +147,9 @@ export function buildSnapshot(input: SnapshotInput): Snapshot {
     roundTrip: ranked([...bestAll.rt.values()]),
     oneWay: ranked([...bestAll.ow.values()]),
   });
+
+  // Date files: cheapest fare per departure week per trip type, per country, one file per departure month.
+  for (const [m, doc] of buildDateFiles(outByCountry, geo, months, generatedAt)) files.set(`dates/${m}.json`, doc);
 
   // Trip context shared by combos, city rows and stitched rungs.
   const ctx: TripCtx = { geo, now, months, toApi, fares };

@@ -47,6 +47,17 @@ describe("export-snapshot (synthetic API, no network)", () => {
     expect(arFile.cheapestOneWay.price).toBe(420);
     expect(arFile.fares.filter((f: any) => f.destCity === "BUE").map((f: any) => f.oneWay).sort()).toEqual([false, true]); // a row per trip type
     expect(read(join(t.out, "globe/2027-01.json")).countries.AR.cheapestOneWay.price).toBe(420);
+    // date files: one per departure month, cheapest per departure week per trip type, specific dates kept
+    const dates = read(join(t.out, "dates/2027-01.json"));
+    expect(Object.keys(dates).sort()).toEqual(["countries", "generatedAt", "month", "names"]);
+    expect(dates.month).toBe("2027-01");
+    expect(dates.countries.AR).toEqual([
+      expect.objectContaining({ origin: "IAD", dest: "EZE", depart: "2027-01-10", return: null, type: "ow", price: 420, seenAt: expect.any(String), deepLink: expect.stringMatching(/^https:\/\/www\.aviasales\.com\/search\//) }),
+      expect.objectContaining({ depart: "2027-01-10", return: "2027-01-24", type: "rt", price: 760 }),
+    ]);
+    expect(dates.names.EZE).toBeTruthy();
+    expect(existsSync(join(t.out, "dates/2027-12.json"))).toBe(false); // 12 months from Dec 2026: Dec..Nov
+    expect(existsSync(join(t.out, "dates/2026-12.json"))).toBe(true);
     expect(globe.countries.MN.cheapest).toBeNull(); // every country present, null = no fare
     expect(globe.countries.US).toBeUndefined(); // international only
     expect(r.stats.countriesWithFare).toBe(3); // AR, CL, UY
