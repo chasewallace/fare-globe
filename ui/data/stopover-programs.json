@@ -1,1 +1,49 @@
-{"source":"placeholder, filled in with the extras","programs":[]}
+{
+ "about": "Airline stopover programs that let a connecting passenger stay at the hub. Each entry names its source page, the date it was checked and the tag the app shows. Airlines not listed are unknown (Emirates, Etihad, Copa, Finnair and Singapore had no official page checked yet).",
+ "programs": [
+  {
+   "airline": "FI",
+   "airlineName": "Icelandair",
+   "hubs": ["KEF"],
+   "program": "Icelandair Stopover",
+   "maxStay": "up to 7 days",
+   "tag": "Free stopover possible",
+   "source": "Icelandair, Stopover in Iceland",
+   "url": "https://www.icelandair.com/flights/stopover/",
+   "checkedOn": "2026-12-13"
+  },
+  {
+   "airline": "TP",
+   "airlineName": "TAP Air Portugal",
+   "hubs": ["LIS", "OPO"],
+   "program": "Portugal Stopover",
+   "maxStay": "up to 10 days",
+   "tag": "Free stopover possible",
+   "source": "TAP Air Portugal, Portugal Stopover",
+   "url": "https://www.flytap.com/en-ca/stopover",
+   "checkedOn": "2026-10-26"
+  },
+  {
+   "airline": "TK",
+   "airlineName": "Turkish Airlines",
+   "hubs": ["IST"],
+   "program": "Turkish Airlines Stopover",
+   "maxStay": "1 free hotel night in Economy, 2 in Business; 20 to 168 h layover, apply 72 h ahead",
+   "tag": "Free Istanbul hotel possible",
+   "source": "Turkish Airlines, Stopover",
+   "url": "https://turkishairlines.com/en-int/flights/stopover",
+   "checkedOn": "2026-12-13"
+  },
+  {
+   "airline": "QR",
+   "airlineName": "Qatar Airways",
+   "hubs": ["DOH"],
+   "program": "Qatar Stopover",
+   "maxStay": "up to 4 nights, paid hotel packages",
+   "tag": "Doha stopover package",
+   "source": "Qatar Airways, Qatar Stopover",
+   "url": "https://www.qatarairways.com/en/offers/qatar-stopover.html",
+   "checkedOn": "2026-12-13"
+  }
+ ]
+}

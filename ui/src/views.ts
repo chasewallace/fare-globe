@@ -430,25 +430,40 @@ function positioningHtml(p: NonNullable<Option["positioning"]>): string {
 
 function refRows(cc: string): string {
   const r = countryRef(cc);
-  if (!r) return "";
   let out = "";
-  if (FLAGS.visa && r.visa) {
-    const t = visaText(r.visa);
-    out += `<div><dt>Visa</dt><dd>${t ? `<span class="tag">${esc(t)}</span>` : `<span class="muted">—</span>`}<span class="src">US passport · ${esc(r.visa.source)}</span></dd></div>`;
+  if (FLAGS.visa) {
+    const v = r?.visa;
+    const src = v
+      ? `<span class="src">US passport · ${extLink(v.url, v.source, "src-link")} · checked ${esc(formatCheckedOn(v.checkedOn))}</span>`
+      : `<span class="src">US passport · not in our table yet</span>`;
+    out += `<div><dt>Visa</dt><dd><span class="tag${v ? "" : " tag-unknown"}">${esc(visaText(v))}</span>${
+      v?.note ? `<span class="src">${esc(v.note)}</span>` : ""
+    }${src}</dd></div>`;
   }
-  if (FLAGS.bestMonths && r.bestMonths?.months.length) {
-    const set = new Set(r.bestMonths.months);
-    const letters = "JFMAMJJASOND";
-    const strip = Array.from(
-      { length: 12 },
-      (_, i) => `<span class="bm${set.has(i + 1) ? " on" : ""}"><i></i><b>${letters[i]}</b></span>`,
-    ).join("");
-    const label = bestMonthsText(r.bestMonths.months.map((m) => m - 1));
-    out += `<div><dt>Best months</dt><dd><span class="bm-strip" role="img" aria-label="Best months: ${esc(label)}">${strip}</span><span class="bm-text">Best: ${esc(
-      label,
-    )}</span><span class="src">${esc(r.bestMonths.source)}</span></dd></div>`;
+  if (FLAGS.bestMonths) {
+    const bm = r?.bestMonths;
+    if (bm?.months.length) {
+      const set = new Set(bm.months);
+      const letters = "JFMAMJJASOND";
+      const strip = Array.from(
+        { length: 12 },
+        (_, i) => `<span class="bm${set.has(i + 1) ? " on" : ""}"><i></i><b>${letters[i]}</b></span>`,
+      ).join("");
+      const label = bestMonthsText(bm.months.map((m) => m - 1));
+      out += `<div><dt>Best months</dt><dd><span class="bm-strip" role="img" aria-label="Best months: ${esc(label)}">${strip}</span><span class="bm-text">Best: ${esc(
+        label,
+      )}</span><span class="src">${extLink(bm.url, bm.source, "src-link")} · checked ${esc(formatCheckedOn(bm.checkedOn))}</span></dd></div>`;
+    } else {
+      out += `<div><dt>Best months</dt><dd><span class="tag tag-unknown">Unknown</span></dd></div>`;
+    }
   }
   return out ? `<dl class="facts ref">${out}</dl>` : "";
+}
+
+/** "2026-12-07" -> "Dec 7, 2026" */
+function formatCheckedOn(d: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d);
+  return m ? `${monthShort(+m[2] - 1)} ${+m[3]}, ${m[1]}` : d;
 }
 
 function comboRow(c: Combo, i: number): string {

@@ -1,1 +1,1752 @@
-{"source":"placeholder, filled in with the extras","countries":{}}
+{
+ "about": "US-passport entry rules per country (ISO alpha-2). Each entry names its source, a URL and the date checked. Countries not listed are unknown. Best months: none sourced yet, so every country shows unknown.",
+ "countries": {
+  "AF": {
+   "visa": {
+    "kind": "evisa",
+    "stay": "30 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "AL": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "1 year",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "DZ": {
+   "visa": {
+    "kind": "required",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "AD": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "3 months",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "AO": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "30 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "AG": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "6 months",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "AR": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "AM": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "180 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "AU": {
+   "visa": {
+    "kind": "eta",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "AT": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "AZ": {
+   "visa": {
+    "kind": "evisa",
+    "stay": "30 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "BS": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "8 months",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "BH": {
+   "visa": {
+    "kind": "on-arrival",
+    "stay": "14 days",
+    "note": "Or apply online before you go",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "BD": {
+   "visa": {
+    "kind": "on-arrival",
+    "stay": "30 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "BB": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "6 months",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "BY": {
+   "visa": {
+    "kind": "evisa",
+    "stay": "30 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "BE": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "BZ": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "180 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "BJ": {
+   "visa": {
+    "kind": "evisa",
+    "stay": "30 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "BT": {
+   "visa": {
+    "kind": "evisa",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "BO": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "BA": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "BW": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "BR": {
+   "visa": {
+    "kind": "evisa",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "BN": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "BG": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "BF": {
+   "visa": {
+    "kind": "required",
+    "note": "Admission refused",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "BI": {
+   "visa": {
+    "kind": "on-arrival",
+    "stay": "1 month",
+    "note": "Or apply online before you go",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "KH": {
+   "visa": {
+    "kind": "on-arrival",
+    "stay": "30 days",
+    "note": "Or apply online before you go",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "CM": {
+   "visa": {
+    "kind": "evisa",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "CA": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "6 months",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "CV": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "30 days",
+    "note": "Pre-register online (EASE)",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "CF": {
+   "visa": {
+    "kind": "required",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "TD": {
+   "visa": {
+    "kind": "required",
+    "note": "Visa Issuance Suspended",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "CL": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "CN": {
+   "visa": {
+    "kind": "required",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "CO": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "KM": {
+   "visa": {
+    "kind": "on-arrival",
+    "stay": "45 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "CG": {
+   "visa": {
+    "kind": "required",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "CD": {
+   "visa": {
+    "kind": "evisa",
+    "stay": "7 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "CR": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "CI": {
+   "visa": {
+    "kind": "evisa",
+    "stay": "3 months",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "HR": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "CU": {
+   "visa": {
+    "kind": "evisa",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "CY": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "CZ": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "DK": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "DJ": {
+   "visa": {
+    "kind": "evisa",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "DM": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "6 months",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "DO": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "30 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "EC": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "EG": {
+   "visa": {
+    "kind": "on-arrival",
+    "stay": "30 days",
+    "note": "Or apply online before you go",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "SV": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "180 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "GQ": {
+   "visa": {
+    "kind": "evisa",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "ER": {
+   "visa": {
+    "kind": "required",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "EE": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "SZ": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "30 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "ET": {
+   "visa": {
+    "kind": "on-arrival",
+    "stay": "90 days",
+    "note": "Or apply online before you go",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "FJ": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "4 months",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "FI": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "FR": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "GA": {
+   "visa": {
+    "kind": "required",
+    "stay": "90 days",
+    "note": "Visa Issuance Suspended",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "GM": {
+   "visa": {
+    "kind": "on-arrival",
+    "stay": "30 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "GE": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "1 year",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "DE": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "GH": {
+   "visa": {
+    "kind": "evisa",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "GR": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "GD": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "3 months",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "GT": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "GN": {
+   "visa": {
+    "kind": "evisa",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "GW": {
+   "visa": {
+    "kind": "on-arrival",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "GY": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "30 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "HT": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "3 months",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "HN": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "3 months",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "HU": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "IS": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "IN": {
+   "visa": {
+    "kind": "evisa",
+    "stay": "30 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "ID": {
+   "visa": {
+    "kind": "on-arrival",
+    "stay": "30 days",
+    "note": "Or apply online before you go",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "IR": {
+   "visa": {
+    "kind": "required",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "IQ": {
+   "visa": {
+    "kind": "evisa",
+    "stay": "30 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "IE": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "3 months",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "IL": {
+   "visa": {
+    "kind": "eta",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "IT": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "JM": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "6 months",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "JP": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "JO": {
+   "visa": {
+    "kind": "on-arrival",
+    "note": "Or apply online before you go",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "KZ": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "30 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "KE": {
+   "visa": {
+    "kind": "eta",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "KI": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "KP": {
+   "visa": {
+    "kind": "required",
+    "note": "Travel restricted by U.S. government",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "KR": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "KW": {
+   "visa": {
+    "kind": "on-arrival",
+    "stay": "3 months",
+    "note": "Or apply online before you go",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "KG": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "30 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "LA": {
+   "visa": {
+    "kind": "on-arrival",
+    "stay": "30 days",
+    "note": "Or apply online before you go",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "LV": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "180 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "LB": {
+   "visa": {
+    "kind": "on-arrival",
+    "stay": "30 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "LS": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "14 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "LR": {
+   "visa": {
+    "kind": "required",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "LY": {
+   "visa": {
+    "kind": "evisa",
+    "stay": "30 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "LI": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "LT": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "LU": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "MG": {
+   "visa": {
+    "kind": "on-arrival",
+    "stay": "90 days",
+    "note": "Or apply online before you go",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "MW": {
+   "visa": {
+    "kind": "on-arrival",
+    "stay": "30 days",
+    "note": "Or apply online before you go",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "MY": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "3 months",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "MV": {
+   "visa": {
+    "kind": "on-arrival",
+    "stay": "30 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "ML": {
+   "visa": {
+    "kind": "required",
+    "note": "Admission refused",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "MT": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "MH": {
+   "visa": {
+    "kind": "visa-free",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "MR": {
+   "visa": {
+    "kind": "evisa",
+    "stay": "30 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "MU": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "MX": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "180 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "FM": {
+   "visa": {
+    "kind": "visa-free",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "MD": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "MC": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "MN": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "ME": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "MA": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "3 months",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "MZ": {
+   "visa": {
+    "kind": "eta",
+    "stay": "30 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "MM": {
+   "visa": {
+    "kind": "evisa",
+    "stay": "28 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "NA": {
+   "visa": {
+    "kind": "on-arrival",
+    "stay": "3 months",
+    "note": "Or apply online before you go",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "NR": {
+   "visa": {
+    "kind": "required",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "NP": {
+   "visa": {
+    "kind": "on-arrival",
+    "stay": "90 days",
+    "note": "Or apply online before you go",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "NL": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "NZ": {
+   "visa": {
+    "kind": "eta",
+    "stay": "3 months",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "NI": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "NE": {
+   "visa": {
+    "kind": "required",
+    "note": "Admission refused",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "NG": {
+   "visa": {
+    "kind": "evisa",
+    "stay": "30 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "MK": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "NO": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "OM": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "14 days / 30 days",
+    "note": "eVisa for longer stays",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "PK": {
+   "visa": {
+    "kind": "evisa",
+    "stay": "3 months",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "PW": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "1 year",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "PA": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "180 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "PG": {
+   "visa": {
+    "kind": "evisa",
+    "stay": "60 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "PY": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "PE": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "PH": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "30 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "PL": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "PT": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "QA": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "RO": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "RU": {
+   "visa": {
+    "kind": "required",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "RW": {
+   "visa": {
+    "kind": "on-arrival",
+    "stay": "30 days",
+    "note": "Or apply online before you go",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "KN": {
+   "visa": {
+    "kind": "eta",
+    "stay": "3 months",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "LC": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "6 weeks",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "VC": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "6 months",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "WS": {
+   "visa": {
+    "kind": "on-arrival",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "SM": {
+   "visa": {
+    "kind": "visa-free",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "ST": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "15 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "SA": {
+   "visa": {
+    "kind": "on-arrival",
+    "stay": "90 days",
+    "note": "Or apply online before you go",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "SN": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "RS": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "SC": {
+   "visa": {
+    "kind": "eta",
+    "stay": "3 months",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "SL": {
+   "visa": {
+    "kind": "on-arrival",
+    "stay": "3 months / 30 days",
+    "note": "Or apply online before you go",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "SG": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "SK": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "SI": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "SB": {
+   "visa": {
+    "kind": "on-arrival",
+    "stay": "3 months",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "SO": {
+   "visa": {
+    "kind": "evisa",
+    "stay": "30 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "ZA": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "SS": {
+   "visa": {
+    "kind": "evisa",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "ES": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "LK": {
+   "visa": {
+    "kind": "on-arrival",
+    "stay": "30 days",
+    "note": "Or apply online before you go",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "SD": {
+   "visa": {
+    "kind": "required",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "SR": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "SE": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "CH": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "SY": {
+   "visa": {
+    "kind": "on-arrival",
+    "stay": "30 days",
+    "note": "Or apply online before you go",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "TW": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "TJ": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "30 days / 60 days",
+    "note": "eVisa for longer stays",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "TZ": {
+   "visa": {
+    "kind": "on-arrival",
+    "stay": "90 days",
+    "note": "Or apply online before you go",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "TH": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "60 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "TL": {
+   "visa": {
+    "kind": "on-arrival",
+    "stay": "30 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "TG": {
+   "visa": {
+    "kind": "evisa",
+    "stay": "15 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "TO": {
+   "visa": {
+    "kind": "on-arrival",
+    "stay": "31 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "TT": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "TN": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "TR": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "TM": {
+   "visa": {
+    "kind": "required",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "TV": {
+   "visa": {
+    "kind": "on-arrival",
+    "stay": "1 month",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "UG": {
+   "visa": {
+    "kind": "evisa",
+    "stay": "3 months",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "UA": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "AE": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "GB": {
+   "visa": {
+    "kind": "eta",
+    "stay": "6 months",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "UY": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "90 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "UZ": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "30 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "VU": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "30 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "VA": {
+   "visa": {
+    "kind": "visa-free",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "VE": {
+   "visa": {
+    "kind": "evisa",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "VN": {
+   "visa": {
+    "kind": "evisa",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "YE": {
+   "visa": {
+    "kind": "required",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "ZM": {
+   "visa": {
+    "kind": "visa-free",
+    "stay": "30 days",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  },
+  "ZW": {
+   "visa": {
+    "kind": "on-arrival",
+    "stay": "1 month",
+    "note": "Or apply online before you go",
+    "source": "Wikipedia, Visa requirements for United States citizens",
+    "url": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
+    "checkedOn": "2026-12-07"
+   }
+  }
+ }
+}

@@ -56,7 +56,11 @@ export interface StopoverProgram {
   hubs: string[]; // IATA airports
   program: string;
   maxStay: string;
+  /** Tag text the app shows, e.g. "Free stopover possible" */
+  tag: string;
   source: string;
+  url: string;
+  checkedOn: string; // YYYY-MM-DD
 }
 
 /** "free stopover possible": the fare is on a program airline and connects (does not end) at its hub. */
@@ -102,7 +106,7 @@ export function tagsFor(
   if (isUnverified(f)) tags.push({ kind: "unverified", text: "Unverified" });
   if (opts.programs) {
     const p = stopoverProgramFor(f, opts.programs);
-    if (p) tags.push({ kind: "stopover-program", text: "Free stopover possible" });
+    if (p) tags.push({ kind: "stopover-program", text: p.tag });
   }
   return tags;
 }

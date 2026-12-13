@@ -1242,3 +1242,11 @@ body.card-open .legend {
 .rare-slot .caption {
   margin: 8px 0 0;
 }
+.tag.tag-unknown {
+  color: var(--l3);
+}
+.src-link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: rgba(235, 235, 245, 0.3);
+}

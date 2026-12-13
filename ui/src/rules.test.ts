@@ -73,7 +73,7 @@ describe("tags", () => {
 
 describe("stopover programs", () => {
   const programs: StopoverProgram[] = [
-    { airline: "TK", airlineName: "Turkish", hubs: ["IST"], program: "Stopover", maxStay: "2 nights", source: "x" },
+    { airline: "TK", airlineName: "Turkish", hubs: ["IST"], program: "Stopover", maxStay: "2 nights", tag: "Free stopover possible", source: "x", url: "https://x.example", checkedOn: "2026-12-13" },
   ];
   it("applies when the fare connects at the program hub", () => {
     expect(stopoverProgramFor(fare({ airline: "TK", stops: 1, destAirport: "ATH" }), programs)?.airline).toBe("TK");

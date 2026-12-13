@@ -1,0 +1,197 @@
+# US-passport entry rules, one country per line: Country | requirement | allowed stay
+# Copied from the main table of https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens
+# (page copy dated 2026-12-07). Secondary source: confirm on travel.state.gov before booking.
+Afghanistan | eVisa | 30 days
+Albania | Visa not required | 1 year
+Algeria | Visa required |
+Andorra | Visa not required | 3 months
+Angola | Visa not required | 30 days
+Antigua and Barbuda | Visa not required | 6 months
+Argentina | Visa not required | 90 days
+Armenia | Visa not required | 180 days
+Australia | Electronic Travel Authority | 90 days
+Austria | Visa not required | 90 days
+Azerbaijan | eVisa | 30 days
+The Bahamas | Visa not required | 8 months
+Bahrain | eVisa / Visa on arrival | 14 days
+Bangladesh | Visa on arrival | 30 days
+Barbados | Visa not required | 6 months
+Belarus | eVisa | 30 days
+Belgium | Visa not required | 90 days
+Belize | Visa not required | 180 days
+Benin | eVisa | 30 days
+Bhutan | eVisa | 90 days
+Bolivia | Visa not required | 90 days
+Bosnia and Herzegovina | Visa not required | 90 days
+Botswana | Visa not required | 90 days
+Brazil | eVisa | 90 days
+Brunei | Visa not required | 90 days
+Bulgaria | Visa not required | 90 days
+Burkina Faso | Admission refused |
+Burundi | Online Visa / Visa on arrival | 1 month
+Cambodia | eVisa / Visa on arrival | 30 days
+Cameroon | eVisa |
+Canada | Visa not required | 6 months
+Cape Verde | Visa not required (EASE) | 30 days
+Central African Republic | Visa required |
+Chad | Visa Issuance Suspended |
+Chile | Visa not required | 90 days
+China | Visa required |
+Colombia | Visa not required | 90 days
+Comoros | Visa on arrival | 45 days
+Republic of the Congo | Visa required |
+Democratic Republic of the Congo | eVisa | 7 days
+Costa Rica | Visa not required | 90 days
+Côte d'Ivoire | eVisa | 3 months
+Croatia | Visa not required | 90 days
+Cuba | eVisa | 90 days
+Cyprus | Visa not required | 90 days
+Czech Republic | Visa not required | 90 days
+Denmark | Visa not required | 90 days
+Djibouti | eVisa | 90 days
+Dominica | Visa not required | 6 months
+Dominican Republic | Visa not required | 30 days
+Ecuador | Visa not required | 90 days
+Egypt | eVisa / Visa on arrival | 30 days
+El Salvador | Visa not required | 180 days
+Equatorial Guinea | eVisa |
+Eritrea | Visa required |
+Estonia | Visa not required | 90 days
+Eswatini | Visa not required | 30 days
+Ethiopia | eVisa / Visa on arrival | 90 days
+Fiji | Visa not required | 4 months
+Finland | Visa not required | 90 days
+France | Visa not required | 90 days
+Gabon | Visa Issuance Suspended | 90 days
+Gambia | Visa on arrival | 30 days
+Georgia | Visa not required | 1 year
+Germany | Visa not required | 90 days
+Ghana | eVisa |
+Greece | Visa not required | 90 days
+Grenada | Visa not required | 3 months
+Guatemala | Visa not required | 90 days
+Guinea | eVisa | 90 days
+Guinea-Bissau | Visa on arrival | 90 days
+Guyana | Visa not required | 30 days
+Haiti | Visa not required | 3 months
+Honduras | Visa not required | 3 months
+Hungary | Visa not required | 90 days
+Iceland | Visa not required | 90 days
+India | eVisa | 30 days
+Indonesia | e-VOA / Visa on arrival | 30 days
+Iran | Visa required |
+Iraq | eVisa | 30 days
+Ireland | Visa not required | 3 months
+Israel | Electronic Travel Authorization | 90 days
+Italy | Visa not required | 90 days
+Jamaica | Visa not required | 6 months
+Japan | Visa not required | 90 days
+Jordan | eVisa / Visa on arrival |
+Kazakhstan | Visa not required | 30 days
+Kenya | Electronic Travel Authorisation | 90 days
+Kiribati | Visa not required | 90 days
+North Korea | Travel restricted by U.S. government |
+South Korea | Visa not required | 90 days
+Kuwait | eVisa / Visa on arrival | 3 months
+Kyrgyzstan | Visa not required | 30 days
+Laos | eVisa / Visa on arrival | 30 days
+Latvia | Visa not required | 180 days
+Lebanon | Free visa on arrival | 30 days
+Lesotho | Visa not required | 14 days
+Liberia | Visa required |
+Libya | eVisa | 30 days
+Liechtenstein | Visa not required | 90 days
+Lithuania | Visa not required | 90 days
+Luxembourg | Visa not required | 90 days
+Madagascar | eVisa / Visa on arrival | 90 days
+Malawi | eVisa / Visa on arrival | 30 days
+Malaysia | Visa not required | 3 months
+Maldives | Free visa on arrival | 30 days
+Mali | Admission refused |
+Malta | Visa not required | 90 days
+Marshall Islands | Freedom of Movement | Unlimited
+Mauritania | eVisa | 30 days
+Mauritius | Visa not required | 90 days
+Mexico | Visa not required | 180 days
+Federated States of Micronesia | Freedom of Movement | Unlimited
+Moldova | Visa not required | 90 days
+Monaco | Visa not required | 90 days
+Mongolia | Visa not required | 90 days
+Montenegro | Visa not required | 90 days
+Morocco | Visa not required | 3 months
+Mozambique | Electronic Travel Authorization | 30 days
+Myanmar | eVisa | 28 days
+Namibia | eVisa / Visa on arrival | 3 months
+Nauru | Visa required |
+Nepal | Online Visa / Visa on arrival | 90 days
+Netherlands | Visa not required | 90 days
+New Zealand | Electronic Travel Authority | 3 months
+Nicaragua | Visa not required | 90 days
+Niger | Admission refused |
+Nigeria | eVisa | 30 days
+North Macedonia | Visa not required | 90 days
+Norway | Visa not required | 90 days
+Oman | Visa not required / eVisa | 14 days / 30 days
+Pakistan | eVisa | 3 months
+Palau | Visa not required | 1 year
+Panama | Visa not required | 180 days
+Papua New Guinea | eVisa | 60 days
+Paraguay | Visa not required | 90 days
+Peru | Visa not required | 90 days
+Philippines | Visa not required | 30 days
+Poland | Visa not required | 90 days
+Portugal | Visa not required | 90 days
+Qatar | Visa not required | 90 days
+Romania | Visa not required | 90 days
+Russia | Visa required |
+Rwanda | eVisa / Visa on arrival | 30 days
+Saint Kitts and Nevis | Electronic Travel Authorisation | 3 months
+Saint Lucia | Visa not required | 6 weeks
+Saint Vincent and the Grenadines | Visa not required | 6 months
+Samoa | Entry permit on arrival | 90 days
+San Marino | Visa not required |
+São Tomé and Príncipe | Visa not required | 15 days
+Saudi Arabia | eVisa / Visa on arrival | 90 days
+Senegal | Visa not required | 90 days
+Serbia | Visa not required | 90 days
+Seychelles | Electronic Border System | 3 months
+Sierra Leone | eVisa / Visa on arrival | 3 months / 30 days
+Singapore | Visa not required | 90 days
+Slovakia | Visa not required | 90 days
+Slovenia | Visa not required | 90 days
+Solomon Islands | Free Visitor's permit on arrival | 3 months
+Somalia | eVisa | 30 days
+South Africa | Visa not required | 90 days
+South Sudan | eVisa |
+Spain | Visa not required | 90 days
+Sri Lanka | ETA / Visa on arrival | 30 days
+Sudan | Visa required |
+Suriname | Visa not required | 90 days
+Sweden | Visa not required | 90 days
+Switzerland | Visa not required | 90 days
+Syria | eVisa / Visa on arrival | 30 days
+Taiwan | Visa not required | 90 days
+Tajikistan | Visa not required / eVisa | 30 days / 60 days
+Tanzania | eVisa / Visa on arrival | 90 days
+Thailand | Visa not required | 60 days
+Timor-Leste | Visa on arrival | 30 days
+Togo | eVisa | 15 days
+Tonga | Free visa on arrival | 31 days
+Trinidad and Tobago | Visa not required | 90 days
+Tunisia | Visa not required | 90 days
+Turkey | Visa not required | 90 days
+Turkmenistan | Visa required |
+Tuvalu | Visa on arrival | 1 month
+Uganda | eVisa | 3 months
+Ukraine | Visa not required | 90 days
+United Arab Emirates | Visa not required | 90 days
+United Kingdom | Electronic Travel Authorisation | 6 months
+Uruguay | Visa not required | 90 days
+Uzbekistan | Visa not required | 30 days
+Vanuatu | Visa not required | 30 days
+Vatican City | Visa not required |
+Venezuela | eVisa |
+Vietnam | eVisa |
+Yemen | Visa required |
+Zambia | Visa not required | 30 days
+Zimbabwe | eVisa / Visa on arrival | 1 month
