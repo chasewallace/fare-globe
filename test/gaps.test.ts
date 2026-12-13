@@ -82,7 +82,7 @@ describe("classifyGaps", () => {
   });
 });
 
-describe("coverage report on the committed SQLite (no API calls)", () => {
+describe("[snapshot] coverage report on the committed SQLite (no API calls)", () => {
   it("every country with a commercial airport lands in exactly one bucket", async () => {
     const dir = mkdtempSync(join(tmpdir(), "antipode-gaps-"));
     const db = join(dir, "a.sqlite");

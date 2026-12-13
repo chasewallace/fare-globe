@@ -2,6 +2,9 @@
 # UTC day, hard cap 900), run the join in Node against data/antipode.sqlite, write public/api/*.json, and
 # commit both back to main (one bot commit, skipped when nothing changed). The committed SQLite carries
 # fares, price history and the fill rotation between nights. Vercel redeploys from the push.
+# Hardening (docs/audit-code.md findings 1, 3, 33): unit tests before the export, [snapshot] tests after
+# it; today's call count carried in an Actions cache (scripts/calls-today.ts); the push retries on top of
+# the newest main (scripts/push-snapshot.sh), and a failed run still saves the SQLite.
 name: nightly-export
 
 on:
@@ -32,18 +35,50 @@ jobs:
 
       - run: npm ci
 
-      - name: Tests
-        run: npm test
+      # Unit tests only: blocks that read the committed snapshot are tagged [snapshot] and run after the
+      # export instead (Snapshot tests below), so one thin night can't stop every later export.
+      - name: Unit tests
+        run: npm run test:unit
 
       - name: Typecheck
         run: npm run typecheck
 
+      # Today's call count, carried outside git. The ledger in data/antipode.sqlite only reaches main when a
+      # run commits it, so a run that pulled and then failed before its push would otherwise let a rerun the
+      # same UTC day spend the budget again. scripts/calls-today.ts takes the larger of the two counts.
+      - name: UTC day
+        id: day
+        run: echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore today's call count
+        uses: actions/cache/restore@v4
+        with:
+          path: .call-ledger
+          key: call-ledger-${{ steps.day.outputs.day }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: call-ledger-${{ steps.day.outputs.day }}-
+
+      - name: Tonight's call budget
+        id: budget
+        run: echo "max=$(npx tsx scripts/calls-today.ts budget)" >> "$GITHUB_OUTPUT"
+
       # Fails (non-zero) on: missing token, every pull erroring, one_way=false returning no RT rows,
-      # or zero countries with a fare. Nothing is committed in that case.
+      # or zero countries with a fare. --max-calls 0 (budget spent today) exports offline from the SQLite.
       - name: Export snapshot
+        id: export
         env:
           TRAVELPAYOUTS_TOKEN: ${{ secrets.TRAVELPAYOUTS_TOKEN }}
-        run: npm run export -- --max-calls 850
+        run: npm run export -- --max-calls ${{ steps.budget.outputs.max }}
+
+      - name: Record today's call count
+        if: always() && steps.budget.outcome == 'success'
+        run: npx tsx scripts/calls-today.ts record
+
+      - name: Save today's call count
+        if: always() && steps.budget.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: .call-ledger
+          key: call-ledger-${{ steps.day.outputs.day }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       # Rare-find pushes (src/alerts.ts gates, src/ntfy.ts). Runs on the fresh snapshot and records its find
       # state in data/antipode.sqlite, so it sits before the commit. Skips cleanly when the NTFY_TOPIC secret
@@ -64,17 +99,22 @@ jobs:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: npx tsx scripts/trip-watch.ts
 
+      # The [snapshot] tests, now against tonight's snapshot. A failure keeps tonight's public/api off main,
+      # but the SQLite (fares and the call ledger) is still saved by the next-but-one step.
+      - name: Snapshot tests
+        id: snapshot_tests
+        run: npm run test:snapshot
+
       - name: Build (sanity check that the site builds with the new snapshot)
+        id: build
         run: npm run build
 
       - name: Commit snapshot
-        run: |
-          git config user.name "antipode-bot"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A data/antipode.sqlite public/api
-          if git diff --cached --quiet; then
-            echo "Snapshot unchanged, nothing to commit."
-            exit 0
-          fi
-          git commit -m "Nightly snapshot $(date -u +%Y-%m-%dT%H:%MZ)"
-          git push origin HEAD:main
+        id: publish
+        run: bash scripts/push-snapshot.sh "Nightly snapshot $(date -u +%Y-%m-%dT%H:%MZ)" data/antipode.sqlite public/api
+
+      # Anything failed after the export started: keep the fares and today's call ledger anyway (the SQLite
+      # only), so the next run neither re-pulls them nor forgets what today spent. public/api is not published.
+      - name: Save fares and call ledger after a failure
+        if: (failure() || cancelled()) && (steps.export.outcome == 'success' || steps.export.outcome == 'failure') && steps.publish.outcome != 'success'
+        run: bash scripts/push-snapshot.sh "Nightly fares only (run failed) $(date -u +%Y-%m-%dT%H:%MZ)" data/antipode.sqlite

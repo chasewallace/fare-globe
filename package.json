@@ -10,6 +10,8 @@
     "spike": "tsx scripts/spike.ts",
     "analyze": "tsx scripts/analyze.ts",
     "test": "vitest run",
+    "test:unit": "vitest run -t '^(?!.*\\[snapshot\\])' --passWithNoTests",
+    "test:snapshot": "vitest run -t '\\[snapshot\\]' --passWithNoTests",
     "secret-scan": "tsx scripts/secret-scan.ts",
     "check-icons": "node scripts/check-icons.mjs",
     "export": "tsx scripts/export-snapshot.ts",

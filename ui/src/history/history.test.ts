@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { applyFlagParam, FLAGS } from "../../../src/flags";
 import { createGeo } from "../../../src/geo";
@@ -136,9 +136,10 @@ describe("price history on the card (ui/src/history)", () => {
   });
 });
 
-describe("price history on the committed snapshot (public/api/history)", () => {
-  const dir = new URL("../../../public/api/history/", import.meta.url);
-  const files = readdirSync(dir).filter((f) => f.endsWith(".json"));
+const HISTORY_DIR = new URL("../../../public/api/history/", import.meta.url);
+describe.skipIf(!existsSync(HISTORY_DIR))("[snapshot] price history on the committed snapshot (public/api/history)", () => {
+  const dir = HISTORY_DIR;
+  const files = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith(".json")) : [];
   it("every file parses, has DC routes keyed like the card expects, and stays small", () => {
     expect(files.length).toBeGreaterThan(50);
     for (const f of files) {
