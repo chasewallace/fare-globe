@@ -85,20 +85,29 @@ describe("real fares only", () => {
     expect(isRealOption(opt({ legs: [fare({ estimate: true })] }))).toBe(false);
     expect(isRealOption(opt({ legs: [fare()], total: 520 }))).toBe(false); // e.g. a guessed ground cost added
     expect(isRealOption(opt({ legs: [], total: null, missingLeg: true }))).toBe(false);
-    for (const s of ["open-jaw-estimate", "two-one-ways", "rt-a-ground-back", "rt-b-ground-start"] as const)
+    for (const s of ["open-jaw-estimate", "rt-a-ground-back", "rt-b-ground-start"] as const)
       expect(isRealOption(opt({ structure: s, legs: [fare()] }))).toBe(false);
   });
-  it("ranks a city's real round trip and skips its two one-ways", () => {
-    const rt = fare();
-    const ow = opt({
-      structure: "two-one-ways",
-      estimate: true,
-      legs: [fare({ oneWay: true, return: null, price: 150, estimate: true }), fare({ oneWay: true, return: null, price: 150, originAirport: "LIS", destAirport: "WAS", destCity: "WAS", countryCode: "US", estimate: true })],
-    });
-    const row = fare({ options: [opt({ legs: [rt] }), ow] });
+  const owOut = (o: Partial<Fare> = {}) => fare({ oneWay: true, return: null, price: 150, depart: "2027-03-01", estimate: true, ...o });
+  const owHome = (o: Partial<Fare> = {}) =>
+    fare({ oneWay: true, return: null, price: 150, depart: "2027-03-09", originAirport: "LIS", destAirport: "WAS", destCity: "WAS", countryCode: "US", estimate: true, ...o });
+  const pair = (out: Fare, home: Fare) => opt({ structure: "two-one-ways", label: "est., two one-ways", estimate: true, legs: [out, home] });
+
+  it("ranks two real one-ways paired into one DC trip as 2 tickets", () => {
+    const row = fare({ options: [opt({ legs: [fare()] }), pair(owOut(), owHome())] });
     const out = singleEntries(countryFile([row]), place);
-    expect(out).toHaveLength(1);
-    expect(out[0]).toMatchObject({ price: 500, countries: ["PT"], label: "round trip", kind: "single" });
+    expect(out).toHaveLength(2);
+    const two = out.find((e) => e.legs.length === 2)!;
+    expect(two).toMatchObject({ price: 300, countries: ["PT"], label: "2 tickets", depart: "2027-03-01", return: "2027-03-09" });
+    expect(rankTrips({ countries: [countryFile([row])], combos: [] }, place)[0].label).toBe("2 tickets"); // cheaper wins
+  });
+  it("rejects one-way pairs that don't make a complete DC trip", () => {
+    expect(isRealOption(pair(owOut(), owHome({ destAirport: "JFK", destCity: "NYC" })))).toBe(false); // not home to DC
+    expect(isRealOption(pair(owOut({ originAirport: "PHL" }), owHome()))).toBe(false); // not from DC
+    expect(isRealOption(pair(owOut(), owHome({ depart: "2027-02-27" })))).toBe(false); // home before out
+    expect(isRealOption(pair(owOut(), owHome({ oneWay: false, return: "2027-03-20" })))).toBe(false);
+    expect(isRealOption({ ...pair(owOut(), owHome()), total: 320 })).toBe(false);
+    expect(isRealOption({ ...pair(owOut(), owHome()), missingLeg: true })).toBe(false);
   });
   it("ranks no combo built on a ground leg or half round trips", () => {
     const rtMad = fare({ destAirport: "MAD", destCity: "MAD", destCityName: "Madrid", countryCode: "ES", estimate: true });
@@ -167,7 +176,9 @@ describe.skipIf(!existsSync(join(API, "globe.json")) || !existsSync(GEO))("leade
   it("ranks only complete DC trips priced entirely from real fares", () => {
     for (const e of board) {
       expect(isCompleteDcTrip(e.legs)).toBe(true);
-      expect(e.legs.every((l) => !l.estimate)).toBe(true);
+      // two one-ways carry estimate flags that only mean "separate searches"
+      if (e.label !== "2 tickets") expect(e.legs.every((l) => !l.estimate)).toBe(true);
+      else expect(e.legs.every((l) => l.oneWay)).toBe(true);
       expect(Math.abs(e.legs.reduce((s, l) => s + l.price, 0) - e.price)).toBeLessThan(1);
       expect(e.countries).not.toContain("US");
     }
@@ -179,10 +190,10 @@ describe.skipIf(!existsSync(join(API, "globe.json")) || !existsSync(GEO))("leade
     const html = boardHtml({ ...emptyBoard(), open: true, status: "ready", entries: board });
     expect(html).not.toMatch(/estimate|separate tickets|~\$/i);
     console.info(
-      `[leaderboard] ${board.length} trips ranked; top 3:\n` +
+      `[leaderboard] ${board.length} trips ranked (${board.filter((e) => e.label === "2 tickets").length} as 2 tickets, ${board.filter((e) => e.countries.length > 1).length} multi-country); top 3:\n` +
         board
           .slice(0, 3)
-          .map((e, i) => `${i + 1}. ${e.title} $${e.price} · ${e.countries.length} country · ${Math.round(e.km)} km · score ${e.score.toFixed(3)} · ${e.legs[0].originAirport} ${e.depart}–${e.return}`)
+          .map((e, i) => `${i + 1}. ${e.title} $${e.price} · ${e.label} · ${e.countries.length} country · ${Math.round(e.km)} km · score ${e.score.toFixed(3)} · ${e.legs[0].originAirport} ${e.depart}–${e.return}`)
           .join("\n"),
     );
   });

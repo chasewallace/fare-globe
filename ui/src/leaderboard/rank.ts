@@ -3,10 +3,13 @@
 //
 // Rules
 // - Real fares only (Chase, Dec 13: "no estimates anywhere"). A trip is ranked only when every leg is an
-//   observed fare (estimate false), no leg is missing, and nothing in it is a guessed ground leg. So
-//   these are never ranked: open-jaw estimates (half round-trip sums), two one-ways (labeled estimate,
-//   legs from separate searches), round trip + bus/train/ferry (guessed ground cost), stitched two-ticket
-//   rungs, and 3-city chains with ground legs. A trip that can't be fully priced is simply absent.
+//   observed fare, no leg is missing, and nothing in it is a guessed ground leg. So these are never
+//   ranked: open-jaw estimates (half round-trip sums), round trip + bus/train/ferry (guessed ground cost),
+//   stitched two-ticket rungs, and 3-city chains with ground legs. A trip that can't be fully priced is
+//   simply absent.
+// - Two real one-ways paired into one trip count (Chase, Dec 13, 10:03 AM): out from DC, home into DC,
+//   both observed fares, labeled "2 tickets". The backend marks these legs estimate only because they come
+//   from separate searches (src/trips.ts withEstimate); every observed fare leaves export as estimate false.
 // - Complete trips only: the first flight leaves DC (DCA, IAD, BWI or WAS) and the trip comes home to DC,
 //   either on a DC round trip or on a final one-way into DC. One-way fares alone are never ranked.
 // - Countries visited = distinct destination countries, never the US. Ground legs would have counted the
@@ -25,7 +28,6 @@ const HOME_COUNTRY = "US";
 /** Structures that always contain a guess: never ranked, whatever their flags say. */
 export const GUESSED_STRUCTURES: ReadonlySet<Structure> = new Set<Structure>([
   "open-jaw-estimate", // ½ RT + ½ RT
-  "two-one-ways", // legs from separate searches, labeled estimate
   "rt-a-ground-back", // guessed ground cost
   "rt-b-ground-start", // guessed ground cost
 ]);
@@ -67,8 +69,25 @@ export function isCompleteDcTrip(legs: Fare[]): boolean {
   return last.oneWay && (isDc(last.destAirport) || isDc(last.destCity));
 }
 
+/** Label for two real one-ways paired into one complete trip. */
+export const TWO_TICKETS = "2 tickets";
+
+/**
+ * Two observed one-ways: out from DC, home into DC, home departing after the outbound.
+ * Their `estimate` flags only say "separate searches", so they're not read here.
+ */
+export function isRealOneWayPair(o: Option): boolean {
+  if (o.structure !== "two-one-ways" || o.total == null || o.missingLeg || o.legs.length !== 2) return false;
+  const [out, home] = o.legs;
+  if (!out.oneWay || !home.oneWay || !isDc(out.originAirport) || !(isDc(home.destAirport) || isDc(home.destCity))) return false;
+  if (!(home.depart > out.depart)) return false;
+  if (o.legs.some((l) => !Number.isFinite(l.price) || l.price <= 0)) return false;
+  return Math.abs(out.price + home.price - o.total) < 1;
+}
+
 /** Every leg is a real observed fare, nothing is missing or guessed, and the total is the sum of the legs. */
 export function isRealOption(o: Option): boolean {
+  if (o.structure === "two-one-ways") return isRealOneWayPair(o);
   if (o.total == null || o.missingLeg || o.estimate || GUESSED_STRUCTURES.has(o.structure)) return false;
   if (!o.legs.length || o.legs.some((l) => l.estimate || !Number.isFinite(l.price) || l.price <= 0)) return false;
   return Math.abs(o.legs.reduce((s, l) => s + l.price, 0) - o.total) < 1;
@@ -98,6 +117,8 @@ function span(legs: Fare[]): { depart: string | null; return: string | null } {
   const rs = legs.map((l) => l.return ?? (l.oneWay ? l.depart : null)).filter((x): x is string => !!x).sort();
   return { depart: ds[0] ?? null, return: rs[rs.length - 1] ?? null };
 }
+
+const labelOf = (o: Option) => (o.structure === "two-one-ways" ? TWO_TICKETS : o.label);
 
 const cityKey = (cities: string[]) => [...new Set(cities)].sort().join("+");
 
@@ -134,7 +155,7 @@ export function singleEntries(file: CountryResponse, place: PlaceLookup): Entry[
           title: countries.length > 1 ? countries.map(countryName).join(" + ") : `${row.destCityName}, ${countryName(countries[0])}`,
           countries,
           price: o.total!,
-          label: o.label,
+          label: labelOf(o),
           legs: o.legs,
         },
         dests.flatMap((l) => [l.destAirport, l.destCity]),
@@ -164,11 +185,12 @@ function realComboOptions(c: Combo, place: PlaceLookup): Entry[] {
   const out: Entry[] = [];
   for (const o of c.options) {
     if (!isRealOption(o) || !isCompleteDcTrip(o.legs)) continue;
-    // every stop must be reached by a real flight, not implied by a ground hop
+    // every stop must be reached by a real flight, not implied by a ground hop (an airport code that
+    // differs from the city code, e.g. CDG for PAR, drops the trip: conservative)
     const flown = new Set(o.legs.flatMap((l) => [l.destCity, l.destAirport, l.originAirport]));
     if (!cities.every((x) => flown.has(x))) continue;
     const e = entry(
-      { key: cityKey(cities), kind: countries.length > 1 ? "multi" : "single", cc: countries[0], title: comboTitle(c, countryName), countries, price: o.total!, label: o.label, legs: o.legs },
+      { key: cityKey(cities), kind: countries.length > 1 ? "multi" : "single", cc: countries[0], title: comboTitle(c, countryName), countries, price: o.total!, label: labelOf(o), legs: o.legs },
       cities,
       place,
     );
