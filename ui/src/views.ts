@@ -56,6 +56,8 @@ export const FLAGS = {
   deals: true,
   stitched: true,
   ladder: true,
+  // off by default; turn on with ?flags=leaderboard (ui/src/leaderboard/)
+  leaderboard: false,
 };
 
 const AIRPORT_NAMES: Record<string, string> = {

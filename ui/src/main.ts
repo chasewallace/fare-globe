@@ -13,6 +13,7 @@ import { datedShown, homeList } from "./selection";
 import { cheapCutoff, colorFor, GLOBE_OLD_FARE_DAYS, isDeal, withAlpha } from "./scale";
 import { Sheet } from "./sheet";
 import { buildRoute, groundCombos } from "./trip";
+import { createLeaderboard } from "./leaderboard";
 import { chipText, DEFAULT_FLEX, matches, monthsFor, nothingText, parseFilter, parseFlex, undatedCheapest, writeFilter, type DateFilter, type DatesFile, type Flex } from "./dates";
 import { otherTypeLabel, shownMap, type Shown, type TripType } from "./triptype";
 import type { Combo, Fare, GlobeResponse, Stitched, Structure } from "./types";
@@ -97,6 +98,8 @@ const state = {
   savedPov: null as { lat: number; lng: number; altitude: number } | null,
 };
 let loadSeq = 0;
+/** Countries-per-dollar leaderboard (FLAGS.leaderboard), shown in place of the home view while open. */
+const board = createLeaderboard(() => render());
 
 // ---- DOM ---------------------------------------------------------------------------------------
 const sheetEl = $("#sheet")!;
@@ -314,7 +317,9 @@ function updatePills() {
 // ---- rendering -----------------------------------------------------------------------------------
 function render() {
   const c = state.card;
-  if (!c) {
+  if (!c && FLAGS.leaderboard && board.open) {
+    bodyEl.innerHTML = board.html();
+  } else if (!c) {
     bodyEl.innerHTML = homeHtml({
       view: state.view,
       trip: state.trip,
@@ -329,6 +334,7 @@ function render() {
       cached: state.cached,
       fixtures: usingFixtures(),
     });
+    if (FLAGS.leaderboard && state.view === "anywhere") bodyEl.querySelector(".seg-trip")?.insertAdjacentHTML("afterend", board.entryHtml());
   } else if (c.kind === "country") {
     bodyEl.innerHTML = countryHtml({ ...c, trip: state.trip, globeFare: globeFareFor(c.cc), dated: datedFor(c.cc) });
   } else if (c.kind === "antipode") {
@@ -375,6 +381,7 @@ async function loadHome() {
     if (seq !== loadSeq) return;
     state.globe = g.data;
     state.cached = g.cached;
+    board.reset(g.data);
     state.fares = listFares();
   } catch (e) {
     if (seq !== loadSeq) return;
@@ -683,6 +690,18 @@ bodyEl.addEventListener("click", (e) => {
       setVisited(cc, !isVisited(cc));
       break;
     }
+    case "leaderboard":
+      board.show(state.globe);
+      break;
+    case "leaderboard-close":
+      board.hide();
+      break;
+    case "leaderboard-all":
+      board.showAll();
+      break;
+    case "leaderboard-retry":
+      board.retry(state.globe);
+      break;
   }
 });
 
