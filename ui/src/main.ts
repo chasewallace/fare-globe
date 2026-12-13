@@ -49,6 +49,8 @@ import {
   visitedSet,
   type VisitedEntry,
 } from "./visited";
+import { beenThereCount, beenThereSet, withBeenThere } from "./twists/been-there";
+import { mountTwists } from "./twists/ui";
 
 // ---- flags (?flags=-visa,-chains) -----------------------------------------------------------------
 for (const f of (new URLSearchParams(location.search).get("flags") ?? "").split(",")) {
@@ -267,7 +269,7 @@ function renderChip() {
 function styleFor(): (cc: string) => CountryStyle {
   const map = shown();
   const overlay = FLAGS.visited && overlayOn();
-  const visited = overlay ? visitedSet() : new Set<string>();
+  const visited = overlay ? withBeenThere(visitedSet(), FLAGS.twists) : new Set<string>();
   const prices = [...map].filter(([cc, s]) => s.fare && !NOT_A_DESTINATION.has(cc)).map(([, s]) => s.fare!.price);
   const cutoff = overlay ? cheapCutoff(prices) : null;
   const hl = highlighted();
@@ -766,7 +768,7 @@ function renderLayers() {
     <label class="lp-row"><span>Visited overlay</span><input type="checkbox" class="switch" data-layer="overlay" ${on ? "checked" : ""} ${
       FLAGS.visited ? "" : "disabled"
     }></label>
-    <div class="lp-sub">${visitedCount()} visited · stored on this device</div>
+    <div class="lp-sub">${visitedCount()} visited · stored on this device${FLAGS.twists && beenThereCount() ? ` · ${beenThereCount()} been there (config)` : ""}</div>
     ${
       pendingImport
         ? `<div class="lp-confirm"><div>Import ${pendingImport.length} ${pendingImport.length === 1 ? "country" : "countries"}?</div>
@@ -875,10 +877,30 @@ async function boot() {
     toast("Couldn't load the map");
     $("#splash")?.classList.add("gone");
   }
+  if (FLAGS.twists) mountTwistsUi();
   // Deep link: #/country/PT
   const m = location.hash.match(/^#\/country\/([A-Za-z]{2,3})$/);
   if (m) openCountry(m[1]);
 }
+/** Backlog twists (FLAGS.twists, off by default): surprise me + weekend escapes buttons. */
+function mountTwistsUi() {
+  mountTwists({
+    candidates: () => [...shown()].flatMap(([cc, s]) => (s.fare && !NOT_A_DESTINATION.has(cc) ? [{ cc, fare: s.fare }] : [])),
+    visited: () => new Set([...visitedSet(), ...beenThereSet()]),
+    loadMonths: async (months) => {
+      const got = await Promise.allSettled(months.map((m) => api.dates(m)));
+      return got.map((r) => (r.status === "fulfilled" ? r.value.data : null));
+    },
+    openCountry: (cc) => openCountry(cc),
+    openTrip: (cc, d, r) => {
+      if (state.trip !== "rt") setTrip("rt");
+      setDates({ d, r, flex: 0 });
+      openCountry(cc);
+    },
+    toast,
+  });
+}
+
 boot();
 
 if ("serviceWorker" in navigator && import.meta.env.PROD) {

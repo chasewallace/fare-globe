@@ -63,6 +63,8 @@ export const FLAGS = {
   // Offline home-screen app: saved snapshot + freshness badge (ui/src/offline/). Off by default;
   // ?flags=offline turns it on and is remembered on the device, VITE_OFFLINE=1 turns it on for a build.
   offline: false,
+  // Backlog twists (ui/src/twists): been-there overlay, surprise me, weekend escapes. Off by default; ?flags=twists
+  twists: false,
 };
 
 const AIRPORT_NAMES: Record<string, string> = {
