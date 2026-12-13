@@ -42,21 +42,11 @@ import { faresForTrip, otherTypeLabel, type Shown, type TripType } from "./tript
 import type { DateFilter, Flex } from "./dates";
 import type { Combo, CountryResponse, Coverage, Fare, GlobeResponse, Option, Stitched, Structure } from "./types";
 import { isVisited } from "./visited";
+import { FLAGS } from "./flags";
 
 export type View = "anywhere" | "country" | "dates";
 
-export const FLAGS = {
-  // v1 additions; each can be switched off without breaking the rest (?flags=-visa,-chains ...)
-  visited: true,
-  visa: true,
-  bestMonths: true,
-  layovers: true,
-  chains: true,
-  positioning: true,
-  deals: true,
-  stitched: true,
-  ladder: true,
-};
+export { FLAGS };
 
 const AIRPORT_NAMES: Record<string, string> = {
   IAD: "Washington Dulles",
@@ -698,6 +688,8 @@ export interface AntipodeModel {
   perthStitched: Stitched | null;
   /** Antipode Ladder rungs, cheapest first */
   ladder: LadderRung[];
+  /** Antipode progress block (ui/src/progress/), shown under the header when FLAGS.antipodeProgress is on */
+  progressHtml?: string;
 }
 
 export interface LadderRung {
@@ -739,6 +731,7 @@ const PERTH = { destAirport: "PER", destCity: "PER" };
 
 export function antipodeHtml(m: AntipodeModel): string {
   let html = cardHeader("Antipode", "38.907° S, 102.963° E · Indian Ocean", null);
+  if (FLAGS.antipodeProgress && m.progressHtml) html += m.progressHtml;
   const perthKm = kmToGo(PERTH, placeLatLng);
   const perthKmText = perthKm != null ? `${formatKmToGo(perthKm)} from the antipode` : "";
   if (m.perth) {

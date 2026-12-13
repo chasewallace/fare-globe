@@ -1,6 +1,8 @@
 // Antipode (repo: fare-globe): app state and wiring between the globe, the sheet and the data.
 import "./styles.css";
 import { ANTIPODE } from "./antipode";
+import { loadProgress } from "./progress/load";
+import { progressHtml, progressView } from "./progress/view";
 import { api, onModeChange, usingFixtures } from "./api";
 import { countryName, countryShort, NOT_A_DESTINATION, toIso2 } from "./countries";
 import { $, esc } from "./dom";
@@ -475,7 +477,11 @@ async function openAntipode() {
   updatePills();
   updateRotation();
   globe.flyTo(ANTIPODE.lat, ANTIPODE.lng, globe.altitudeForRadius(2600));
-  const [au] = await Promise.allSettled([api.country("AU", null), loadPlaces()]);
+  const [au, , progress] = await Promise.allSettled([
+    api.country("AU", null),
+    loadPlaces(),
+    FLAGS.antipodeProgress ? loadProgress() : Promise.resolve(null),
+  ]);
   const card = state.card as Card;
   if (card?.kind !== "antipode") return;
   const auFares = au.status === "fulfilled" ? au.value.data.fares : [];
@@ -492,6 +498,10 @@ async function openAntipode() {
   card.perthStitched = perth ? null : toPerth[0] ?? null;
   card.closest = perth || card.perthStitched ? null : byKmToGo(pool)[0] ?? null;
   card.ladder = ladderRungs(pool, stitched);
+  if (FLAGS.antipodeProgress) {
+    const doc = progress.status === "fulfilled" ? progress.value : null;
+    card.progressHtml = progressHtml(progressView(doc, pool, airportLatLng));
+  }
   card.loading = false;
   if (card.perthStitched) drawStitchedRoute(card.perthStitched);
   render();

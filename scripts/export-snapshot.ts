@@ -22,7 +22,8 @@ import { BUDGET, GROUND, SEARCH } from "../src/config";
 import type { ApiCombo } from "../src/trips";
 import { commercialCountries, countryStatus, outboundByCountry, type Coverage } from "../src/coverage";
 import { getLedger, loadFares } from "../src/db";
-import { buildSnapshot, type SnapshotStats } from "../src/export";
+import { apiFare, buildSnapshot, type SnapshotStats } from "../src/export";
+import { buildProgress, loadRecord, saveRecord } from "../src/antipode-progress";
 import { createGeo } from "../src/geo";
 import { loadHistory, recordHistory } from "../src/history";
 import { runPullInvocation, utcDay } from "../src/pipeline";
@@ -155,7 +156,8 @@ export async function runExport(o: ExportOptions): Promise<ExportReport> {
     if (rt.n === 0) throw new ExportError("no RT fares in the database (one_way=false data missing)");
 
     const fares = await loadFares(d, today, new Date(t - RETENTION_DAYS * DAY_MS).toISOString());
-    const snap = buildSnapshot({ fares, geo, now: t, history: await loadHistory(d) });
+    const history = await loadHistory(d);
+    const snap = buildSnapshot({ fares, geo, now: t, history });
     report.stats = snap.stats;
     report.coverage = snap.coverage;
     const cv = snap.coverage;
@@ -165,6 +167,13 @@ export async function runExport(o: ExportOptions): Promise<ExportReport> {
 
     saveTopCombos(d.raw, snap.plannerCombos, new Date(t).toISOString());
     log(`ground pairs: ${snap.stats.groundPairsOnLand} priced on one landmass, ${snap.stats.groundPairsShown} shown (save >= $${GROUND.minSavingsUsd} vs flying)`);
+
+    // Antipode progress: today's closest complete round trip + the best-so-far record (kept in antipode_record).
+    const prevRecord = loadRecord(d.raw);
+    const asOf = (snap.files.get("globe.json") as { asOf?: string } | undefined)?.asOf;
+    const progress = buildProgress({ fares, geo, now: t, history, prev: prevRecord, asOf, toApi: (f) => apiFare(f, geo, t, { history }) });
+    if (progress.record !== prevRecord) saveRecord(d.raw, progress.record, new Date(t).toISOString());
+    snap.files.set("antipode.json", progress.doc);
 
     rmSync(o.outDir, { recursive: true, force: true });
     for (const [rel, doc] of snap.files) {
