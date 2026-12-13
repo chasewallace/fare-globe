@@ -7,6 +7,7 @@
     "spike": "tsx scripts/spike.ts",
     "analyze": "tsx scripts/analyze.ts",
     "test": "vitest run",
+    "secret-scan": "tsx scripts/secret-scan.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
