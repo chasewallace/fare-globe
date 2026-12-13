@@ -50,6 +50,6 @@ export const HUBS = [
   "MEX", "CUN", "GDL", "BOG", "MDE", "PTY", "SJO", "SAL", "GUA", "LIM", "UIO", "SAO", "RIO", "BUE", "SCL", "MVD", "ASU", "LPB",
   "YTO", "YMQ", "YVR", "YOW", "NAS", "SJU", "PUJ", "SDQ", "MBJ", "KIN", "HAV",
   "TYO", "OSA", "SEL", "BJS", "SHA", "HKG", "TPE", "BKK", "SGN", "HAN", "MNL", "SIN", "KUL", "DPS", "JKT",
-  "DXB", "DOH", "AUH", "TLV", "AMM", "CAI", "CMN", "RAK", "ADD", "NBO", "JNB", "CPT", "LOS", "ACC", "DSS",
+  "DXB", "DOH", "AUH", "TLV", "AMM", "CAI", "CMN", "RAK", "ADD", "NBO", "JNB", "CPT", "LOS", "ACC", "DKR",
   "DEL", "BOM", "SYD", "MEL", "AKL",
 ];
