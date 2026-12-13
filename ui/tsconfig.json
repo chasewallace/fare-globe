@@ -13,5 +13,5 @@
     "noUnusedLocals": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["src", "scripts/sw-plugin.ts", "../vite.config.ts"]
+  "include": ["src", "scripts/sw-plugin.ts", "scripts/api-plugin.ts","../vite.config.ts"]
 }

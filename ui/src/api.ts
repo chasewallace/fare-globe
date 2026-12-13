@@ -1,6 +1,8 @@
-// The only network access the UI makes: same-origin /api/* (the Worker). The browser never calls a
-// fare API directly. ?fixtures=1 serves bundled sample data instead; in `npm run dev` the UI also
-// falls back to the sample data when /api is unreachable.
+// The only network access the UI makes: same-origin static JSON under /api/ (the nightly snapshot,
+// public/api/*.json). The browser never calls a fare API directly. Range filtering happens client-side
+// (static-api.ts). ?fixtures=1 serves bundled sample data instead; in `npm run dev` the UI also falls back
+// to the sample data when /api is unreachable.
+import { createStaticApi, snapshotUrl } from "./static-api";
 import type { CheapestResponse, CombosResponse, CountryResponse, GlobeResponse, Range } from "./types";
 
 export interface Result<T> {
@@ -25,25 +27,43 @@ async function viaFixtures<T>(path: string): Promise<Result<T>> {
   return { data: (await handleFixture(path)) as T, cached: false };
 }
 
-async function get<T>(path: string): Promise<Result<T>> {
-  if (fixtures) return viaFixtures<T>(path);
+class Unreachable extends Error {}
+
+/** Fetch one snapshot file. 404 = absent (null); network failure / non-JSON = Unreachable. */
+async function fetchSnapshot<T>(name: string, onCached: () => void): Promise<T | null> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 10000);
   try {
-    const res = await fetch(`/api${path}`, { signal: ctrl.signal, headers: { accept: "application/json" } });
+    let res: Response;
+    try {
+      res = await fetch(snapshotUrl(name), { signal: ctrl.signal, headers: { accept: "application/json" } });
+    } catch (err) {
+      throw new Unreachable(String(err));
+    }
+    if (res.status === 404) return null;
     const type = res.headers.get("content-type") ?? "";
-    if (!res.ok || !type.includes("json")) throw new Error(`HTTP ${res.status}`);
-    return { data: (await res.json()) as T, cached: res.headers.get("x-fare-globe-cache") === "hit" };
+    if (!res.ok || !type.includes("json")) throw new Unreachable(`HTTP ${res.status} for ${name}`);
+    if (res.headers.get("x-fare-globe-cache") === "hit") onCached();
+    return (await res.json()) as T;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function get<T>(path: string): Promise<Result<T>> {
+  if (fixtures) return viaFixtures<T>(path);
+  let cached = false;
+  const handle = createStaticApi(<U,>(name: string) => fetchSnapshot<U>(name, () => (cached = true)));
+  try {
+    return { data: (await handle(path)) as T, cached };
   } catch (err) {
-    if (import.meta.env.DEV) {
+    if (import.meta.env.DEV && err instanceof Unreachable) {
       console.info("[antipode] /api unreachable, using sample data", err);
       fixtures = true;
       listeners.forEach((fn) => fn());
       return viaFixtures<T>(path);
     }
     throw err;
-  } finally {
-    clearTimeout(timer);
   }
 }
 
