@@ -42,6 +42,7 @@ import { faresForTrip, otherTypeLabel, type Shown, type TripType } from "./tript
 import type { DateFilter, Flex } from "./dates";
 import type { Combo, CountryResponse, Coverage, Fare, GlobeResponse, Option, Stitched, Structure } from "./types";
 import { isVisited } from "./visited";
+import { US_STATES, usStateName } from "../../src/us-states";
 
 export type View = "anywhere" | "country" | "dates";
 
@@ -56,6 +57,9 @@ export const FLAGS = {
   deals: true,
   stitched: true,
   ladder: true,
+  // US states as tappable regions with domestic round-trip fares (ui/src/states.ts). Off by default:
+  // ?flags=usStates turns it on.
+  usStates: false,
 };
 
 const AIRPORT_NAMES: Record<string, string> = {
@@ -135,7 +139,7 @@ export function ageLine(
 }
 
 /** Check live + Compare links for one fare, as ageLine options. */
-const fareLinks = (f: Fare) => {
+export const fareLinks = (f: Fare) => {
   const l = checkLinks(f);
   return { url: l.check, compare: l.compare };
 };
@@ -151,7 +155,7 @@ export function kmLine(f: Fare): string {
   return km == null ? "" : `${formatKmToGo(km)} to go`;
 }
 
-const dot = (price: number | null | undefined) => `<span class="band-dot" style="--c:${colorFor(price)}"></span>`;
+export const dot = (price: number | null | undefined) => `<span class="band-dot" style="--c:${colorFor(price)}"></span>`;
 
 // ---- home -------------------------------------------------------------------------------------
 
@@ -167,6 +171,8 @@ export interface HomeModel {
   fares: Fare[] | null; // ranked list for Anywhere/Dates
   /** countries with only the other trip type, listed after the ranked fares with their label */
   otherFares?: Fare[];
+  /** each US state's shown fare (FLAGS.usStates on and states.json loaded); listed in the Country index */
+  states?: Map<string, Fare | null> | null;
   loading: boolean;
   error: string | null;
   cached: boolean;
@@ -218,7 +224,7 @@ export function homeHtml(m: HomeModel): string {
       m.error,
     )}</div><button type="button" class="link" data-action="retry">Try again</button></div>`;
   } else if (m.view === "country") {
-    body += countryIndex(m.shown, m.trip, m.globe?.coverage);
+    body += countryIndex(m.shown, m.trip, m.globe?.coverage) + (m.states ? stateIndex(m.states, m.trip) : "");
   } else if (m.loading && !m.fares) {
     body += `<div class="footnote">Loading fares…</div>` + skeletonRows(6);
   } else if (m.view === "dates" && !m.dates) {
@@ -246,9 +252,11 @@ function skeletonRows(n: number) {
 export function rowHtml(f: Fare, rank: number | null, trip: TripType = "rt"): string {
   const tags = fareTags(f).slice(0, 2);
   const sub = `${esc(f.originAirport)} · ${esc(formatDateRange(f.depart, f.return))}`;
-  return `<li><button type="button" class="row" data-action="open" data-cc="${esc(f.countryCode)}">
+  // A US state row (FLAGS.usStates) opens the state card; everything else opens a country.
+  const target = f.state ? `data-action="state" data-st="${esc(f.state)}"` : `data-action="open" data-cc="${esc(f.countryCode)}"`;
+  return `<li><button type="button" class="row" ${target}>
     <span class="rank">${rank ?? "·"}</span>
-    <span class="main"><span class="name">${esc(countryName(f.countryCode))}</span><span class="sub">${tags
+    <span class="main"><span class="name">${esc(f.state ? usStateName(f.state) : countryName(f.countryCode))}</span><span class="sub">${tags
       .filter((t) => t.kind === "deal")
       .map(tagHtml)
       .join("")}<span>${sub}</span>${tags
@@ -294,6 +302,20 @@ function countryIndex(shown: Map<string, Shown>, trip: TripType, coverage?: Cove
     .join("");
   const cov = coverageText(coverage, trip);
   return `<div class="caption">Tap a country on the globe, or pick one</div>${cov ? `<div class="footnote muted">${esc(cov)}</div>` : ""}<ol class="rank-list index">${rows}</ol>`;
+}
+
+/** US states A–Z under the countries (FLAGS.usStates): each state's real round trip or "No fare". */
+function stateIndex(states: Map<string, Fare | null>, trip: TripType): string {
+  const rows = US_STATES.map((st) => {
+    const f = states.get(st.code) ?? null;
+    const label = f ? otherTypeTag(f, trip) : "";
+    return `<li><button type="button" class="row row-compact" data-action="state" data-st="${st.code}">
+        <span class="main"><span class="name">${esc(st.name)}</span>${label ? `<span class="sub">${label}</span>` : ""}</span>
+        <span class="right">${dot(f?.price)}<span class="price${f ? "" : " none"}">${f ? esc(formatPrice(f.price)) : "No fare"}</span></span>
+      </button></li>`;
+  }).join("");
+  const n = [...states.values()].filter(Boolean).length;
+  return `<div class="caption">US states</div><div class="footnote muted">Round-trip fares for ${n} of ${US_STATES.length} states</div><ol class="rank-list index">${rows}</ol>`;
 }
 
 /**
@@ -477,7 +499,7 @@ function optionsList(options: Option[], asOf: string | null): string {
     .join("")}</ol>`;
 }
 
-function routeLine(f: Fare): string {
+export function routeLine(f: Fare): string {
   return `<div class="route-line"><div class="rl-end"><div class="code">${esc(f.originAirport)}</div><div class="rl-name">${esc(
     AIRPORT_NAMES[f.originAirport] ?? "Washington",
   )}</div></div><div class="rl-mid"><span class="rl-plane">✈</span></div><div class="rl-end right"><div class="code">${esc(

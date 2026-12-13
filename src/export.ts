@@ -10,6 +10,8 @@
 //   combos/CC.json            { generatedAt, asOf, allFlight, combos: Combo[] }  pairs with A or B in CC, each
 //                            option saving >= GROUND.minSavingsUsd vs allFlight (the ground-leg rule below)
 //   dates/YYYY-MM.json        { generatedAt, month, countries: { CC: DateRow[] }, names }  (src/dates.ts)
+//   states.json               { generatedAt, asOf, coverage, states: { ST: { name, cheapestRoundTrip, fares } } }
+//                            domestic round trips by US state (src/states.ts; UI flag usStates, off by default)
 import { DOMESTIC_COUNTRIES, GROUND, HOME_CITIES, MONTHS_AHEAD, STALE_DAYS } from "./config";
 import { distanceKm, type City, type Geo } from "./geo";
 import { dealPct, historyKey } from "./history";
@@ -22,6 +24,7 @@ import { landPathKm } from "./water";
 import { buildStitched, type ApiStitched } from "./stitched";
 import { rejectReason } from "./rejects";
 import { buildDateFiles } from "./dates";
+import { buildStatesDoc } from "./states";
 import { betterFare, countryOf, countryStatus, coverageOf, outboundByCountry, tripOf, type CountryStatus, type Coverage } from "./coverage";
 import type { CityPair, Fare } from "./types";
 
@@ -53,6 +56,8 @@ export interface SnapshotStats {
   stitched: number;
   /** weak best fares (RT and OW counted separately) */
   weak: number;
+  /** US states (of 50) with a real round-trip fare from home (states.json) */
+  statesWithRoundTrip: number;
 }
 
 export interface Snapshot {
@@ -158,6 +163,10 @@ export function buildSnapshot(input: SnapshotInput): Snapshot {
   // Date files: cheapest fare per departure week per trip type, per country, one file per departure month.
   for (const [m, doc] of buildDateFiles(outByCountry, geo, months, generatedAt)) files.set(`dates/${m}.json`, doc);
 
+  // US states: domestic complete round trips only (src/states.ts).
+  const statesDoc = buildStatesDoc(fares, geo, today, toApi, head);
+  files.set("states.json", statesDoc);
+
   // Trip context shared by combos, city rows and stitched rungs.
   const ctx: TripCtx = { geo, now, months, toApi, fares };
   const trips = buildCombos(ctx);
@@ -232,6 +241,7 @@ export function buildSnapshot(input: SnapshotInput): Snapshot {
       groundPairsShown: shownPairs.size,
       stitched: stitchedCount,
       weak: weak.size,
+      statesWithRoundTrip: statesDoc.coverage.withRoundTrip,
     },
   };
 }
