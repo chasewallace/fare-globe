@@ -41,7 +41,7 @@ function colHeader(m: GridModel, col: string): string {
 export function gridHtml(m: GridModel, o: GridViewOptions): string {
   if (!m.count) return "";
   const now = o.now ?? Date.now();
-  const caption = o.caption ?? "Cheapest dates · round trips from DC";
+  const caption = o.caption ?? "Cheapest dates · whole trips from DC";
   const id = esc(o.id);
   const cheapest = m.cheapest!.price;
 
@@ -96,7 +96,7 @@ export function gridHtml(m: GridModel, o: GridViewOptions): string {
     formatDay(best.return),
   )}${best.label ? ` to ${esc(best.label)}` : ""}<span class="dg-seen">, ${esc(seenText(seenDaysAgo(best.seenAt, now)))}</span></div>`;
   html += `<div class="footnote muted">${esc(
-    o.footnote ?? "Round trips from DC that were actually seen, from the nightly cache, so a few days old. — means nothing stored for those dates. Tap a price to filter by its dates.",
+    o.footnote ?? "Whole trips from DC and back that were actually seen: a round-trip ticket, or 2 tickets (a one-way out and a one-way home). From the nightly cache, so a few days old. — means nothing stored for those dates. Tap a price to filter by its dates.",
   )}</div></section>`;
   return html;
 }
