@@ -12,6 +12,8 @@ export interface Pill {
   lng: number;
   name: string;
   price: string;
+  /** small muted label after the price, e.g. "one-way" in round-trip view */
+  note?: string;
   color: string;
   kind: "default" | "deal" | "selected";
   rank: number; // lower = more important
@@ -396,10 +398,11 @@ export class GlobeView {
       el.style.setProperty("--dot", p.color);
       el.style.setProperty("--dx", `${p.dx ?? 0}px`);
       el.style.setProperty("--dy", `${p.dy ?? 0}px`);
-      el.setAttribute("aria-label", `${p.name}, ${p.price}`);
-      el.innerHTML = `<span class="dot"></span><span class="nm"></span><span class="pr"></span>`;
+      el.setAttribute("aria-label", `${p.name}, ${p.price}${p.note ? ` ${p.note}` : ""}`);
+      el.innerHTML = `<span class="dot"></span><span class="nm"></span><span class="pr"></span>${p.note ? `<span class="nt"></span>` : ""}`;
       el.querySelector(".nm")!.textContent = p.name;
       el.querySelector(".pr")!.textContent = p.price;
+      if (p.note) el.querySelector(".nt")!.textContent = p.note;
       if (p.kind === "deal" && !this.seenDeal.has(p.cc)) {
         this.seenDeal.add(p.cc);
         el.classList.add("pop");

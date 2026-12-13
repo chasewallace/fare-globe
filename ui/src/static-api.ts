@@ -35,14 +35,22 @@ export function createStaticApi(load: Loader, fixAsOf: (asOf: string | undefined
     const parts = await Promise.all(months(from, to).map((ym) => load<GlobeResponse>(`globe-${ym}`)));
     const merged: GlobeResponse = { asOf: "", countries: {} };
     let found = false;
+    const cheaper = (a: Fare | null | undefined, b: Fare | null | undefined) => (a && (!b || a.price < b.price) ? a : b ?? null);
     for (const g of parts) {
       if (!g) continue;
       found = true;
       if (!merged.asOf || g.asOf > merged.asOf) merged.asOf = g.asOf;
       for (const [cc, v] of Object.entries(g.countries)) {
-        const cur = merged.countries[cc]?.cheapest ?? null;
-        const next = v.cheapest;
-        if (!merged.countries[cc] || (next && (!cur || next.price < cur.price))) merged.countries[cc] = { cheapest: next };
+        const cur = merged.countries[cc];
+        if (!cur) {
+          merged.countries[cc] = { ...v };
+          continue;
+        }
+        if (v.cheapestRoundTrip !== undefined) cur.cheapestRoundTrip = cheaper(v.cheapestRoundTrip, cur.cheapestRoundTrip);
+        if (v.cheapestOneWay !== undefined) cur.cheapestOneWay = cheaper(v.cheapestOneWay, cur.cheapestOneWay);
+        cur.cheapest = cur.cheapestRoundTrip !== undefined || cur.cheapestOneWay !== undefined
+          ? cur.cheapestRoundTrip ?? cur.cheapestOneWay ?? null
+          : cheaper(v.cheapest, cur.cheapest);
       }
     }
     if (!found) return globeAll();

@@ -31,8 +31,22 @@ describe("export-snapshot (synthetic API, no network)", () => {
       expect(typeof doc.asOf).toBe("string");
     }
     const globe = read(join(t.out, "globe.json"));
-    expect(globe.countries.AR.cheapest.price).toBe(420);
-    expect(globe.countries.AR.cheapest.link).toMatch(/^\/search\//);
+    // trip types kept apart; cheapest (back-compat) = the round trip when there is one, else the one-way
+    expect(globe.countries.AR.cheapestRoundTrip).toMatchObject({ price: 760, oneWay: false, return: "2027-01-24" });
+    expect(globe.countries.AR.cheapestOneWay).toMatchObject({ price: 420, oneWay: true, return: null });
+    expect(globe.countries.AR.cheapest.price).toBe(760);
+    expect(globe.countries.AR.cheapestOneWay.link).toMatch(/^\/search\//);
+    expect(globe.countries.UY.cheapestOneWay).toBeNull(); // RT only
+    expect(globe.countries.UY.cheapest.price).toBe(900);
+    const cheapest = read(join(t.out, "cheapest.json"));
+    expect(cheapest.roundTrip.every((f: any) => !f.oneWay)).toBe(true);
+    expect(cheapest.oneWay.every((f: any) => f.oneWay)).toBe(true);
+    expect(cheapest.fares.find((f: any) => f.countryCode === "AR").price).toBe(760);
+    const arFile = read(join(t.out, "country/AR.json"));
+    expect(arFile.cheapestRoundTrip.price).toBe(760);
+    expect(arFile.cheapestOneWay.price).toBe(420);
+    expect(arFile.fares.filter((f: any) => f.destCity === "BUE").map((f: any) => f.oneWay).sort()).toEqual([false, true]); // a row per trip type
+    expect(read(join(t.out, "globe/2027-01.json")).countries.AR.cheapestOneWay.price).toBe(420);
     expect(globe.countries.MN.cheapest).toBeNull(); // every country present, null = no fare
     expect(globe.countries.US).toBeUndefined(); // international only
     expect(r.stats.countriesWithFare).toBe(3); // AR, CL, UY

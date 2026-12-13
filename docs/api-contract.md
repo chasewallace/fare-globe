@@ -57,3 +57,10 @@ Stitched rung: `{ legs: [Fare, Fare], total: number, via: "MEL" }`. Leg 1 is a D
 - The Estimate tag goes on open-jaw ½RT sums, sums of legs from different searches, and anything that includes a ground cost.
 - Old fares are never hidden or greyed in lists or cards. The globe alone paints fares last seen more than 7 days ago at lower opacity (one constant, `GLOBE_OLD_FARE_DAYS`).
 - The UI no longer uses `stale`.
+
+## Trip types (Dec 13)
+Round trip and one-way are kept apart everywhere; nothing mixes them silently.
+- `globe.json` and `globe/YYYY-MM.json`: each country is `{ cheapest, cheapestRoundTrip, cheapestOneWay }`, each `Fare|null`. `cheapest` (back-compat) is the round trip when there is one, else the one-way.
+- `cheapest.json`: `fares` (one per country, by the same rule as `cheapest`), plus `roundTrip: Fare[]` and `oneWay: Fare[]`, each sorted by price.
+- `country/CC.json`: top-level `cheapest`, `cheapestRoundTrip`, `cheapestOneWay`; `fares` has one row per destination city **per trip type**.
+- UI: round trip by default, with a Round trip / One way toggle (`?trip=ow` keeps one-way across a restart). Globe colors, pills, the list and the country card follow the toggle. In round-trip view a country that only has a one-way fare shows that fare with a small "one-way" label (and the reverse in one-way view, "round trip") instead of grey; grey means no fare at all. The ranked Anywhere list only ranks fares of the selected type.

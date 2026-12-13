@@ -38,6 +38,7 @@ import {
 } from "./rules";
 import { bandFor, colorFor } from "./scale";
 import { buildRoute, comboTitle, headlineOf, sortOptions, ticketCount, type Route } from "./trip";
+import { faresForTrip, otherTypeLabel, type Shown, type TripType } from "./triptype";
 import type { Combo, CountryResponse, Fare, GlobeResponse, Option, Range, Stitched, Structure } from "./types";
 import { isVisited } from "./visited";
 
@@ -155,6 +156,9 @@ const dot = (price: number | null | undefined) => `<span class="band-dot" style=
 
 export interface HomeModel {
   view: View;
+  trip: TripType;
+  /** each country's fare for the trip type (Country index) */
+  shown: Map<string, Shown>;
   range: Range;
   pickerOpen: boolean;
   globe: GlobeResponse | null;
@@ -174,13 +178,25 @@ export function segmented(view: View): string {
   )}${item("dates", "Dates")}</div>`;
 }
 
+/** Round trip / One way: a small two-item segmented control, same look as the view switcher. */
+export function tripToggle(trip: TripType): string {
+  const item = (t: TripType, label: string) =>
+    `<button type="button" role="radio" aria-checked="${trip === t}" class="seg-item${trip === t ? " on" : ""}" data-action="trip" data-trip="${t}">${label}</button>`;
+  return `<div class="seg seg-trip" role="radiogroup" aria-label="Trip type" data-trip="${trip}"><span class="seg-thumb"></span>${item("rt", "Round trip")}${item("ow", "One way")}</div>`;
+}
+
+/** Muted "one-way" / "round trip" label for a fare of the other trip type. */
+export function otherTypeTag(f: Fare, trip: TripType): string {
+  return f.oneWay !== (trip === "ow") ? `<span class="tag tag-other">${esc(otherTypeLabel(trip))}</span>` : "";
+}
+
 export function homeHtml(m: HomeModel): string {
   const asOf = m.globe?.asOf ?? null;
   const meta = `<div class="meta"><span class="from">From DCA · IAD · BWI</span>${
     asOf
       ? `<button type="button" class="age" data-action="age" data-asof="${esc(asOf)}">${esc(asOfText(asOf))}</button>`
       : ""
-  }</div>${
+  }</div>${tripToggle(m.trip)}${
     m.cached && asOf
       ? `<div class="warn"><span class="warn-dot"></span>Couldn't refresh · showing ${esc(asOfText(asOf).replace("Indicative · ", ""))}</div>`
       : ""
@@ -193,7 +209,7 @@ export function homeHtml(m: HomeModel): string {
       m.error,
     )}</div><button type="button" class="link" data-action="retry">Try again</button></div>`;
   } else if (m.view === "country") {
-    body += countryIndex(m.globe);
+    body += countryIndex(m.shown, m.trip);
   } else if (m.loading && !m.fares) {
     body += `<div class="footnote">Loading fares…</div>` + skeletonRows(6);
   } else if (m.fares && !m.fares.length) {
@@ -201,7 +217,7 @@ export function homeHtml(m: HomeModel): string {
   } else if (m.fares) {
     const rare = pinnedRareFind(m.fares);
     if (rare) body += rareSlotHtml(rare);
-    body += `<ol class="rank-list">${m.fares.map((f, i) => rowHtml(f, i + 1)).join("")}</ol>`;
+    body += `<ol class="rank-list">${m.fares.map((f, i) => rowHtml(f, i + 1, m.trip)).join("")}</ol>`;
   }
   return segmented(m.view) + meta + body;
 }
@@ -210,7 +226,7 @@ function skeletonRows(n: number) {
   return `<div class="skeleton">${Array.from({ length: n }, () => `<div class="sk-row"><i></i><i></i><i></i></div>`).join("")}</div>`;
 }
 
-export function rowHtml(f: Fare, rank: number): string {
+export function rowHtml(f: Fare, rank: number, trip: TripType = "rt"): string {
   const tags = fareTags(f).slice(0, 2);
   const sub = `${esc(f.originAirport)} · ${esc(formatDateRange(f.depart, f.return))}`;
   return `<li><button type="button" class="row" data-action="open" data-cc="${esc(f.countryCode)}">
@@ -221,7 +237,7 @@ export function rowHtml(f: Fare, rank: number): string {
       .join("")}<span>${sub}</span>${tags
       .filter((t) => t.kind !== "deal")
       .map((t) => `<span class="tag tag-${t.kind}">${esc(t.text)}</span>`)
-      .join("")}</span></span>
+      .join("")}${otherTypeTag(f, trip)}</span></span>
     <span class="right">${dot(f.price)}<span class="price">${esc(formatPrice(f.price, f.estimate))}</span></span>
   </button></li>`;
 }
@@ -238,15 +254,16 @@ function rareSlotHtml(f: Fare): string {
 }
 
 /** Country view: every destination A–Z, with its cheapest fare or "No fare". */
-function countryIndex(g: GlobeResponse | null): string {
+function countryIndex(shown: Map<string, Shown>, trip: TripType): string {
   const list = allCountries()
     .filter((c) => !NOT_A_DESTINATION.has(c.cc))
     .sort((a, b) => a.name.localeCompare(b.name));
   const rows = list
     .map((c) => {
-      const f = g?.countries[c.cc]?.cheapest ?? null;
+      const f = shown.get(c.cc)?.fare ?? null;
+      const label = f ? otherTypeTag(f, trip) : "";
       return `<li><button type="button" class="row row-compact" data-action="open" data-cc="${c.cc}">
-        <span class="main"><span class="name">${esc(c.name)}</span></span>
+        <span class="main"><span class="name">${esc(c.name)}</span>${label ? `<span class="sub">${label}</span>` : ""}</span>
         <span class="right">${dot(f?.price)}<span class="price${f ? "" : " none"}">${f ? esc(formatPrice(f.price, f.estimate)) : "No fare"}</span></span>
       </button></li>`;
     })
@@ -290,6 +307,8 @@ function monthPicker(r: Range): string {
 
 export interface CountryModel {
   cc: string;
+  /** round trip / one-way (set by main.ts when rendering) */
+  trip?: TripType;
   data: CountryResponse | null;
   combos: Combo[] | null;
   globeFare: Fare | null; // shown immediately while /api/country loads
@@ -321,7 +340,8 @@ export function countryHtml(m: CountryModel): string {
   const facts = m.data?.facts ?? null;
   const flag = facts?.flagEmoji ? `${facts.flagEmoji} ` : "";
   let html = cardHeader(`${flag}${name}`, countryRegion(cc), cc);
-  const fares = m.data?.fares ?? [];
+  const trip = m.trip ?? "rt";
+  const fares = faresForTrip(m.data?.fares ?? [], trip).fares;
   const fare = cheapestOf(fares) ?? m.globeFare;
   const asOf = m.data?.asOf ?? m.asOf;
 
@@ -334,7 +354,7 @@ export function countryHtml(m: CountryModel): string {
     html += routeLine(fare);
     const n = nights(fare.depart, fare.return);
     const band = bandFor(fare.price);
-    html += `<div class="price-row"><div class="pr-left"><div class="dates">${esc(formatDateRange(fare.depart, fare.return, true))}</div><div class="nights">${esc(
+    html += `<div class="price-row"><div class="pr-left"><div class="dates">${esc(formatDateRange(fare.depart, fare.return, true))}</div><div class="nights">${otherTypeTag(fare, trip)}${esc(
       fare.oneWay ? "One way" : nightsLabel(n),
     )}${fare.airline ? ` · ${esc(fare.airline)}` : ""}${fare.stops < 0 ? "" : fare.stops ? ` · ${fare.stops} stop${fare.stops > 1 ? "s" : ""}` : " · nonstop"}</div></div>
       <div class="pr-right"><div class="hero-price">${esc(formatPrice(fare.price, fare.estimate))}</div><div class="band">${dot(fare.price)}${esc(

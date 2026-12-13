@@ -1,10 +1,11 @@
 // Static snapshot builder: fares in the DB -> the JSON documents of docs/api-contract.md, written by
 // scripts/export-snapshot.ts to public/api/. Pure (no I/O), so the whole export is testable on fixtures.
 //
-//   globe.json               { generatedAt, asOf, countries: { [cc]: { cheapest: Fare|null } } }  every country
+//   globe.json               { generatedAt, asOf, countries: { [cc]: { cheapest, cheapestRoundTrip, cheapestOneWay } } }
+//                            every country; each Fare|null; cheapest = the round trip if any, else the one-way
 //   globe/YYYY-MM.json        same, for fares departing that month (the UI merges months for a range)
-//   cheapest.json             { generatedAt, asOf, fares: Fare[] }  cheapest per country, sorted
-//   country/CC.json           { generatedAt, asOf, country, fares (one row per city), facts, stitched? }
+//   cheapest.json             { generatedAt, asOf, fares, roundTrip, oneWay }  cheapest per country, sorted
+//   country/CC.json           { generatedAt, asOf, country, cheapest*, fares (one row per city per trip type), facts, stitched? }
 //   combos/CC.json            { generatedAt, asOf, combos: Combo[] }  pairs with A or B in CC
 import { DOMESTIC_COUNTRIES, HOME_CITIES, MONTHS_AHEAD, STALE_DAYS } from "./config";
 import { distanceKm, type Geo } from "./geo";
@@ -15,7 +16,7 @@ import { monthsFrom } from "./planner";
 import { buildCombo, buildCityOptions, type ApiCombo, type ApiFare, type ApiOption, type TripCtx } from "./trips";
 import { buildStitched, type ApiStitched } from "./stitched";
 import { rejectReason } from "./rejects";
-import { countryStatus, coverageOf, outboundByCountry, type CountryStatus, type Coverage } from "./coverage";
+import { betterFare, countryOf, countryStatus, coverageOf, outboundByCountry, tripOf, type CountryStatus, type Coverage } from "./coverage";
 import type { CityPair, Fare } from "./types";
 
 export const COMBOS_PER_COUNTRY = 40;
@@ -35,6 +36,8 @@ export interface SnapshotStats {
   fares: number;
   rejected: Record<string, number>;
   countriesWithFare: number;
+  countriesWithRoundTrip: number;
+  countriesWithOneWay: number;
   countryFiles: number;
   comboFiles: number;
   combos: number;
@@ -50,9 +53,7 @@ export interface Snapshot {
   coverage: Coverage;
 }
 
-export function countryOf(geo: Geo, f: Pick<Fare, "destAirport" | "destCity">): string | undefined {
-  return geo.city(f.destAirport ?? f.destCity)?.country ?? geo.city(f.destCity)?.country;
-}
+export { countryOf };
 
 /** Internal Fare -> contract Fare. */
 export function apiFare(f: Fare, geo: Geo, now: number, ctx?: { history?: SnapshotInput["history"] }): ApiFare {
@@ -100,33 +101,41 @@ export function buildSnapshot(input: SnapshotInput): Snapshot {
   const files = new Map<string, unknown>();
   const toApi = (f: Fare) => apiFare(f, geo, now, { history: input.history });
 
-  // Outbound international fares from home, by country.
+  // Outbound international fares from home, by country, split by trip type. `cheapest` (back-compat) is the
+  // round trip when there is one, else the one-way.
   const months = monthsFrom(now, MONTHS_AHEAD);
-  const bestAll = new Map<string, Fare>();
-  const bestByMonth = new Map<string, Map<string, Fare>>(months.map((m) => [m, new Map()]));
-  const outByCountry = new Map<string, Fare[]>();
-  const better = (a: Fare, b: Fare | undefined) =>
-    !b || a.priceUsd < b.priceUsd || (a.priceUsd === b.priceUsd && a.foundAt > b.foundAt);
-  for (const f of fares) {
-    if (!HOME_CITIES.has(f.originCity) || f.departDate < today) continue;
-    const cc = countryOf(geo, f);
-    if (!cc || DOMESTIC_COUNTRIES.has(cc)) continue;
-    (outByCountry.get(cc) ?? outByCountry.set(cc, []).get(cc)!).push(f);
-    if (better(f, bestAll.get(cc))) bestAll.set(cc, f);
-    const m = bestByMonth.get(f.departDate.slice(0, 7));
-    if (m && better(f, m.get(cc))) m.set(cc, f);
+  type Best = { rt: Map<string, Fare>; ow: Map<string, Fare> };
+  const newBest = (): Best => ({ rt: new Map(), ow: new Map() });
+  const bestAll = newBest();
+  const bestByMonth = new Map<string, Best>(months.map((m) => [m, newBest()]));
+  const outByCountry = outboundByCountry(fares, geo, today);
+  for (const [cc, list] of outByCountry) {
+    for (const f of list) {
+      const t = tripOf(f);
+      if (betterFare(f, bestAll[t].get(cc))) bestAll[t].set(cc, f);
+      const m = bestByMonth.get(f.departDate.slice(0, 7));
+      if (m && betterFare(f, m[t].get(cc))) m[t].set(cc, f);
+    }
   }
+  const headline = (b: Best, cc: string) => b.rt.get(cc) ?? b.ow.get(cc);
 
   const allCountries = Object.keys(countryNames(geo)).filter((cc) => !DOMESTIC_COUNTRIES.has(cc)).sort();
-  const globeDoc = (best: Map<string, Fare>) => ({
+  const orNull = (f: Fare | undefined) => (f ? toApi(f) : null);
+  const globeDoc = (b: Best) => ({
     ...head,
-    countries: Object.fromEntries(allCountries.map((cc) => [cc, { cheapest: best.has(cc) ? toApi(best.get(cc)!) : null }])),
+    countries: Object.fromEntries(
+      allCountries.map((cc) => [cc, { cheapest: orNull(headline(b, cc)), cheapestRoundTrip: orNull(b.rt.get(cc)), cheapestOneWay: orNull(b.ow.get(cc)) }]),
+    ),
   });
   files.set("globe.json", globeDoc(bestAll));
   for (const [m, best] of bestByMonth) files.set(`globe/${m}.json`, globeDoc(best));
+  const ranked = (list: Fare[]) => list.sort((a, b) => a.priceUsd - b.priceUsd).slice(0, CHEAPEST_LIMIT).map(toApi);
+  const withFare = allCountries.filter((cc) => headline(bestAll, cc));
   files.set("cheapest.json", {
     ...head,
-    fares: [...bestAll.values()].sort((a, b) => a.priceUsd - b.priceUsd).slice(0, CHEAPEST_LIMIT).map(toApi),
+    fares: ranked(withFare.map((cc) => headline(bestAll, cc)!)),
+    roundTrip: ranked([...bestAll.rt.values()]),
+    oneWay: ranked([...bestAll.ow.values()]),
   });
 
   // Trip context shared by combos, city rows and stitched rungs.
@@ -139,8 +148,12 @@ export function buildSnapshot(input: SnapshotInput): Snapshot {
   let stitchedCount = 0;
   const countryCodes = new Set([...outByCountry.keys(), ...stitchedByCountry.keys()]);
   for (const cc of countryCodes) {
+    // one row per destination city per trip type (the UI shows the trip type it is set to)
     const byCity = new Map<string, Fare>();
-    for (const f of outByCountry.get(cc) ?? []) if (better(f, byCity.get(f.destCity))) byCity.set(f.destCity, f);
+    for (const f of outByCountry.get(cc) ?? []) {
+      const k = `${f.destCity}|${tripOf(f)}`;
+      if (betterFare(f, byCity.get(k))) byCity.set(k, f);
+    }
     const rows = [...byCity.values()]
       .sort((a, b) => a.priceUsd - b.priceUsd)
       .map((f) => {
@@ -154,6 +167,9 @@ export function buildSnapshot(input: SnapshotInput): Snapshot {
     files.set(`country/${cc}.json`, {
       ...head,
       country: { cc, name: names[cc] ?? cc },
+      cheapest: orNull(headline(bestAll, cc)),
+      cheapestRoundTrip: orNull(bestAll.rt.get(cc)),
+      cheapestOneWay: orNull(bestAll.ow.get(cc)),
       fares: rows,
       facts: null,
       ...(stitched.length ? { stitched } : {}),
@@ -174,7 +190,7 @@ export function buildSnapshot(input: SnapshotInput): Snapshot {
     files.set(`combos/${cc}.json`, { ...head, combos: ranked });
   }
 
-  const status = countryStatus(outboundByCountry(fares, geo, today), geo, input.history);
+  const status = countryStatus(outByCountry, geo, input.history);
   return {
     files,
     status,
@@ -182,7 +198,9 @@ export function buildSnapshot(input: SnapshotInput): Snapshot {
     stats: {
       fares: fares.length,
       rejected,
-      countriesWithFare: bestAll.size,
+      countriesWithFare: withFare.length,
+      countriesWithRoundTrip: bestAll.rt.size,
+      countriesWithOneWay: bestAll.ow.size,
       countryFiles: countryCodes.size,
       comboFiles: trips.size,
       combos,

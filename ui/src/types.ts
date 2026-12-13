@@ -123,19 +123,33 @@ export interface Facts {
   wikiUrl?: string | null;
 }
 
+/** cheapest = the round trip when there is one, else the one-way (back-compat). The split fields are optional:
+ *  older snapshots and the fixtures only carry `cheapest`. */
+export interface GlobeEntry {
+  cheapest: Fare | null;
+  cheapestRoundTrip?: Fare | null;
+  cheapestOneWay?: Fare | null;
+}
+
 export interface GlobeResponse {
   asOf: ISOTime;
-  countries: Record<string, { cheapest: Fare | null }>;
+  countries: Record<string, GlobeEntry>;
 }
 
 export interface CheapestResponse {
   asOf: ISOTime;
   fares: Fare[];
+  roundTrip?: Fare[];
+  oneWay?: Fare[];
 }
 
 export interface CountryResponse {
   asOf: ISOTime;
   country: { cc: string; name: string };
+  cheapest?: Fare | null;
+  cheapestRoundTrip?: Fare | null;
+  cheapestOneWay?: Fare | null;
+  /** one row per destination city per trip type */
   fares: Fare[];
   facts: Facts | null;
   /** No-fare route a traveler could still take, e.g. ["IAD", "LIS", "PDL"] (optional) */

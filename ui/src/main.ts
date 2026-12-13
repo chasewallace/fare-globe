@@ -12,6 +12,7 @@ import { dedupeByCountry, isRareFind } from "./rules";
 import { cheapCutoff, colorFor, GLOBE_OLD_FARE_DAYS, isDeal, withAlpha } from "./scale";
 import { Sheet } from "./sheet";
 import { buildRoute } from "./trip";
+import { otherTypeLabel, rankedShown, shownMap, type Shown, type TripType } from "./triptype";
 import type { Combo, Fare, GlobeResponse, Range, Stitched, Structure } from "./types";
 import {
   airportLatLng,
@@ -73,8 +74,12 @@ type Card =
 const now = new Date();
 const thisMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 
+const urlParams = new URLSearchParams(location.search);
+
 const state = {
   view: "anywhere" as View,
+  /** round trip by default; ?trip=ow keeps one-way across a PWA restart */
+  trip: (urlParams.get("trip") === "ow" ? "ow" : "rt") as TripType,
   range: { from: addMonths(thisMonth, 1), to: addMonths(thisMonth, 3) } as Range,
   pickerOpen: false,
   pickStart: null as string | null,
@@ -178,20 +183,21 @@ function highlighted(): Set<string> {
   return set;
 }
 
+/** Each country's fare for the current trip type (and, later, dates). */
+function shown(): Map<string, Shown> {
+  return shownMap(state.globe, state.trip);
+}
+
 function styleFor(): (cc: string) => CountryStyle {
-  const g = state.globe;
+  const map = shown();
   const overlay = FLAGS.visited && overlayOn();
   const visited = overlay ? visitedSet() : new Set<string>();
-  const prices = g
-    ? Object.entries(g.countries)
-        .filter(([cc, v]) => v.cheapest && !NOT_A_DESTINATION.has(cc))
-        .map(([, v]) => v.cheapest!.price)
-    : [];
+  const prices = [...map].filter(([cc, s]) => s.fare && !NOT_A_DESTINATION.has(cc)).map(([, s]) => s.fare!.price);
   const cutoff = overlay ? cheapCutoff(prices) : null;
   const hl = highlighted();
   const mode = state.card?.kind ?? null;
   return (cc) => {
-    const fare = NOT_A_DESTINATION.has(cc) ? null : g?.countries[cc]?.cheapest ?? null;
+    const fare = NOT_A_DESTINATION.has(cc) ? null : map.get(cc)?.fare ?? null;
     let alpha = fare ? 0.58 : 0.4;
     let outline: CountryStyle["outline"] = fare && fare.seenDaysAgo > GLOBE_OLD_FARE_DAYS && !mode ? "old" : null;
     if (mode === "country") alpha = hl.has(cc) ? 0.82 : fare ? 0.44 : 0.3;
@@ -214,12 +220,12 @@ function updatePills() {
     return;
   }
   const selected = state.card?.kind === "country" ? state.card.cc : null;
-  const fares = Object.entries(g.countries)
-    .filter(([cc, v]) => v.cheapest && !NOT_A_DESTINATION.has(cc) && world!.shapes.has(cc))
-    .map(([cc, v]) => ({ cc, f: v.cheapest! }))
+  const fares = [...shown()]
+    .filter(([cc, s]) => s.fare && !NOT_A_DESTINATION.has(cc) && world!.shapes.has(cc))
+    .map(([cc, s]) => ({ cc, f: s.fare!, other: s.otherType }))
     .sort((a, b) => a.f.price - b.f.price)
     .slice(0, 60);
-  const pills: Pill[] = fares.map(({ cc, f }, i) => {
+  const pills: Pill[] = fares.map(({ cc, f, other }, i) => {
     const [lng, lat] = world!.shapes.get(cc)!.anchor;
     const deal = FLAGS.deals && isDeal(f.pctBelowUsual);
     const off = PILL_OFFSETS[cc];
@@ -229,6 +235,7 @@ function updatePills() {
       lng,
       name: countryShort(cc),
       price: formatPrice(f.price, f.estimate),
+      note: other ? otherTypeLabel(state.trip) : undefined,
       color: colorFor(f.price),
       kind: cc === selected ? "selected" : deal ? "deal" : "default",
       rank: cc === selected ? -2 : deal ? -1 : i,
@@ -249,6 +256,8 @@ function render() {
   if (!c) {
     bodyEl.innerHTML = homeHtml({
       view: state.view,
+      trip: state.trip,
+      shown: shown(),
       range: state.range,
       pickerOpen: state.pickerOpen,
       globe: state.globe,
@@ -259,7 +268,7 @@ function render() {
       fixtures: usingFixtures(),
     });
   } else if (c.kind === "country") {
-    bodyEl.innerHTML = countryHtml(c);
+    bodyEl.innerHTML = countryHtml({ ...c, trip: state.trip, globeFare: globeFareFor(c.cc) });
   } else if (c.kind === "antipode") {
     bodyEl.innerHTML = antipodeHtml(c);
   } else {
@@ -272,12 +281,12 @@ function render() {
 
 function anyOld(): boolean {
   const g = state.globe;
-  return !!g && Object.values(g.countries).some((v) => (v.cheapest?.seenDaysAgo ?? 0) > GLOBE_OLD_FARE_DAYS);
+  return !!g && [...shown().values()].some((s) => (s.fare?.seenDaysAgo ?? 0) > GLOBE_OLD_FARE_DAYS);
 }
 
 function renderLegend() {
   const overlay = FLAGS.visited && overlayOn();
-  legendEl.innerHTML = `<div class="lg-cap">Cheapest fare · Indicative</div>
+  legendEl.innerHTML = `<div class="lg-cap">Cheapest ${state.trip === "rt" ? "round trip" : "one-way"} · Indicative</div>
     <div class="lg-bars">${["#30D158", "#A4D63C", "#FFD60A", "#FF9F0A", "#FF453A"].map((c) => `<i style="background:${c}"></i>`).join("")}</div>
     <div class="lg-axis"><span>$300</span><span>$800</span><span>$1,100+</span></div>
     <div class="lg-item"><i class="sw none"></i>No fare</div>
@@ -301,11 +310,11 @@ async function loadHome() {
   state.error = null;
   render();
   try {
-    const [g, ch] = await Promise.all([api.globe(range), api.cheapest(range, 50)]);
+    const g = await api.globe(range);
     if (seq !== loadSeq) return;
     state.globe = g.data;
-    state.cached = g.cached || ch.cached;
-    state.fares = dedupeByCountry(ch.data.fares.filter((f) => !NOT_A_DESTINATION.has(f.countryCode)));
+    state.cached = g.cached;
+    state.fares = listFares();
   } catch (e) {
     if (seq !== loadSeq) return;
     state.error = navigator.onLine ? "The fare service didn't answer." : "You're offline.";
@@ -319,8 +328,33 @@ async function loadHome() {
   }
 }
 
+/**
+ * The ranked list (Anywhere): one row per country, fares of the selected trip type only, cheapest first.
+ * Countries that only have the other type stay on the globe and in the Country index with their label,
+ * but are not ranked against fares of a different kind.
+ */
+function listFares(): Fare[] {
+  if (!state.globe) return [];
+  const own = new Map([...shown()].filter(([, s]) => !s.otherType));
+  return dedupeByCountry(rankedShown(own, NOT_A_DESTINATION, 50).map((x) => x.fare));
+}
+
 function globeFareFor(cc: string): Fare | null {
-  return state.globe?.countries[cc]?.cheapest ?? null;
+  return shown().get(cc)?.fare ?? null;
+}
+
+function setTrip(trip: TripType) {
+  if (trip === state.trip) return;
+  state.trip = trip;
+  const u = new URL(location.href);
+  if (trip === "ow") u.searchParams.set("trip", "ow");
+  else u.searchParams.delete("trip");
+  history.replaceState(history.state, "", u);
+  state.fares = listFares();
+  repaint();
+  updatePills();
+  render();
+  if (state.card?.kind === "country") flyToCountry(state.card.cc, false);
 }
 
 async function openCountry(cc: string, opts: { fly?: boolean } = {}) {
@@ -380,7 +414,7 @@ async function openAntipode() {
   const pool = [
     ...auFares,
     ...(state.fares ?? []),
-    ...Object.values(state.globe?.countries ?? {}).flatMap((v) => (v.cheapest ? [v.cheapest] : [])),
+    ...[...shown().values()].flatMap((s) => (s.fare ? [s.fare] : [])),
   ];
   const stitched = au.status === "fulfilled" ? au.value.data.stitched ?? [] : [];
   const toPerth = validStitched(stitched).filter((x) => x.legs[1].destAirport === "PER" || x.legs[1].destCity === "PER");
@@ -408,7 +442,7 @@ function drawStitchedRoute(x: Stitched) {
   });
 }
 
-function flyToCountry(cc: string) {
+function flyToCountry(cc: string, fly = true) {
   if (!world) return;
   const shape = world.shapes.get(cc);
   if (!shape) return;
@@ -419,6 +453,7 @@ function flyToCountry(cc: string) {
       ? { arcs: [{ from: [ORIGIN.lat, ORIGIN.lng], to: [lat, lng], style: "solid" }], ground: [], nodes: [] }
       : null,
   );
+  if (!fly) return;
   globe.flyTo(lat, lng, Math.max(globe.altitudeForRadius(200), Math.min(globe.g.pointOfView().altitude, globe.defaultAltitude())));
 }
 
@@ -531,6 +566,9 @@ bodyEl.addEventListener("click", (e) => {
       if (reload) loadHome();
       break;
     }
+    case "trip":
+      setTrip(t.dataset.trip === "ow" ? "ow" : "rt");
+      break;
     case "open":
       e.preventDefault();
       openCountry(t.dataset.cc!);
