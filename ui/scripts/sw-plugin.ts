@@ -5,7 +5,7 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import type { Plugin, ResolvedConfig } from "vite";
 
-const SKIP_PUBLIC = [/^generated\/textures\/standard-4096\.jpg$/, /^generated\/places\.json$/, /^startup\//];
+const SKIP_PUBLIC = [/^generated\/places\.json$/, /^startup\//, /^brand\/splash\//, /^api\//];
 
 function walk(dir: string, base = dir): string[] {
   const out: string[] = [];

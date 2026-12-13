@@ -1,9 +1,10 @@
 // Generates the static assets the UI needs into ui/public/generated/ (gitignored):
 //  - countries-50m.json: world-atlas countries (Natural Earth 50m) with ISO alpha-2 ids
 //  - places.json: IATA code -> [lat, lon, countryCode] from data/geo.json (for arcs and layovers)
-//  - textures/standard-{2048,4096}.jpg copied from design/
+//  - textures/antipode-base-2048.jpg copied from design/map-options/final/
+//  - ui/public/brand/ copied from design/brand/
 // Run automatically by `npm run dev` and `npm run build`.
-import { readFileSync, writeFileSync, mkdirSync, copyFileSync, existsSync, statSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync, existsSync, statSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
@@ -36,10 +37,22 @@ for (const [code, [, cc, lat, lon]] of Object.entries(geo.places)) {
 }
 writeFileSync(join(out, "places.json"), JSON.stringify(places));
 
-// 3. Textures (only copy when changed)
-for (const size of ["2048", "4096"]) {
-  const src = join(root, "design", `standard-${size}.jpg`);
-  const dst = join(out, "textures", `standard-${size}.jpg`);
+// 3. Base map v2 texture (spec §18): the 2048 base only. 4096, relief, lines, LOD tiles and labels are
+//    not used in v1 (iPhone memory; see the PR).
+{
+  const src = join(root, "design", "map-options", "final", "antipode-base-2048.jpg");
+  const dst = join(out, "textures", "antipode-base-2048.jpg");
   if (!existsSync(dst) || statSync(dst).mtimeMs < statSync(src).mtimeMs) copyFileSync(src, dst);
+}
+
+// 4. Brand (spec 17): icons, favicons, mark and splash images, served at /brand/ (ui/public/brand, gitignored).
+{
+  const brandSrc = join(root, "design", "brand");
+  const brandOut = join(root, "ui", "public", "brand");
+  mkdirSync(join(brandOut, "splash"), { recursive: true });
+  const keep = /^(apple-touch-icon.*|icon-.*|favicon.*|antipode-mark\.svg)$/;
+  for (const name of readdirSync(brandSrc)) if (keep.test(name)) copyFileSync(join(brandSrc, name), join(brandOut, name));
+  for (const name of readdirSync(join(brandSrc, "splash")))
+    if (name.endsWith(".png")) copyFileSync(join(brandSrc, "splash", name), join(brandOut, "splash", name));
 }
 console.log("prepare: wrote ui/public/generated/");

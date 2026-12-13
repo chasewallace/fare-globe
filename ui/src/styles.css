@@ -1148,7 +1148,9 @@ body.card-open .legend {
 .splash {
   position: fixed;
   inset: 0;
-  background: #000 url(/icons/splash-globe.png) center 40% / 55vw no-repeat;
+  background: #000;
+  display: grid;
+  place-items: center;
   z-index: 50;
   transition: opacity 0.3s;
 }

@@ -7,8 +7,25 @@ export interface VisitedEntry {
   visitedOn?: string; // YYYY-MM-DD
 }
 
-const KEY = "fareGlobe.visited";
-const OVERLAY_KEY = "fareGlobe.visitedOverlay";
+const KEY = "antipode.visited";
+const OVERLAY_KEY = "antipode.visitedOverlay";
+
+/** One-time move from the pre-rename keys (spec 17.1): copy, then delete the old key. */
+function migrate() {
+  try {
+    for (const [from, to] of [
+      ["fareGlobe.visited", KEY],
+      ["fareGlobe.visitedOverlay", OVERLAY_KEY],
+    ]) {
+      const old = localStorage.getItem(from);
+      if (old != null && localStorage.getItem(to) == null) localStorage.setItem(to, old);
+      localStorage.removeItem(from);
+    }
+  } catch {
+    /* storage unavailable */
+  }
+}
+migrate();
 
 function read(): Map<string, VisitedEntry> {
   const out = new Map<string, VisitedEntry>();

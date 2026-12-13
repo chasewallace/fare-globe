@@ -150,10 +150,9 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
+/** Fare-fill canvas width. 2048 everywhere for v1: 4096 textures cost ~33 MB of GPU memory each on iPhone (spec §18.7). */
 function textureWidth(): number {
-  const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
-  if (mem && mem < 3) return 2048;
-  return (window.devicePixelRatio || 1) >= 2 ? 4096 : 2048;
+  return 2048;
 }
 
 let paintQueued = false;
@@ -713,21 +712,13 @@ async function boot() {
   loadHome();
   loadPlaces().then(() => state.card && render());
   try {
-    const [w, img] = await Promise.all([loadWorld(), loadImage("/generated/textures/standard-2048.jpg")]);
+    const [w, img] = await Promise.all([loadWorld(), loadImage("/generated/textures/antipode-base-2048.jpg")]);
     world = w;
     baseImage = img;
     painter = createPainter(w, textureWidth());
     repaint();
     updatePills();
     $("#splash")?.classList.add("gone");
-    if (painter.canvas.width > 2048) {
-      loadImage("/generated/textures/standard-4096.jpg")
-        .then((big) => {
-          baseImage = big;
-          repaint();
-        })
-        .catch(() => {});
-    }
   } catch (e) {
     console.error(e);
     toast("Couldn't load the map");
