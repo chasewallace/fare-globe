@@ -35,10 +35,11 @@ test.describe("home-screen app", () => {
     expect(header.top).toBeGreaterThanOrEqual(Math.max(inset.top, 20));
     const buttons = await box(page, ".map-buttons");
     expect(buttons.top).toBeGreaterThanOrEqual(Math.max(inset.top, 20));
-    // The sheet reaches the bottom edge and its content is padded above the home indicator.
+    // The sheet reaches the bottom edge (it is full height and moved down by transform, so at half it runs
+    // past the edge) and its content is padded above the home indicator.
     const sheet = await box(page, "#sheet");
     const vh = page.viewportSize()!.height;
-    expect(Math.abs(sheet.bottom - vh)).toBeLessThan(2);
+    expect(sheet.bottom).toBeGreaterThanOrEqual(vh - 1);
     const padBottom = await page.locator("#sheet-body").evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom));
     expect(padBottom).toBeGreaterThanOrEqual(inset.bottom + 24);
     // Nothing scrolls sideways.

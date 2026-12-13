@@ -49,7 +49,9 @@ test.describe("globe", () => {
   test("globe draws again after a WebGL context loss that is restored", async ({ page }) => {
     await openApp(page);
     test.skip(!(await hasWebGL(page)), "no WebGL in this WebKit build");
-    expect((await globePixels(page)).lit).toBeGreaterThan(0.5);
+    const base = await globePixels(page);
+    expect(base.lit).toBeGreaterThan(0.5);
+    expect(base.distinct, "the map shows before the loss").toBeGreaterThan(4);
     const outcome = await page.evaluate(async () => {
       const ap = (window as any).antipode;
       const before = ap.globe();
@@ -63,10 +65,13 @@ test.describe("globe", () => {
     });
     test.skip(outcome === "no-extension", "WEBGL_lose_context not available");
     expect(outcome).toBe("same-globe");
-    const px = await globePixels(page);
-    expect(px.lost).toBe(false);
-    expect(px.lit).toBeGreaterThan(0.5);
-    expect(px.distinct, "texture re-uploaded, not a flat colour").toBeGreaterThan(4);
+    // The map texture is uploaded again after the restore (slow under software GL, so poll).
+    await expect
+      .poll(async () => {
+        const px = await globePixels(page);
+        return !px.lost && px.lit > 0.5 && px.distinct > 4;
+      }, { message: "texture re-uploaded, not a flat colour", timeout: 20_000 })
+      .toBe(true);
   });
 
   test("globe is rebuilt when a lost context never comes back", async ({ page }) => {
@@ -74,6 +79,8 @@ test.describe("globe", () => {
     page.on("console", (m) => logs.push(m.text()));
     await openApp(page);
     test.skip(!(await hasWebGL(page)), "no WebGL in this WebKit build");
+    const base = await globePixels(page);
+    expect(base.distinct, "the map shows before the loss").toBeGreaterThan(4);
     const pillsBefore = await page.locator(".pill").count();
     const canvasesBefore = await page.locator("#globe canvas").count();
     const outcome = await page.evaluate(async () => {
@@ -91,10 +98,13 @@ test.describe("globe", () => {
     await expect(page.locator("#globe canvas")).toHaveCount(canvasesBefore);
     await expect(page.locator(".edge-chip")).toHaveCount(1);
     await expect.poll(() => page.locator(".pill").count()).toBe(pillsBefore);
-    const px = await globePixels(page);
-    expect(px.lost).toBe(false);
-    expect(px.lit).toBeGreaterThan(0.5);
-    expect(px.distinct).toBeGreaterThan(4);
+    // The new globe loads the map again (slow under software GL, so poll).
+    await expect
+      .poll(async () => {
+        const px = await globePixels(page);
+        return !px.lost && px.lit > 0.5 && px.distinct > 4;
+      }, { message: "new globe draws the map", timeout: 20_000 })
+      .toBe(true);
     // Still interactive: opening a country works on the new globe.
     await page.locator("#sheet-body .rank-list .row").first().click();
     await expect(page.locator("body")).toHaveClass(/card-open/);

@@ -91,30 +91,44 @@ export async function box(page: Page, selector: string): Promise<Box> {
   });
 }
 
-/** Wait until the bottom sheet's spring animation has settled. */
+/** Wait until the bottom sheet's spring animation has settled. Compares the sheet's position across two
+ * animation frames rather than across wall-clock time, so it also holds when CI renders at a few fps. */
 export async function sheetSettled(page: Page) {
-  let last = NaN;
   await expect
     .poll(
-      async () => {
-        const t = (await box(page, "#sheet")).top;
-        const still = Math.abs(t - last) < 0.5;
-        last = t;
-        return still;
-      },
-      { intervals: [100, 100, 150, 200], timeout: 5_000 },
+      () =>
+        page.evaluate(
+          () =>
+            new Promise<boolean>((resolve) => {
+              const el = document.getElementById("sheet")!;
+              const t0 = el.getBoundingClientRect().top;
+              requestAnimationFrame(() =>
+                requestAnimationFrame(() => resolve(Math.abs(el.getBoundingClientRect().top - t0) < 0.5)),
+              );
+            }),
+        ),
+      { intervals: [50, 100, 200], timeout: 20_000 },
     )
     .toBe(true);
 }
 
-/** Drag the sheet by its grabber (the mouse path runs the same code as touch: Sheet.onStart/onMove/onEnd). */
+/** Drag the sheet by its grabber (the mouse path runs the same code as touch: Sheet.onStart/onMove/onEnd).
+ * Moves in small timed steps, then holds still before letting go, so the release velocity is about zero
+ * and the sheet snaps to the detent nearest where the finger stopped, however slowly the page renders. */
 export async function dragSheet(page: Page, dy: number) {
+  await sheetSettled(page);
   const g = await box(page, ".grabber");
   const x = (g.left + g.right) / 2;
   const y = (g.top + g.bottom) / 2;
   await page.mouse.move(x, y);
   await page.mouse.down();
-  await page.mouse.move(x, y + dy, { steps: 12 });
+  const steps = 12;
+  for (let i = 1; i <= steps; i++) {
+    await page.mouse.move(x, y + (dy * i) / steps);
+    await page.waitForTimeout(16);
+  }
+  await page.waitForTimeout(150);
+  await page.mouse.move(x, y + dy + 0.5); // a last move after the pause: release velocity ~0
   await page.mouse.up();
   await sheetSettled(page);
 }
@@ -163,13 +177,14 @@ export async function globePixels(page: Page) {
     renderer.render(g.scene(), g.camera());
     const gl = renderer.getContext() as WebGLRenderingContext;
     if (gl.isContextLost()) return { lost: true, lit: 0, distinct: 0 };
-    // The globe is shifted up to sit above the sheet, so sample around its projected centre, not the canvas centre.
+    // The globe is shifted up to sit above the sheet, so sample around its projected centre, not the canvas
+    // centre. Sample a wide square on the disc (a small patch can be all ocean, one flat colour).
     const pov = g.pointOfView();
     const c = g.getScreenCoords(pov.lat, pov.lng, 0);
     const scale = gl.drawingBufferWidth / window.innerWidth;
-    const n = 40;
-    const x = Math.round(c.x * scale - n / 2);
-    const y = Math.round((window.innerHeight - c.y) * scale - n / 2); // GL rows start at the bottom
+    const n = Math.round(120 * scale);
+    const x = Math.max(0, Math.round(c.x * scale - n / 2));
+    const y = Math.max(0, Math.round((window.innerHeight - c.y) * scale - n / 2)); // GL rows start at the bottom
     const px = new Uint8Array(n * n * 4);
     gl.readPixels(x, y, n, n, gl.RGBA, gl.UNSIGNED_BYTE, px);
     let lit = 0;

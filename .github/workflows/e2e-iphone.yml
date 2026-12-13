@@ -30,10 +30,21 @@ jobs:
       - name: Install WebKit
         run: npx playwright install --with-deps webkit
 
+      # CI renders WebGL in software (a few fps), so the frame-rate floor here only catches a frozen globe.
+      # Real-device numbers are in the PR; the fps test records what CI measured as an annotation.
       - name: iPhone suite
         env:
           CI: "true"
-        run: npm run test:e2e -- --workers=2
+          E2E_MIN_FPS: "1"
+        run: npm run test:e2e -- --workers=2 --grep-invert "no estimates"
+
+      # Chase's rule: only real observed fares, no estimates. Fails until the pricing work removes the
+      # estimate paths listed in its output. One iPhone size is enough for a text and data check.
+      - name: No-estimates guard
+        if: ${{ !cancelled() }}
+        env:
+          CI: "true"
+        run: npx playwright test -c tests/e2e --project=iphone-15-safari --grep "no estimates"
 
       - name: Upload report
         if: failure()

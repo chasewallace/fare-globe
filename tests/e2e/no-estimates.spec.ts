@@ -61,6 +61,7 @@ test.describe("no estimates", () => {
   });
 
   test("no estimate shows on the list, country cards, two-city trips or the antipode card", async ({ page }) => {
+    test.slow(); // opens 8 country cards and their trips
     const seen: string[] = [];
     const check = async (where: string) => {
       const text = (await page.locator("#sheet-body").innerText()) + " " + (await page.locator(".pill").allInnerTexts()).join(" ");
@@ -75,11 +76,12 @@ test.describe("no estimates", () => {
       await page.evaluate((cc) => (window as any).antipode.openCountry(cc), cc);
       await expect(page.locator("#sheet-body .loading, #sheet-body .skeleton")).toHaveCount(0, { timeout: 15_000 });
       const more = page.locator('#sheet-body [data-action="more"]');
-      if (await more.count()) await more.first().click();
+      // At half the card body doesn't scroll, so "More facts" can sit below the fold: press it in the page.
+      if (await more.count()) await more.first().evaluate((el) => (el as HTMLElement).click());
       await check(`country ${cc}`);
       const combos = page.locator('#sheet-body [data-action="combo"]');
       if (await combos.count()) {
-        await combos.first().click();
+        await combos.first().evaluate((el) => (el as HTMLElement).click());
         await sheetSettled(page);
         await check(`two-city trip from ${cc}`);
         await page.keyboard.press("Escape");

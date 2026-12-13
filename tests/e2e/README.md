@@ -26,3 +26,11 @@ Playwright's WebKit on Linux or macOS is not iOS Safari. A real iPhone still has
 - WebGL context loss under real memory pressure or after backgrounding. Tests force it with
   `WEBGL_lose_context`, which exercises the restore and rebuild paths but not iOS's timing.
 - Touch: the sheet is dragged with the mouse path, which shares the gesture code with touch.
+
+## In CI
+
+`.github/workflows/e2e-iphone.yml` runs this suite on every pull request (ubuntu, WebKit installed with
+`npx playwright install --with-deps webkit`). CI has no GPU, so WebGL runs in software at a few frames a
+second: the workflow sets `E2E_MIN_FPS=1` (catches a frozen globe only) and the waits in `fixtures.ts`
+count animation frames, not wall-clock time. The no-estimates checks run as their own step, so a red
+guard doesn't hide the rest of the suite. On failure the HTML report and traces are uploaded as an artifact.
