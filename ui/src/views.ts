@@ -310,6 +310,8 @@ export interface CountryModel {
   error: string | null;
   cached: boolean;
   moreOpen: boolean;
+  /** extra section under the fare and reference rows (the date grid when FLAGS.dateGrid is on) */
+  extraHtml?: string;
 }
 
 export function cardHeader(title: string, sub: string, cc: string | null, closeAction = "close"): string {
@@ -375,6 +377,7 @@ export function countryHtml(m: CountryModel): string {
   }
 
   html += refRows(cc);
+  if (m.extraHtml) html += m.extraHtml;
 
   if (facts) {
     if (facts.summary) html += `<section class="block"><div class="caption">About ${esc(name)}</div><p class="blurb">${esc(facts.summary)}</p></section>`;

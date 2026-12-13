@@ -12,6 +12,8 @@
 //   dates/YYYY-MM.json        { generatedAt, month, countries: { CC: DateRow[] }, names }  cheapest complete trip per departure week (src/dates.ts)
 //   states.json               { generatedAt, asOf, coverage, states: { ST: { name, cheapestRoundTrip, fares } } }
 //                            domestic DC round trips by US state (src/states.ts; UI flag usStates, off by default)
+//   grid/CC.json              { generatedAt, country, cells: [depart, return, price, seenDay, dest, origin][], names }
+//                            cheapest DC round trip per (depart, return) pair (src/date-grid.ts; UI flag dateGrid, off)
 import { DOMESTIC_COUNTRIES, MONTHS_AHEAD, STALE_DAYS } from "./config";
 import type { Geo } from "./geo";
 import { dealPct, historyKey } from "./history";
@@ -21,6 +23,7 @@ import { buildCityOptions, type ApiFare, type TripCtx } from "./trips";
 import { rejectReason } from "./rejects";
 import { buildStatesDoc } from "./states";
 import { buildTripDateFiles, weekStart } from "./dates";
+import { buildGridFiles } from "./date-grid";
 import { cheaperCand, cheapestCand, countryCands, tripFare, weakCountries, type Cand, type TripKind } from "./complete";
 import { commercialCountries, countryOf, countryStatus, coverageOf, outboundByCountry, type CountryStatus, type Coverage } from "./coverage";
 import type { Fare } from "./types";
@@ -173,6 +176,8 @@ export function buildSnapshot(input: SnapshotInput): Snapshot {
   // Date files: the cheapest complete trip per departure week, per country, one file per departure month.
   const weekBest = (cc: string, month: string, week: string) => cheapestCand(candsFor(cc, (d) => d.startsWith(month) && weekStart(d) === week));
   for (const [m, doc] of buildTripDateFiles(tripCountries, outByCountry, geo, months, generatedAt, weekBest, toTrip)) files.set(`dates/${m}.json`, doc);
+  // Date grid files: cheapest complete round trip per (depart, return) pair, per country (src/date-grid.ts).
+  for (const [cc, doc] of buildGridFiles(outByCountry, geo, generatedAt)) files.set(`grid/${cc}.json`, doc);
 
   // US states: domestic DC round trips only (src/states.ts).
   const statesDoc = buildStatesDoc(fares, geo, today, toApi, head);

@@ -29,6 +29,9 @@ export const FLAGS = {
   // Trip builder (docs/trip-builder-spec.md §9): "Plan a trip" and "Trips" on home. Off by default;
   // ?flags=+tripBuilder. Its backend switch is TRIPS.enabled in src/config.ts, also off.
   tripBuilder: false,
+  // Cheapest-dates grid on the country card (ui/src/date-grid): DC round trips by depart x return date.
+  // Off by default; ?flags=dateGrid
+  dateGrid: false,
 };
 
 export type FeatureName = keyof typeof FLAGS;
