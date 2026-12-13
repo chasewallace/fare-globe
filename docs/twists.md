@@ -33,3 +33,8 @@ the country; "Check live" opens the row's deep link.
 Limit: the dates export keeps only the cheapest fare per departure week per trip type, so a weekend trip that
 wasn't its week's cheapest is dropped. On the Dec 13 snapshot that leaves 9 weekend round trips, while
 data/antipode.sqlite holds 36. A dedicated weekend rollup in the export would recover the rest.
+
+## No estimates (Chase, Dec 13 9:53 AM)
+Twists show only real observed fares. `isCompleteRoundTrip` rejects any fare flagged `estimate` and any price that
+isn't a finite number above zero, so surprise me and weekend escapes never use half-round-trip sums, ground
+costs, stitched rungs, combos or guessed legs: each pick is one observed DC round-trip ticket.

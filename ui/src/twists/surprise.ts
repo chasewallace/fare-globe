@@ -2,7 +2,8 @@
 //
 // Rule:
 //   1. Candidates: each country's shown fare that is a complete round trip (complete.ts): depart and
-//      return dates, from DCA/IAD/BWI/WAS and back. One-ways never qualify.
+//      return dates, from DCA/IAD/BWI/WAS and back, at a real observed price. One-ways and anything flagged
+//      estimate never qualify; only single real round-trip tickets do (no combos, stitched rungs or ground legs).
 //   2. Countries already visited (this device's list or the been-there config) are left out, unless that
 //      leaves nothing, in which case they come back in.
 //   3. Sort by price and keep the cheapest third, but never fewer than 5 (or all of them, if fewer).
@@ -19,7 +20,7 @@ export interface Candidate {
 }
 
 export const fareIsComplete = (f: Fare): boolean =>
-  isCompleteRoundTrip({ origin: f.originAirport, depart: f.depart, return: f.return, oneWay: f.oneWay });
+  isCompleteRoundTrip({ origin: f.originAirport, depart: f.depart, return: f.return, oneWay: f.oneWay, price: f.price, estimate: f.estimate });
 
 /** The cheap pool the pick is drawn from, cheapest first. */
 export function surprisePool(cands: Candidate[], exclude: Set<string> = new Set()): Candidate[] {

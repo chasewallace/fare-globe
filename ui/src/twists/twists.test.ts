@@ -45,7 +45,7 @@ describe("flag", () => {
 
 describe("complete round trips", () => {
   it("needs both dates, DC out and DC back", () => {
-    const ok = { origin: "IAD", depart: "2027-03-05", return: "2027-03-07", oneWay: false };
+    const ok = { origin: "IAD", depart: "2027-03-05", return: "2027-03-07", oneWay: false, price: 400 };
     expect(isCompleteRoundTrip(ok)).toBe(true);
     for (const a of ["DCA", "BWI", "WAS"]) expect(isCompleteRoundTrip({ ...ok, origin: a })).toBe(true);
     expect(isCompleteRoundTrip({ ...ok, oneWay: true })).toBe(false);
@@ -56,6 +56,11 @@ describe("complete round trips", () => {
     expect(isCompleteRoundTrip({ ...ok, returnTo: "JFK" })).toBe(false);
     expect(isCompleteRoundTrip({ ...ok, returnTo: "BWI" })).toBe(true);
     expect([...DC_AIRPORTS].sort()).toEqual(["BWI", "DCA", "IAD", "WAS"]);
+  });
+  it("never takes an estimate or an unpriced trip", () => {
+    const ok = { origin: "IAD", depart: "2027-03-05", return: "2027-03-07", oneWay: false, price: 400 };
+    expect(isCompleteRoundTrip({ ...ok, estimate: true })).toBe(false);
+    for (const price of [null, undefined, 0, -5, NaN, Infinity]) expect(isCompleteRoundTrip({ ...ok, price })).toBe(false);
   });
 });
 
@@ -87,6 +92,10 @@ describe("surprise me", () => {
   });
   it("ignores one-ways and incomplete trips", () => {
     const pool = surprisePool([cand("OW", 100, { oneWay: true, return: null }), cand("NR", 110, { return: null }), cand("PH", 120, { originAirport: "PHL" }), cand("OK", 900)]);
+    expect(pool.map((c) => c.cc)).toEqual(["OK"]);
+  });
+  it("never picks an estimate, even the cheapest", () => {
+    const pool = surprisePool([cand("ES", 50, { estimate: true }), cand("NP", 60, { price: Number.NaN }), cand("OK", 900)]);
     expect(pool.map((c) => c.cc)).toEqual(["OK"]);
   });
   it("leaves visited countries out unless nothing else is left", () => {
@@ -142,6 +151,8 @@ describe("weekend escapes", () => {
           row("2027-03-12", "2027-03-14", { origin: "PHL" }),
           row("2027-02-26", "2027-02-28"),
           row("2027-03-05", "2027-03-07", { type: "ow" }),
+          row("2027-03-11", "2027-03-15", { price: 0 }),
+          { ...row("2027-03-18", "2027-03-22", { price: 100 }), estimate: true } as DateRow,
         ],
       },
     };
@@ -178,6 +189,7 @@ describe.skipIf(!read("globe.json") || !existsSync(datesDir))("twists on the rea
     for (const e of out) {
       expect(DC_AIRPORTS.has(e.origin)).toBe(true);
       expect(weekendKind(e.depart, e.return)).toBe(e.kind);
+      expect(e.price).toBeGreaterThan(0);
     }
   });
 
@@ -191,6 +203,7 @@ describe.skipIf(!read("globe.json") || !existsSync(datesDir))("twists on the rea
     for (let i = 0; i < 40; i++) {
       const p = pickSurprise(cands, { random: () => i / 40 })!;
       expect(fareIsComplete(p.fare)).toBe(true);
+      expect(p.fare.estimate).toBe(false);
       expect(p.fare.price).toBeLessThanOrEqual(max);
       seen.add(p.cc);
     }

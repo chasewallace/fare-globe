@@ -34,12 +34,12 @@ export function nextMonths(today: string, n = 12): string[] {
 
 export function surpriseText(c: Candidate): string {
   const f = c.fare;
-  return `Surprise: ${f.destCityName}, ${countryName(c.cc)} · ${formatDateRange(f.depart, f.return)} · ${formatPrice(f.price, f.estimate)} round trip`;
+  return `Surprise: ${f.destCityName}, ${countryName(c.cc)} · ${formatDateRange(f.depart, f.return)} · ${formatPrice(f.price)} round trip`;
 }
 
 export function weekendsHtml(list: WeekendEscape[] | null, error = false): string {
   let html = `<div class="lp-title">Weekend escapes from DC</div>
-    <div class="lp-sub">Round trips, Fri–Sun or Thu–Mon. Indicative prices.</div>`;
+    <div class="lp-sub">Round trips, Fri–Sun or Thu–Mon. Observed fares only.</div>`;
   if (error) return html + `<div class="lp-sub">Couldn't load the dated fares.</div>`;
   if (!list) return html + `<div class="lp-sub">Loading…</div>`;
   if (!list.length) return html + `<div class="lp-sub">No weekend round trips in the stored fares right now.</div>`;

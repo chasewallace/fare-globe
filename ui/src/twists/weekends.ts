@@ -1,7 +1,8 @@
 // Weekend escapes from DC (FLAGS.twists): complete round trips that leave Friday and return Sunday, or
 // leave Thursday and return Monday. Built from the dated fares the export already keeps
 // (public/api/dates/YYYY-MM.json, the cheapest fare per departure week per trip type), so a weekend
-// itinerary that wasn't its week's cheapest is not seen here.
+// itinerary that wasn't its week's cheapest is not seen here. Every row is one observed round-trip ticket
+// (seenAt); a row without a real price, or flagged estimate, is dropped.
 import { isCompleteRoundTrip } from "./complete";
 import type { DateRow, DatesFile } from "../dates";
 
@@ -37,7 +38,7 @@ export const KIND_LABEL: Record<WeekendKind, string> = { "fri-sun": "Fri–Sun",
 
 function escapeOf(cc: string, row: DateRow, names: Record<string, string> | undefined): WeekendEscape | null {
   if (row.type !== "rt") return null;
-  if (!isCompleteRoundTrip({ origin: row.origin, depart: row.depart, return: row.return, oneWay: false })) return null;
+  if (!isCompleteRoundTrip({ origin: row.origin, depart: row.depart, return: row.return, oneWay: false, price: row.price, estimate: (row as { estimate?: boolean }).estimate })) return null;
   const kind = weekendKind(row.depart, row.return!);
   if (!kind) return null;
   return {
