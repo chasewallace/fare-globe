@@ -1,9 +1,47 @@
-// Hard rejects (docs/antipode-v1.md). Part 2 placeholder: accepts everything; rules land with their tests.
-import type { Geo } from "./geo";
+// Hard rejects (docs/antipode-v1.md "Verification"). A rejected fare never reaches any output.
+//   under-min-price  international fare under $50
+//   too-fast         flight time shorter than great-circle distance / 900 km/h + 45 min per stop
+//   past-date        departure before today, or return before departure
+//   bad-iata         origin/destination (city or airport) not a known 3-letter IATA code
+import { DOMESTIC_COUNTRIES } from "./config";
+import { distanceKm, type Geo } from "./geo";
 import type { Fare } from "./types";
 
 export type RejectReason = "under-min-price" | "too-fast" | "past-date" | "bad-iata";
 
-export function rejectReason(_f: Fare, _geo: Geo, _now: number): RejectReason | null {
+export const MIN_INTL_PRICE_USD = 50;
+export const MAX_SPEED_KMH = 900;
+export const MIN_PER_STOP_MIN = 45;
+
+const IATA = /^[A-Z]{3}$/;
+
+/** Minimum plausible flight time in minutes for a distance and number of stops (unknown stops = 0). */
+export const minDurationMin = (km: number, stops: number) => (km / MAX_SPEED_KMH) * 60 + MIN_PER_STOP_MIN * Math.max(0, stops);
+
+export function rejectReason(f: Fare, geo: Geo, now: number): RejectReason | null {
+  for (const code of [f.originCity, f.destCity, f.originAirport, f.destAirport]) {
+    if (code === undefined) continue;
+    if (!IATA.test(code) || !geo.isKnown(code)) return "bad-iata";
+  }
+  const today = new Date(now).toISOString().slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(f.departDate) || f.departDate < today) return "past-date";
+  if (f.returnDate !== null && (!/^\d{4}-\d{2}-\d{2}$/.test(f.returnDate) || f.returnDate < f.departDate)) return "past-date";
+
+  const from = geo.city(f.originAirport ?? f.originCity);
+  const to = geo.city(f.destAirport ?? f.destCity);
+  const intl = !!from && !!to && from.country !== to.country &&
+    !(DOMESTIC_COUNTRIES.has(from.country) && DOMESTIC_COUNTRIES.has(to.country));
+  if (intl && f.priceUsd < MIN_INTL_PRICE_USD) return "under-min-price";
+
+  if (f.durationToMin !== undefined && from && to) {
+    // Use airport coordinates when known (city centroids otherwise).
+    const a = airportPoint(geo, f.originAirport) ?? from;
+    const b = airportPoint(geo, f.destAirport) ?? to;
+    if (f.durationToMin < minDurationMin(distanceKm(a, b), f.stops)) return "too-fast";
+  }
   return null;
+}
+
+function airportPoint(geo: Geo, code: string | undefined): { lat: number; lon: number } | undefined {
+  return code ? geo.point(code) : undefined;
 }

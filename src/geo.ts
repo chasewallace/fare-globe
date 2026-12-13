@@ -22,6 +22,8 @@ export interface Geo {
   cityCode(code: string): string;
   /** Every code whose place row is its own city (i.e. a city row). */
   allCityCodes(): string[];
+  /** The code's own coordinates (an airport's, not its metro city's). */
+  point(code: string): { lat: number; lon: number } | undefined;
   /** True for a known IATA airport or city code. */
   isKnown(code: string | undefined): boolean;
   /** ISO country code -> name, every country in the data. */
@@ -49,6 +51,10 @@ export function createGeo(data: GeoData = geoJson as unknown as GeoData): Geo {
     city,
     cityCode: (code) => city(code)?.code ?? code.toUpperCase(),
     allCityCodes: () => Object.entries(data.places).filter(([k, v]) => v[0] === k).map(([k]) => k),
+    point: (code) => {
+      const p = data.places[code.toUpperCase()];
+      return p ? { lat: p[2], lon: p[3] } : undefined;
+    },
     isKnown: (code) => !!code && /^[A-Z]{3}$/.test(code) && code in data.places,
     countryNames: () => Object.fromEntries(Object.entries(data.countries).map(([cc, c]) => [cc, c.name])),
   };
