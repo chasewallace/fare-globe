@@ -3,6 +3,7 @@
 // documents of docs/api-contract.md into public/api/.
 //
 //   npx tsx scripts/export-snapshot.ts [--db data/antipode.sqlite] [--out public/api] [--max-calls N] [--no-pull]
+//   (--max-calls 0 = --no-pull: offline, export from the existing SQLite only)
 //
 // - Pulls run in two phases (docs/search-plan.md). Phase 1 is the planner queue exactly as the Worker crons
 //   would run it (sweep seeds first, then combo legs), <= 40 requests per invocation, capped at
@@ -83,7 +84,8 @@ export async function runExport(o: ExportOptions): Promise<ExportReport> {
   const firstErrors: string[] = [];
 
   try {
-    if (o.pull) {
+    // --max-calls 0 means offline: export from the existing SQLite only, no token needed, no network.
+    if (o.pull && o.maxCalls > 0) {
       if (!o.token) throw new ExportError("TRAVELPAYOUTS_TOKEN is not set");
       const token = o.token;
       const maxCalls = Math.min(o.maxCalls, BUDGET.dailyScheduled);
@@ -222,17 +224,19 @@ function saveTopCombos(raw: ReturnType<typeof sqliteD1>["raw"], files: Map<strin
   }
 }
 
-function parseArgs(argv: string[]) {
+export function parseArgs(argv: string[]) {
   const get = (name: string) => {
     const i = argv.indexOf(name);
     return i >= 0 ? argv[i + 1] : undefined;
   };
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  const maxCalls = Number(get("--max-calls") ?? BUDGET.dailyScheduled);
   return {
     dbPath: resolve(root, get("--db") ?? "data/antipode.sqlite"),
     outDir: resolve(root, get("--out") ?? "public/api"),
-    maxCalls: Number(get("--max-calls") ?? BUDGET.dailyScheduled),
-    pull: !argv.includes("--no-pull"),
+    maxCalls,
+    // --max-calls 0 is the same as --no-pull: offline export from the existing SQLite.
+    pull: !argv.includes("--no-pull") && maxCalls !== 0,
   };
 }
 

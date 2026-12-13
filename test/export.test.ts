@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { runExport, ExportError } from "../scripts/export-snapshot";
+import { runExport, ExportError, parseArgs } from "../scripts/export-snapshot";
 import { sqliteD1 } from "../scripts/lib/sqlite-d1";
 import { syntheticApi } from "./helpers/synthetic-api";
 
@@ -121,5 +121,22 @@ describe("export-snapshot (synthetic API, no network)", () => {
     expect((raw2.prepare("SELECT count(*) n FROM fares WHERE dest_city = 'LIS'").get() as any).n).toBe(0);
     raw2.close();
     expect(readdirSync(join(t.out, "combos")).length).toBeGreaterThan(0);
+  });
+
+  it("--max-calls 0 is offline: no token needed, no fetch, export from the existing DB only", async () => {
+    const t = tmp();
+    const api = syntheticApi();
+    await runExport({ dbPath: t.db, outDir: t.out, maxCalls: 100, pull: true, token: TOKEN, fetchImpl: api.fetchImpl, clientClock: api.clientClock, now: () => NOW, log: () => {} });
+    let fetched = 0;
+    const r = await runExport({
+      dbPath: t.db, outDir: t.out, maxCalls: 0, pull: true, now: () => NOW, log: () => {},
+      fetchImpl: (async () => { fetched++; throw new Error("network used"); }) as typeof fetch,
+    });
+    expect(fetched).toBe(0);
+    expect(r.calls).toBe(0);
+    expect(r.stats.countriesWithFare).toBeGreaterThan(0);
+    expect(parseArgs(["--max-calls", "0"]).pull).toBe(false);
+    expect(parseArgs(["--max-calls", "850"]).pull).toBe(true);
+    expect(parseArgs(["--no-pull"]).pull).toBe(false);
   });
 });
