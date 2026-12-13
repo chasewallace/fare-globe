@@ -9,8 +9,9 @@
 //   would run it (sweep seeds first, then combo legs), <= 40 requests per invocation, capped at
 //   SEARCH.plannedMax calls. Phase 2, the fill (src/search.ts), spends what is left on per-destination calls
 //   for countries the sweep missed or marked weak. Both count in call_ledger: never past the daily budget
-//   (850, hard cap 900 per UTC day) and never past --max-calls. The token is read from TRAVELPAYOUTS_TOKEN
-//   and only ever sent as a header.
+//   (850, hard cap 900 per UTC day) and never past --max-calls. Between the two phases, the non-DC pull
+//   (src/nondc.ts) runs; with the trip builder on (TRIPS.enabled) saved trips add their needs to it
+//   (src/tripbuilder/plan.ts). The token is read from TRAVELPAYOUTS_TOKEN and only ever sent as a header.
 // - Fails (non-zero exit, nothing written) when one_way=false seeds return no RT rows, when the DB holds
 //   no RT fares at all, when every pull errored, or when the export has zero countries with a fare.
 // - Prunes fares/history/ledger older than 120 days (and past departures), then VACUUMs, so the SQLite
@@ -34,8 +35,13 @@ import { createClient } from "./lib/tp";
 import { sqliteD1 } from "./lib/sqlite-d1";
 import { NONDC } from "../src/config";
 import { runNonDc, type NonDcResult } from "../src/nondc";
+import { loadTripModules, tripNeedsTonight, type TripModules, type TripNeedsResult } from "../src/tripbuilder/plan";
+import { etDay } from "../src/tripbuilder/watch";
+import { loadTripSpecs } from "./lib/trip-files";
 
 export const RETENTION_DAYS = 120;
+/** the non-DC pull with none of NONDC's own cells (--no-nondc): saved-trip needs only */
+const NO_NONDC_CONFIG = { origins: [], routes: [], dueSlackHours: NONDC.dueSlackHours };
 const DAY_MS = 86_400_000;
 const MAX_INVOCATIONS = 60; // 60 x 40 > 900: enough for a full day's queue
 const TOP_COMBOS_FOR_PLANNER = 600;
@@ -56,6 +62,11 @@ export interface ExportOptions {
   nondc?: boolean;
   /** test hook: fake clock for the HTTP client's throttle/backoff */
   clientClock?: { now: () => number; sleep: (ms: number) => Promise<void> };
+  /**
+   * saved-trip needs for the non-DC pull (docs/trip-builder-spec.md §6.3); defaults: TRIPS.enabled, trips/,
+   * engine loaded by path. keepForLater: calls the non-DC pull leaves for later phases with a floor (default 0).
+   */
+  trips?: { enabled?: boolean; modules?: TripModules | null; tripsDir?: string; keepForLater?: number };
 }
 
 export interface ExportReport {
@@ -78,6 +89,8 @@ export interface ExportReport {
   stats: SnapshotStats;
   files: number;
   dbBytesBefore?: number;
+  /** saved-trip needs sent to the non-DC pull (only when the trip builder is on); their calls are in `nondc` */
+  trips?: TripNeedsResult;
 }
 
 export class ExportError extends Error {}
@@ -129,14 +142,33 @@ export async function runExport(o: ExportOptions): Promise<ExportReport> {
         log(`invocation ${report.invocations}: ${res.requests} calls, ${res.pulled} routes, ${res.fares} fares, cursor ${res.cursor}/${res.queueLength}${res.errors.length ? `, ${res.errors.length} errors` : ""}`);
         if (res.done || (res.requests === 0 && res.cursor >= res.queueLength)) break;
       }
+      // Saved trips (docs/trip-builder-spec.md §6.3, only with the trip builder on): their route needs go to
+      // the non-DC pull below as extra cells, so there is one puller and one cap (src/tripbuilder/plan.ts).
+      let tripNeeds: TripNeedsResult | undefined;
+      if (o.trips?.enabled ?? TRIPS.enabled) {
+        const tt = now();
+        const modules = o.trips?.modules !== undefined ? o.trips.modules : await loadTripModules(log);
+        if (modules) {
+          const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+          const { specs, bad } = loadTripSpecs(o.trips?.tripsDir ?? resolve(root, "trips"));
+          for (const b of bad) log(`trips/${b.file} skipped: ${b.error}`);
+          tripNeeds = await tripNeedsTonight(d, tt, etDay(tt), { specs, modules, cfg: o.nondc ? NONDC : NO_NONDC_CONFIG, log });
+          report.trips = tripNeeds;
+        }
+      }
       // Non-DC origins (docs/nondc-prices.md): real fares that start outside DC, only ever pieces of whole DC
-      // trips. Capped at NONDC.nightlyMax; what it spends comes out of the fill below (ledger + report.calls).
-      if (o.nondc) {
+      // trips. Capped at NONDC.nightlyMax, or TRIPS.nightlyMax while saved trips add needs; what it spends
+      // comes out of the fill below (ledger + report.calls). `trips.keepForLater` holds calls back for the
+      // phases after this one that have a floor of their own (PR #20's return legs and fill).
+      const extra = tripNeeds?.needs ?? [];
+      if (o.nondc || extra.length) {
         const tn = now();
-        const nb = Math.max(0, Math.min(NONDC.nightlyMax, maxCalls - report.calls, scheduledRemaining(await getLedger(d, utcDay(tn)))));
+        const cap = extra.length ? Math.max(NONDC.nightlyMax, TRIPS.nightlyMax) : NONDC.nightlyMax;
+        const nb = Math.max(0, Math.min(cap, maxCalls - report.calls, scheduledRemaining(await getLedger(d, utcDay(tn))) - (o.trips?.keepForLater ?? 0)));
         if (nb > 0) {
           const { errors, ...nr } = await runNonDc(d, geo, tn, nb, (maxRequests) =>
-            createClient({ token, fetchImpl: o.fetchImpl, maxRequests, maxRetries: 2, log: () => {}, ...o.clientClock }), log);
+            createClient({ token, fetchImpl: o.fetchImpl, maxRequests, maxRetries: 2, log: () => {}, ...o.clientClock }), log,
+            { cfg: o.nondc ? NONDC : NO_NONDC_CONFIG, needs: extra });
           report.calls += nr.requests;
           report.faresPulled += nr.fares;
           report.routesPulled += nr.cells;
