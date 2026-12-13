@@ -120,6 +120,21 @@ export async function dragSheet(page: Page, dy: number) {
   const g = await box(page, ".grabber");
   const x = (g.left + g.right) / 2;
   const y = (g.top + g.bottom) / 2;
+  // A finger on the grabber has to land on the sheet, not on something drawn over it.
+  const hit = await page.evaluate(
+    ([x, y]) => {
+      const el = document.elementFromPoint(x, y);
+      if (!el || el.closest("#sheet")) return null;
+      const chain: string[] = [];
+      for (let e: Element | null = el; e && e !== document.body; e = e.parentElement) {
+        const cs = getComputedStyle(e);
+        chain.push(`${e.tagName.toLowerCase()}${e.id ? "#" + e.id : ""}${e.classList.length ? "." + [...e.classList].join(".") : ""} (z ${cs.zIndex}, ${cs.position})`);
+      }
+      return chain.join(" < ");
+    },
+    [x, y] as const,
+  );
+  expect(hit, `grabber at ${Math.round(x)},${Math.round(y)} is covered by ${hit}`).toBeNull();
   await page.mouse.move(x, y);
   await page.mouse.down();
   const steps = 12;
