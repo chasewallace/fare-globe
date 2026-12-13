@@ -22,7 +22,7 @@ const fare = (dest: string, price: number, ret: string | null = null): Fare => (
   originCity: "WAS", destCity: dest, departDate: "2027-02-01", returnDate: ret, airline: "AA", stops: 1, market: "us", priceUsd: price,
   foundAt: "2026-12-12T00:00:00Z", pulledAt: "2026-12-12T00:00:00Z", source: "out_seed",
 });
-const best = (f: Fare, weak = false) => ({ fare: f, itineraries: 1, historyDays: 1, single: true, neighborMedian: null, weak });
+const best = (f: Fare, weak = false) => ({ fare: f, itineraries: 1, searchDays: 1, historyDays: 1, single: true, neighborMedian: null, weak });
 
 describe("fill targets", () => {
   it("tier 0 = no fare, tier 1 = weak, tier 2 = missing one trip type; least recently checked first", () => {
