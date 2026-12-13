@@ -45,6 +45,15 @@ jobs:
           TRAVELPAYOUTS_TOKEN: ${{ secrets.TRAVELPAYOUTS_TOKEN }}
         run: npm run export -- --max-calls 850
 
+      # Rare-find pushes (src/alerts.ts gates, src/ntfy.ts). Runs on the fresh snapshot and records its find
+      # state in data/antipode.sqlite, so it sits before the commit. Skips cleanly when the NTFY_TOPIC secret
+      # is unset, and can never block the snapshot commit.
+      - name: Rare-find alerts
+        continue-on-error: true
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: npx tsx scripts/alerts.ts
+
       - name: Build (sanity check that the site builds with the new snapshot)
         run: npm run build
 
