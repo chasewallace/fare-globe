@@ -29,7 +29,7 @@ Fix: none to the guard. Merge #24 (complete-trips) first. The `pull_request` run
 
 ### Critical
 
-1. **main `.github/workflows/nightly.yml:46-61`, `scripts/export-snapshot.ts:93`: the 900-call hard cap can be broken.** The day's call ledger lives only in the committed SQLite. If anything fails after the export (build, or `git push origin HEAD:main` rejected because main moved during the up-to-45-minute run), the spent calls are never committed. A same-day rerun reads the old ledger (`report.ledgerBefore = (await getLedger(d, utcDay(now()))).scheduled`) and can spend another 850. With many PRs merging into main, a rejected push is likely.
+1. **main `.github/workflows/nightly.yml:46-61`, `scripts/export-snapshot.ts:93`: the 900-call hard cap can be broken.** The day's call ledger lives only in the committed SQLite. If anything fails after the export (build, or `git push origin HEAD:main` rejected because main moved during the up-to-45-minute run), the spent calls are never committed. A same-day rerun reads the old ledger (`report.ledgerBefore = (await getLedger(d, utcDay(now()))).scheduled`) and can spend another 850. With many PRs merging into main, a rejected push is likely. *Fix open in #36 (Dec 13): today's call count is kept in an Actions cache as well as the ledger, the next run takes the larger of the two and stops at 900, and the SQLite is pushed even when a later step fails.*
    Fix: `git pull --rebase` before the push and commit the SQLite in an `if: always()` step. Or keep the per-day count outside git (Actions cache keyed by UTC day) and refuse to pull at 850 or more.
 
 2. **main: estimates and lone one-way prices are live (rules 1 and 2).** `src/trips.ts:80,93,104,112` produce `"est., two one-ways"`, `open-jaw-estimate` and `bus back (~$… est.)`. `src/export.ts:143` writes `cheapestOneWay`, and `cheapest` can be a one-way. 130 committed `public/api/combos/*.json` files carry `"estimate": true`. Only #24 removes this.
@@ -37,13 +37,13 @@ Fix: none to the guard. Merge #24 (complete-trips) first. The `pull_request` run
 
 ### High
 
-3. **main `nightly.yml:36`: a data-dependent test can lock the nightly in permanent failure.** `npm test` runs before the export and includes tests that read the committed snapshot: `ui/src/selection.test.ts:33-34` (`toContain("AR")`, `> 100`), `test/ground.test.ts:100` (`> 50`), `ui/src/window.test.ts` (`> 10`). In #24, `test/complete-trips.test.ts:54` needs `> 90` priced trips (the snapshot has 101) and `:98` dereferences `globe.countries.SX.cheapestTrip!`. One thin night makes the next night's tests fail. The export then never runs, so the data never recovers.
+3. **main `nightly.yml:36`: a data-dependent test can lock the nightly in permanent failure.** `npm test` runs before the export and includes tests that read the committed snapshot: `ui/src/selection.test.ts:33-34` (`toContain("AR")`, `> 100`), `test/ground.test.ts:100` (`> 50`), `ui/src/window.test.ts` (`> 10`). In #24, `test/complete-trips.test.ts:54` needs `> 90` priced trips (the snapshot has 101) and `:98` dereferences `globe.countries.SX.cheapestTrip!`. One thin night makes the next night's tests fail. The export then never runs, so the data never recovers. *Fix open in #36 (Dec 13): unit tests run before the export, tests that read the snapshot run after it.*
    Fix: run unit tests before the export and the snapshot checks after it, against the new snapshot.
 
-4. **#22 nondc-prices `src/config.ts:103`: the flag is on by default (rule 5).** `NONDC = { enabled: true, nightlyMax: 60 }` spends up to 60 calls a night even with the trip builder off. #26 inherits it.
+4. **#22 nondc-prices `src/config.ts:103`: the flag is on by default (rule 5).** `NONDC = { enabled: true, nightlyMax: 60 }` spends up to 60 calls a night even with the trip builder off. #26 inherits it. **Resolved (checked Dec 13 at f0446e7, merged to main through #29): `NONDC.enabled` is now `false`.**
    Fix: `enabled: false`.
 
-5. **#14 rare-find `src/alerts.ts:138` and `nightly.yml`: alerts on one-ways and non-DC routes, and has no flag (rules 1 and 5).** `candidatesFromFares` keys every route with no check for a DC origin or a return date, and the push text can say "one-way". The step turns on whenever `NTFY_TOPIC` exists.
+5. **#14 rare-find `src/alerts.ts:138` and `nightly.yml`: alerts on one-ways and non-DC routes, and has no flag (rules 1 and 5).** `candidatesFromFares` keys every route with no check for a DC origin or a return date, and the push text can say "one-way". The step turns on whenever `NTFY_TOPIC` exists. **Resolved (checked Dec 13 at f6695de, merged to main through #29): alerts sit behind the `ALERTS_ENABLED` repo variable, off by default, cover only DC round trips (`returnDate !== null` and a DC origin), compare within the same route and departure month, and fire on new fares only.**
    Fix: filter to `HOME_CITIES.has(originCity) && returnDate !== null` (better: complete-trip totals) and add an off-by-default flag.
 
 6. **#21 surface-routes: estimates survive, and operator prices can count as fares (rules 2 and 4).** `src/trips.ts:90,177` still emit `"est., two one-ways"` with `estimate: true`. Its own `test/ground.test.ts:116` asserts `!o.estimate`, so it fails once a combo is priced. `src/surface/combos.ts:27` accepts `priceKind: "fare"`, but `SurfaceRoute` has no travel-date field, so an undated "from" price passes.
@@ -116,7 +116,7 @@ Fix: none to the guard. Merge #24 (complete-trips) first. The `pull_request` run
 
 ### Added after running the tests
 
-33. **`test/search.test.ts:99` and `test/ground.test.ts:104` run close to vitest's 5 s default timeout.** Each takes about 1.7 s alone. With four branches testing in parallel, they timed out at 5.0-5.8 s on 7 branches and passed on a serial rerun. A slow GitHub runner could fail the nightly's test step the same way, and finding 3 means that stops the export.
+33. **`test/search.test.ts:99` and `test/ground.test.ts:104` run close to vitest's 5 s default timeout.** Each takes about 1.7 s alone. With four branches testing in parallel, they timed out at 5.0-5.8 s on 7 branches and passed on a serial rerun. A slow GitHub runner could fail the nightly's test step the same way, and finding 3 means that stops the export. *Fix open in #36 (Dec 13): test timeout raised to 20 s.*
     Fix: give both tests an explicit timeout (for example `, 20_000`) or set `testTimeout` in `vitest.config.ts`.
 
 ## 4. Suggested merge order
