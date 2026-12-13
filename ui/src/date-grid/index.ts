@@ -6,7 +6,7 @@ import { googleFlightsLink } from "../format";
 import { buildGridModel, type GridCellData } from "./model";
 import { gridHtml, gridStatusHtml } from "./view";
 
-export { buildGridModel, cleanCells, seenDaysAgo, type GridCellData, type GridModel } from "./model";
+export { buildGridModel, cellAt, cleanCells, heatTier, nightsOf, seenDaysAgo, type GridAxis, type GridCellData, type GridModel, type GridModelOptions } from "./model";
 export { gridHtml, gridStatusHtml, type GridViewOptions } from "./view";
 
 /** Shape of public/api/grid/CC.json (mirrors src/date-grid.ts GridFile). */
@@ -61,7 +61,7 @@ export function gridSectionHtml(cc: string, selected?: { depart: string; return:
   if (e.state === "loading") return gridStatusHtml(GRID_CAPTION, "Loading dates…");
   if (e.state === "error") return gridStatusHtml(GRID_CAPTION, "Couldn't load the date grid.");
   if (e.state === "none") return gridStatusHtml(GRID_CAPTION, "No complete round trips from DC stored for this country yet.");
-  const model = buildGridModel(e.cells, monthShown.get(cc));
+  const model = buildGridModel(e.cells, { month: monthShown.get(cc) });
   return gridHtml(model, { id: cc, now, selected });
 }
 

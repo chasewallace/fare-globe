@@ -1,4 +1,5 @@
-/* Flex-date grid (ui/src/date-grid). Scrolls sideways inside the card; the depart column stays put. */
+/* Flex-date grid (ui/src/date-grid), spec-19 §19.3.6 look: 54×40 cells, radius 8, gap 4, heat by the gap to
+   the cheapest. Scrolls sideways inside the card; the depart column stays put. */
 .date-grid .dg-month {
   display: flex;
   align-items: center;
@@ -23,27 +24,34 @@
 .date-grid .dg-scroll {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
-  margin: 0 -4px;
+  margin: 0 -2px;
+  padding: 3px 2px;
 }
 .date-grid table.dg {
   border-collapse: separate;
-  border-spacing: 3px;
-  font-size: 12px;
-  line-height: 15px;
+  border-spacing: 4px;
+  margin: -4px;
 }
 .date-grid .dg th {
   font-weight: 500;
+  font-size: 12px;
+  line-height: 16px;
   color: var(--l2);
   white-space: nowrap;
-  padding: 2px 4px;
   text-align: center;
+  min-width: 54px;
 }
 .date-grid .dg tbody th {
   position: sticky;
   left: 0;
   z-index: 1;
+  min-width: 62px;
   background: var(--sheet);
   text-align: left;
+  font-weight: 500;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--l1);
 }
 .date-grid .dg-corner {
   font-size: 10px;
@@ -57,50 +65,88 @@
 }
 .date-grid .dg-wd {
   font-size: 10px;
+  line-height: 12px;
   color: var(--l3);
 }
 .date-grid td {
   padding: 0;
 }
-.date-grid td.dg-empty {
-  min-width: 52px;
+.date-grid .dg-none {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
   height: 40px;
-  border-radius: 8px;
-  border: 1px dashed var(--sep);
+  color: var(--l3);
 }
 .date-grid .dg-cell {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-width: 52px;
+  width: 54px;
   height: 40px;
   border-radius: 8px;
-  background: var(--dg-fill);
-  border: 1px solid transparent;
   text-align: center;
+  color: var(--l1);
 }
-.date-grid .dg-cell.best {
-  border-color: var(--dg-edge);
+/* heat: gap to the cheapest cell shown */
+.date-grid .h0 {
+  background: #30d158;
+  color: #000;
+}
+.date-grid .h1 {
+  background: rgba(48, 209, 88, 0.26);
+}
+.date-grid .h2 {
+  background: rgba(48, 209, 88, 0.13);
+}
+.date-grid .h3 {
+  background: rgba(118, 118, 128, 0.2);
+}
+.date-grid .h4 {
+  background: rgba(255, 159, 10, 0.2);
 }
 .date-grid .dg-cell.on {
-  border-color: var(--blue);
-  box-shadow: 0 0 0 1px var(--blue);
+  box-shadow: 0 0 0 2px #1c1c1e, 0 0 0 4px #0a84ff;
 }
 .date-grid .dg-cell:active {
   opacity: 0.7;
 }
 .date-grid .dg-price {
   font-weight: 600;
-  color: var(--l1);
+  font-size: 13px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
 }
 .date-grid .dg-age {
   font-size: 10px;
   line-height: 12px;
-  color: var(--seen);
+  opacity: 0.7;
+}
+.date-grid .dg-legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--l2);
+}
+.date-grid .dg-key {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+.date-grid .dg-key.on {
+  margin-left: 8px;
+  box-shadow: 0 0 0 1px #1c1c1e, 0 0 0 2px #0a84ff;
+}
+.date-grid .dg-legend-r {
+  margin-left: auto;
 }
 .date-grid .dg-best {
-  margin-top: 8px;
+  margin-top: 6px;
 }
 .date-grid .dg-seen {
   color: var(--seen);

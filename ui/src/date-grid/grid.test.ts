@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { cheapestMatches, type DateFilter, type DatesFile } from "../dates";
 import { cellsFromFile, gridDatesFile, gridSectionHtml, loadGrid, onGridAction, resetGridCache, type GridFile } from "./index";
-import { buildGridModel, cellAt, cleanCells, seenDaysAgo, stepMonth, type GridCellData } from "./model";
+import { buildGridModel, cellAt, cleanCells, heatTier, seenDaysAgo, stepMonth, type GridCellData } from "./model";
 import { gridHtml } from "./view";
 
 const NOW = Date.parse("2026-12-13T14:00:00Z");
@@ -22,24 +22,38 @@ describe("grid model", () => {
     const m = buildGridModel(cells);
     expect(m.months).toEqual(["2027-02", "2027-03", "2027-04"]);
     expect(m.month).toBe("2027-02");
-    const mar = buildGridModel(cells, "2027-03");
+    const mar = buildGridModel(cells, { month: "2027-03" });
     expect(mar.departs).toEqual(["2027-03-10", "2027-03-12"]);
-    expect(mar.returns).toEqual(["2027-03-17", "2027-03-20"]);
+    expect(mar.cols).toEqual(["2027-03-17", "2027-03-20"]);
     expect(mar.cheapest?.price).toBe(590);
     expect(mar.count).toBe(3);
   });
 
   it("leaves pairs with nothing stored empty (no estimate, no interpolation)", () => {
-    const mar = buildGridModel(cells, "2027-03");
+    const mar = buildGridModel(cells, { month: "2027-03" });
     expect(cellAt(mar, "2027-03-12", "2027-03-17")).toBeNull();
     expect(cellAt(mar, "2027-03-10", "2027-03-17")?.price).toBe(610);
   });
 
+  it("can put trip length in nights across, and show every month at once (trip builder)", () => {
+    const m = buildGridModel(cells, { month: "all", axis: "nights" });
+    expect(m.month).toBeNull();
+    expect(m.cols).toEqual(["7", "8", "10"]);
+    expect(m.count).toBe(5);
+    expect(cellAt(m, "2027-03-12", "8")?.price).toBe(590);
+    expect(cellAt(m, "2027-03-12", "7")).toBeNull();
+    expect(gridHtml(m, { id: "tb", now: NOW })).toContain("8 nights");
+  });
+
+  it("heat tiers follow the gap to the cheapest (spec-19)", () => {
+    expect([500, 540, 541, 600, 700, 701].map((p) => heatTier(p, 500))).toEqual([0, 1, 2, 2, 3, 4]);
+  });
+
   it("steps between months that have cells", () => {
-    const mar = buildGridModel(cells, "2027-03");
+    const mar = buildGridModel(cells, { month: "2027-03" });
     expect(stepMonth(mar, -1)).toBe("2027-02");
     expect(stepMonth(mar, 1)).toBe("2027-04");
-    expect(stepMonth(buildGridModel(cells, "2027-04"), 1)).toBeNull();
+    expect(stepMonth(buildGridModel(cells, { month: "2027-04" }), 1)).toBeNull();
   });
 
   it("drops unusable cells and keeps the cheapest per pair", () => {
@@ -61,23 +75,27 @@ describe("grid model", () => {
 });
 
 describe("grid view", () => {
-  const m = buildGridModel([cell("2027-03-10", "2027-03-17", 610, "2026-12-08", "Lisbon"), cell("2027-03-12", "2027-03-20", 590, "2026-12-11", "Porto")], "2027-03");
+  const m = buildGridModel([cell("2027-03-10", "2027-03-17", 610, "2026-12-08", "Lisbon"), cell("2027-03-12", "2027-03-20", 590, "2026-12-11", "Porto")], {
+    month: "2027-03",
+  });
   const html = gridHtml(m, { id: "PT", now: NOW, selected: { depart: "2027-03-10", return: "2027-03-17" } });
 
-  it("shows every stored price with its age and leaves the rest blank", () => {
-    expect(html).toContain("$610");
-    expect(html).toContain("$590");
+  it("shows every stored price with its age, and a dash where nothing is stored", () => {
+    expect(html).toContain('<span class="dg-price">610</span>');
+    expect(html).toContain('<span class="dg-price">590</span>');
     expect(html).toContain("seen 5 days ago");
     expect(html).toContain(">5d<");
     expect(html).toContain(">2d<");
-    expect((html.match(/class="dg-empty"/g) ?? []).length).toBe(2);
+    expect((html.match(/class="dg-none"/g) ?? []).length).toBe(2);
   });
 
-  it("carries the dates on each cell for the date filter, marks the cheapest and the selected one", () => {
+  it("carries the dates on each cell for the date filter, fills the cheapest and rings the selected one", () => {
     expect(html).toContain('data-action="grid-cell" data-grid="PT" data-d="2027-03-12" data-r="2027-03-20"');
-    expect(html).toMatch(/class="dg-cell best"[^>]*data-d="2027-03-12"/);
-    expect(html).toMatch(/class="dg-cell on"[^>]*data-d="2027-03-10"/);
+    expect(html).toMatch(/class="dg-cell h0"[^>]*data-d="2027-03-12"/);
+    expect(html).toMatch(/class="dg-cell h1 on"[^>]*data-d="2027-03-10"/);
+    expect(html).toContain("$20 more than the cheapest");
     expect(html).toContain("Cheapest this month: <strong>$590</strong>, Mar 12 – Mar 20 to Porto");
+    expect(html).toContain("Selected");
   });
 });
 
@@ -97,7 +115,7 @@ describe("country grid (loading, taps, date filter bridge)", () => {
   it("renders the grid once loaded, and a plain line when nothing is stored", async () => {
     expect(gridSectionHtml("PT")).toBe("");
     await loadGrid("PT", { fetchImpl: fakeFetch(200, file) });
-    expect(gridSectionHtml("PT", null, NOW)).toContain("$610");
+    expect(gridSectionHtml("PT", null, NOW)).toContain(">610<");
     await loadGrid("NZ", { fetchImpl: fakeFetch(404) });
     expect(gridSectionHtml("NZ")).toContain("No complete round trips from DC stored");
     await loadGrid("FR", { fixtures: true });
