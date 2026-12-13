@@ -1,0 +1,55 @@
+// Pull strategy decided by the Part 1 probe (spike-output/probe-report.md, not committed).
+// Summary of the evidence lives next to each constant so the decision survives without the report.
+
+/**
+ * Home city codes used for seeds. Travelpayouts' WAS city = IAD + DCA only; BWI is its own city
+ * code (WAS origin/destination-only queries returned 0 BWI rows), so every seed runs for both.
+ * Route queries (X->WAS) do include BWI arrivals, so per-route calls use WAS only.
+ */
+export const HOME_SEEDS = ["WAS", "BWI"] as const;
+export const HOME_CITIES = new Set<string>(["WAS", "BWI", "IAD", "DCA"]);
+export const ROUTE_HOME = "WAS";
+
+/** Countries treated as domestic (excluded from the globe and from open-jaw A/B). */
+export const DOMESTIC_COUNTRIES = new Set(["US", "PR", "VI", "GU", "AS", "MP", "UM"]);
+
+/**
+ * Market: always explicit (scripts/lib/tp.ts enforces it). gb/cl/ar returned byte-identical data to us
+ * for every probe, so all scheduled pulls use us; per-route override is supported but unused.
+ */
+export const MARKET = "us";
+
+export const ENDPOINTS = {
+  /** Outbound seed: same cells as get_latest_prices(directions) but rows carry airline/airports/duration_to. */
+  outSeed: "/aviasales/v3/prices_for_dates", // origin=HOME, departure_at=YYYY-MM, unique=true, one_way t/f
+  /** Inbound seed: densest destination-only source (82 intl cities for one month). */
+  inSeed: "/aviasales/v3/get_latest_prices", // destination=HOME, period_type=month, group_by=directions, one_way=true
+  /** Catch-alls: one row per far-end city for the whole year (160 intl inbound cities in one call). */
+  catchAll: "/v2/prices/latest", // origin|destination=HOME, period_type=year, one_way=true
+  /** Per-route calendar: no departure_at returns every cached date for the route in one call. */
+  route: "/aviasales/v3/prices_for_dates", // origin, destination, one_way=true, unique=false
+} as const;
+
+export const BUDGET = {
+  dailyScheduled: 900, // hard cap for planned pulls per UTC day
+  reserve: 100, // on-demand only (detail views); never used by the scheduler
+  perInvocation: 40, // Cloudflare free plan: 50 subrequests per invocation, keep 10 spare
+} as const;
+
+export const BACKOFF_DAYS = [7, 14, 28] as const; // after 1st / 2nd / 3rd+ consecutive empty result
+export const STALE_DAYS = 7; // fare age above this is shown as stale
+export const STAY_DAYS = { min: 3, max: 21 } as const; // used when both legs have per-day data
+export const FLEX_MAX_STAY_DAYS = 45; // sanity bound for "flexible dates" combos built from monthly data
+export const MAX_PAIR_KM = 2500;
+export const NEAR_MONTHS = 6; // months 0..5 refresh daily, the rest twice a week
+export const MONTHS_AHEAD = 12;
+
+/** Candidate hubs always included in the pair universe, on top of cities seen in fare data. */
+export const HUBS = [
+  "LON", "PAR", "AMS", "MAD", "LIS", "DUB", "REK", "IST", "ROM", "MIL", "BCN", "FRA", "MUC", "ZRH", "VIE", "CPH", "STO", "OSL", "HEL", "WAW", "PRG", "BUD", "ATH",
+  "MEX", "CUN", "GDL", "BOG", "MDE", "PTY", "SJO", "SAL", "GUA", "LIM", "UIO", "SAO", "RIO", "BUE", "SCL", "MVD", "ASU", "LPB",
+  "YTO", "YMQ", "YVR", "YOW", "NAS", "SJU", "PUJ", "SDQ", "MBJ", "KIN", "HAV",
+  "TYO", "OSA", "SEL", "BJS", "SHA", "HKG", "TPE", "BKK", "SGN", "HAN", "MNL", "SIN", "KUL", "DPS", "JKT",
+  "DXB", "DOH", "AUH", "TLV", "AMM", "CAI", "CMN", "RAK", "ADD", "NBO", "JNB", "CPT", "LOS", "ACC", "DSS",
+  "DEL", "BOM", "SYD", "MEL", "AKL",
+];
