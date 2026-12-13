@@ -20,9 +20,32 @@
    "market": "us",
    "seenDaysAgo": 2,
    "stale": false,
-   "estimate": false,
    "link": "/search/IAD0303GRU13031",
    "gate": "Kiwi.com",
+   "trip": {
+    "kind": "round-trip",
+    "pieces": [
+     {
+      "price": 720,
+      "depart": "2027-03-03",
+      "return": "2027-03-13",
+      "oneWay": false,
+      "originAirport": "IAD",
+      "destAirport": "GRU",
+      "destCity": "SAO",
+      "destCityName": "São Paulo",
+      "countryCode": "BR",
+      "airline": "LA",
+      "stops": 1,
+      "market": "us",
+      "seenDaysAgo": 2,
+      "stale": false,
+      "link": "/search/IAD0303GRU13031",
+      "gate": "Kiwi.com"
+     }
+    ],
+    "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20GRU%20on%202027-03-03%20through%202027-03-13"
+   },
    "options": [
     {
      "structure": "round-trip",
@@ -44,18 +67,39 @@
        "market": "us",
        "seenDaysAgo": 2,
        "stale": false,
-       "estimate": false,
        "link": "/search/IAD0303GRU13031",
-       "gate": "Kiwi.com"
+       "gate": "Kiwi.com",
+       "trip": {
+        "kind": "round-trip",
+        "pieces": [
+         {
+          "price": 720,
+          "depart": "2027-03-03",
+          "return": "2027-03-13",
+          "oneWay": false,
+          "originAirport": "IAD",
+          "destAirport": "GRU",
+          "destCity": "SAO",
+          "destCityName": "São Paulo",
+          "countryCode": "BR",
+          "airline": "LA",
+          "stops": 1,
+          "market": "us",
+          "seenDaysAgo": 2,
+          "stale": false,
+          "link": "/search/IAD0303GRU13031",
+          "gate": "Kiwi.com"
+         }
+        ],
+        "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20GRU%20on%202027-03-03%20through%202027-03-13"
+       }
       }
      ],
-     "estimate": false,
-     "missingLeg": false,
      "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20GRU%20on%202027-03-03%20through%202027-03-13"
     },
     {
      "structure": "two-one-ways",
-     "label": "est., two one-ways",
+     "label": "2 tickets",
      "total": 760,
      "legs": [
       {
@@ -73,7 +117,6 @@
        "market": "us",
        "seenDaysAgo": 3,
        "stale": false,
-       "estimate": false,
        "link": "/search/IAD0303GRU1",
        "gate": "Kiwi.com"
       },
@@ -92,13 +135,10 @@
        "market": "us",
        "seenDaysAgo": 4,
        "stale": false,
-       "estimate": false,
        "link": "/search/IAD1303IAD1",
        "gate": "Priceline"
       }
      ],
-     "estimate": true,
-     "missingLeg": false,
      "googleFlightsUrl": "https://www.google.com/travel/flights?q=Multi-city%20flights%20IAD%20to%20GRU%20on%202027-03-03%20and%20GRU%20to%20IAD%20on%202027-03-13"
     }
    ]
@@ -118,9 +158,32 @@
    "market": "us",
    "seenDaysAgo": 3,
    "stale": false,
-   "estimate": false,
    "link": "/search/IAD0503GIG15031",
    "gate": "Mytrip",
+   "trip": {
+    "kind": "round-trip",
+    "pieces": [
+     {
+      "price": 744,
+      "depart": "2027-03-05",
+      "return": "2027-03-15",
+      "oneWay": false,
+      "originAirport": "IAD",
+      "destAirport": "GIG",
+      "destCity": "RIO",
+      "destCityName": "Rio de Janeiro",
+      "countryCode": "BR",
+      "airline": "LA",
+      "stops": 1,
+      "market": "us",
+      "seenDaysAgo": 3,
+      "stale": false,
+      "link": "/search/IAD0503GIG15031",
+      "gate": "Mytrip"
+     }
+    ],
+    "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20GIG%20on%202027-03-05%20through%202027-03-15"
+   },
    "options": [
     {
      "structure": "round-trip",
@@ -142,18 +205,39 @@
        "market": "us",
        "seenDaysAgo": 3,
        "stale": false,
-       "estimate": false,
        "link": "/search/IAD0503GIG15031",
-       "gate": "Mytrip"
+       "gate": "Mytrip",
+       "trip": {
+        "kind": "round-trip",
+        "pieces": [
+         {
+          "price": 744,
+          "depart": "2027-03-05",
+          "return": "2027-03-15",
+          "oneWay": false,
+          "originAirport": "IAD",
+          "destAirport": "GIG",
+          "destCity": "RIO",
+          "destCityName": "Rio de Janeiro",
+          "countryCode": "BR",
+          "airline": "LA",
+          "stops": 1,
+          "market": "us",
+          "seenDaysAgo": 3,
+          "stale": false,
+          "link": "/search/IAD0503GIG15031",
+          "gate": "Mytrip"
+         }
+        ],
+        "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20GIG%20on%202027-03-05%20through%202027-03-15"
+       }
       }
      ],
-     "estimate": false,
-     "missingLeg": false,
      "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20GIG%20on%202027-03-05%20through%202027-03-15"
     },
     {
      "structure": "two-one-ways",
-     "label": "est., two one-ways",
+     "label": "2 tickets",
      "total": 790,
      "legs": [
       {
@@ -171,7 +255,6 @@
        "market": "us",
        "seenDaysAgo": 4,
        "stale": false,
-       "estimate": false,
        "link": "/search/IAD0503GIG1",
        "gate": "Mytrip"
       },
@@ -190,13 +273,10 @@
        "market": "us",
        "seenDaysAgo": 5,
        "stale": false,
-       "estimate": false,
        "link": "/search/IAD1503IAD1",
        "gate": "Priceline"
       }
      ],
-     "estimate": true,
-     "missingLeg": false,
      "googleFlightsUrl": "https://www.google.com/travel/flights?q=Multi-city%20flights%20IAD%20to%20GIG%20on%202027-03-05%20and%20GIG%20to%20IAD%20on%202027-03-15"
     }
    ]

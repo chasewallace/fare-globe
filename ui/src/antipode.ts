@@ -67,32 +67,3 @@ export function ladder<T extends { price: number; km: number }>(points: T[]): T[
   }
   return out;
 }
-
-/** Whole days from a to b (YYYY-MM-DD, UTC). */
-const dayDiff = (a: string, b: string) => Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 86_400_000);
-
-/**
- * A stitched two-ticket rung is valid when ticket 1 is a round trip from DC to the hub, ticket 2 is a
- * round trip from the hub, and ticket 2 sits strictly inside ticket 1's dates (leaves after the day
- * ticket 1 leaves DC, comes back before the day ticket 1 flies home). The UI drops a rung that fails
- * this, so a backend mistake can't show an impossible trip.
- */
-export function isNested(outer: Pick<Fare, "depart" | "return" | "destAirport" | "destCity">, inner: Pick<Fare, "depart" | "return" | "originAirport">): boolean {
-  if (!outer.return || !inner.return) return false;
-  if (inner.originAirport !== outer.destAirport && inner.originAirport !== outer.destCity) return false;
-  return dayDiff(outer.depart, inner.depart) >= 1 && dayDiff(inner.return, outer.return) >= 1;
-}
-
-/** Pairs DC round trips to hubs with hub round trips nested inside them; cheapest pair per destination airport. */
-export function stitch(dcFares: Fare[], hubFares: Fare[]): { legs: [Fare, Fare]; total: number; via: string }[] {
-  const best = new Map<string, { legs: [Fare, Fare]; total: number; via: string }>();
-  for (const a of dcFares) {
-    for (const b of hubFares) {
-      if (!isNested(a, b)) continue;
-      const total = a.price + b.price;
-      const cur = best.get(b.destAirport);
-      if (!cur || total < cur.total) best.set(b.destAirport, { legs: [a, b], total, via: a.destAirport });
-    }
-  }
-  return [...best.values()].sort((x, y) => x.total - y.total);
-}
