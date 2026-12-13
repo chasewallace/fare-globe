@@ -1,4 +1,4 @@
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -9,7 +9,7 @@ import type { CountryStatus } from "../src/coverage";
 import { pullRoute } from "../src/fetchers";
 import { createGeo } from "../src/geo";
 import { DAY_MS } from "../src/planner";
-import { cellKey, fillTargets, isEligible, planFill, rankCities, type Cell } from "../src/search";
+import { cellKey, fillTargets, isEligible, planFill, planReturns, rankCities, returnCities, returnTargets, type Cell } from "../src/search";
 import type { Fare } from "../src/types";
 import { sqliteD1 } from "./helpers/sqlite-d1";
 import { syntheticApi } from "./helpers/synthetic-api";
@@ -47,7 +47,8 @@ describe("planFill", () => {
     // round 1: one cell per target (MN rt, MN ow, TD rt, TD ow), round 2 starts with MN rt
     expect(plan.slice(0, 4).map((c) => `${c.country}:${c.trip}`)).toEqual(["MN:rt", "MN:ow", "TD:rt", "TD:ow"]);
     expect(plan[0]).toMatchObject({ origin: "WAS", dest: "ULN", kind: "fill" });
-    expect(plan[4]).toMatchObject({ country: "MN", trip: "rt", origin: "BWI", dest: "ULN" });
+    // every WAS city before any BWI city: MN's second cell is WAS->XXA, not BWI->ULN
+    expect(plan[4]).toMatchObject({ country: "MN", trip: "rt", origin: "WAS", dest: "XXA" });
     const all = planFill(targets, cities, new Map(), NOW, 1000);
     expect(all.length).toBe(2 * 2 * 2 + 1 * 2 * 2); // MN: 2 cities x 2 origins x 2 trips; TD: 1 x 2 x 2
     expect(new Set(all.map((c) => c.key)).size).toBe(all.length);
@@ -65,13 +66,46 @@ describe("planFill", () => {
     expect(isEligible(cell({ lastChecked: NOW - SEARCH.recheckEmptyDays * DAY_MS, rows: 0 }), NOW)).toBe(true);
     const old = cell({ lastChecked: NOW - 20 * DAY_MS });
     const plan = planFill(targets.filter((t) => t.cc === "MN" && t.trip === "rt"), cities, new Map([[old.key, old]]), NOW, 10);
-    expect(plan.map((c) => `${c.origin}:${c.dest}`)).toEqual(["BWI:ULN", "WAS:XXA", "BWI:XXA", "WAS:ULN"]); // city by city, WAS before BWI; the checked cell goes last
+    expect(plan.map((c) => `${c.origin}:${c.dest}`)).toEqual(["WAS:XXA", "BWI:ULN", "BWI:XXA", "WAS:ULN"]); // WAS cities, then BWI cities; the checked cell goes last
   });
 
   it("ranks hub and seen cities first", () => {
     const r = rankCities("PT", new Map([["OPO", 3]]), geo);
     expect(r[0]).toBe("LIS"); // hub
     expect(r[1]).toBe("OPO"); // seen in fare data
+  });
+});
+
+describe("return legs", () => {
+  const st = (dest: string, ret: string | null) => ({ [ret ? "rt" : "ow"]: best({ ...fare(dest, 500, ret) }) }) as CountryStatus;
+  const status = new Map<string, CountryStatus>([
+    ["UY", st("PDP", "2027-02-10")], // outbound, no fare home -> target
+    ["AR", st("BUE", null)], // outbound and a fare home -> not a target
+    ["KE", st("NBO", "2027-02-10")], // outbound, no fare home, asked 2 days ago -> target, after UY
+  ]);
+  const retCell = (city: string, cc: string, over: Partial<Cell> = {}): Cell => ({
+    key: cellKey("return", city, "WAS", "", "ow"), kind: "return", origin: city, dest: "WAS", country: cc, month: "", trip: "ow",
+    lastChecked: null, rows: 0, bestPrice: null, bestDepart: null, bestReturn: null, checks: 0, emptyStreak: 0, ...over,
+  });
+
+  it("targets countries with an outbound fare and no fare home; never-asked first", () => {
+    const cells = new Map([[retCell("NBO", "KE").key, retCell("NBO", "KE", { lastChecked: NOW - 2 * DAY_MS })]]);
+    const t = returnTargets(status, new Set(["AR"]), ["AR", "KE", "UY", "TD"], cells);
+    expect(t.map((x) => x.cc)).toEqual(["UY", "KE"]); // TD has no outbound fare: no way out, so no way home needed yet
+  });
+
+  it("flies home from the cities the outbound fares land in first", () => {
+    expect(returnCities("UY", status.get("UY"), ["MVD", "PDP"])).toEqual(["PDP", "MVD"]);
+  });
+
+  it("plans city -> WAS one-way cells, round-robin, within the budget; waits 10 days after an empty answer", () => {
+    const cities = (cc: string) => (cc === "UY" ? ["PDP", "MVD"] : ["NBO", "MBA"]);
+    const targets = [{ cc: "UY", lastChecked: null }, { cc: "KE", lastChecked: null }];
+    const plan = planReturns(targets, cities, new Map(), NOW, 3);
+    expect(plan.map((c) => `${c.origin}->${c.dest}:${c.trip}:${c.kind}`)).toEqual(["PDP->WAS:ow:return", "NBO->WAS:ow:return", "MVD->WAS:ow:return"]);
+    const empty = retCell("PDP", "UY", { lastChecked: NOW - 5 * DAY_MS, checks: 1, emptyStreak: 1 });
+    const later = planReturns(targets.slice(0, 1), cities, new Map([[empty.key, empty]]), NOW, 10);
+    expect(later.map((c) => c.origin)).toEqual(["MVD"]);
   });
 });
 
@@ -104,9 +138,20 @@ describe("export with fill (synthetic API)", () => {
     const r = await runExport({ dbPath: db, outDir: out, maxCalls: 850, pull: true, token: TOKEN, fetchImpl: api.fetchImpl, clientClock: api.clientClock, now: () => NOW, log: () => {} });
     expect(r.calls).toBe(api.urls.length);
     expect(r.calls).toBeLessThanOrEqual(850);
-    expect(r.callsByPhase.sweep).toBe(48 + 24 + 4); // out seeds + in seeds + catch-alls
+    expect(r.callsByPhase.sweep).toBe(48 + 24 + 6); // out seeds + in seeds + catch-alls (OW out, RT out, OW in) x {WAS, BWI}
     expect(r.callsByPhase.sweep + r.callsByPhase.legs).toBeLessThanOrEqual(SEARCH.plannedMax);
-    expect(r.callsByPhase.fill).toBe(850 - r.callsByPhase.sweep - r.callsByPhase.legs);
+    expect(r.callsByPhase.returns).toBeGreaterThan(0);
+    expect(r.callsByPhase.returns).toBeLessThanOrEqual(SEARCH.returnMax);
+    expect(r.callsByPhase.fill).toBe(850 - r.callsByPhase.sweep - r.callsByPhase.legs - r.callsByPhase.returns);
+    // the round-trip catch-all found Ghana, which no other call returns
+    expect(api.urls.some((u) => u.pathname === "/v2/prices/latest" && u.searchParams.get("origin") === "WAS" && u.searchParams.get("one_way") === "false")).toBe(true);
+    // return legs: per-route city -> WAS, one-way, every cached date; never city -> BWI (WAS routes include BWI arrivals)
+    const homeCalls = api.urls.filter((u) => u.pathname === "/aviasales/v3/prices_for_dates" && u.searchParams.get("destination") === "WAS" && u.searchParams.get("origin") !== "WAS");
+    expect(homeCalls.length).toBeGreaterThanOrEqual(r.callsByPhase.returns);
+    expect(homeCalls.every((u) => u.searchParams.get("one_way") === "true" && !u.searchParams.get("departure_at"))).toBe(true);
+    // Uruguay (outbound MVD round trip, no fare home): MVD was already asked home as a combo leg, so the return fill asks PDP
+    expect(r.returns.targets).toBeGreaterThan(0);
+    expect(api.urls.filter((u) => u.searchParams.get("origin") === "MVD" && u.searchParams.get("destination") === "WAS").length).toBe(1);
     // fill calls are per-destination, every cached date (no departure_at)
     const fills = api.urls.filter((u) => u.pathname === "/aviasales/v3/prices_for_dates" && u.searchParams.get("destination") && !u.searchParams.get("departure_at") && ["WAS", "BWI"].includes(u.searchParams.get("origin")!));
     expect(fills.length).toBeGreaterThanOrEqual(r.callsByPhase.fill);
@@ -122,6 +167,12 @@ describe("export with fill (synthetic API)", () => {
     expect(pt.best_ow).toBe(310);
     const ledger = raw.prepare("SELECT scheduled FROM call_ledger WHERE day = '2026-12-13'").get() as any;
     expect(ledger.scheduled).toBe(r.calls);
+    const pdp = raw.prepare("SELECT * FROM search_cells WHERE cell_key = 'return:PDP:WAS:-:ow'").get() as any;
+    expect(pdp).toMatchObject({ kind: "return", country: "UY", rows: 1, best_price: 640, checks: 1 });
+    // return cells do not move the outbound fill's country rotation
+    expect((raw.prepare("SELECT count(*) n FROM fares WHERE origin_city = 'PDP' AND dest_city = 'WAS'").get() as any).n).toBe(1);
+    const globe = JSON.parse(readFileSync(join(out, "globe.json"), "utf8"));
+    expect(globe.countries.GH.cheapestRoundTrip).toMatchObject({ price: 1150, oneWay: false });
     raw.close();
 
     // Next night: PT is complete, so it is not a target; cells checked yesterday are not repeated.

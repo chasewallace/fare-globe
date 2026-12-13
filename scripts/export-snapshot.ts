@@ -20,15 +20,14 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { BUDGET, GROUND, SEARCH } from "../src/config";
 import type { ApiCombo } from "../src/trips";
-import { commercialCountries, countryStatus, outboundByCountry, type Coverage } from "../src/coverage";
+import type { Coverage } from "../src/coverage";
 import { getLedger, loadFares } from "../src/db";
 import { buildSnapshot, type SnapshotStats } from "../src/export";
 import { createGeo } from "../src/geo";
 import { loadHistory, recordHistory } from "../src/history";
 import { runPullInvocation, utcDay } from "../src/pipeline";
 import { scheduledRemaining } from "../src/planner";
-import { rejectReason } from "../src/rejects";
-import { fillTargets, loadCells, loadCountryChecks, planFill, rankCities, runFill, saveCountryStatus } from "../src/search";
+import { runFillPhase, saveCountryStatus } from "../src/search";
 import { createClient } from "./lib/tp";
 import { sqliteD1 } from "./lib/sqlite-d1";
 
@@ -52,11 +51,13 @@ export interface ExportOptions {
 
 export interface ExportReport {
   calls: number;
-  /** calls by phase: sweep = seeds + catch-alls, legs = per-route combo legs (phase 1), fill = phase 2 */
-  callsByPhase: { sweep: number; legs: number; fill: number };
+  /** calls by phase: sweep = seeds + catch-alls, legs = per-route combo legs (phase 1); returns + fill = phase 2 */
+  callsByPhase: { sweep: number; legs: number; returns: number; fill: number };
   /** calls already in today's ledger before this run (an earlier run the same UTC day) */
   ledgerBefore: number;
   fill: { planned: number; cells: number; withRows: number; countries: number; targets: number; fares: number };
+  /** return-leg fill (city -> WAS) for countries with an outbound fare and no fare home */
+  returns: { planned: number; cells: number; withRows: number; countries: number; targets: number; fares: number };
   coverage?: Coverage;
   invocations: number;
   routesPulled: number;
@@ -77,8 +78,9 @@ export async function runExport(o: ExportOptions): Promise<ExportReport> {
   const d = sqliteD1(o.dbPath);
   const geo = createGeo();
   const report: ExportReport = {
-    calls: 0, callsByPhase: { sweep: 0, legs: 0, fill: 0 }, ledgerBefore: 0,
+    calls: 0, callsByPhase: { sweep: 0, legs: 0, returns: 0, fill: 0 }, ledgerBefore: 0,
     fill: { planned: 0, cells: 0, withRows: 0, countries: 0, targets: 0, fares: 0 },
+    returns: { planned: 0, cells: 0, withRows: 0, countries: 0, targets: 0, fares: 0 },
     invocations: 0, routesPulled: 0, faresPulled: 0, errors: 0, rtSeeds: { pulled: 0, rows: 0 },
     stats: undefined as unknown as SnapshotStats, files: 0,
   };
@@ -117,29 +119,24 @@ export async function runExport(o: ExportOptions): Promise<ExportReport> {
         if (res.done || (res.requests === 0 && res.cursor >= res.queueLength)) break;
       }
 
-      // Phase 2: fill, with what is left of --max-calls and of today's budget.
+      // Phase 2: return legs, then the fill, with what is left of --max-calls and of today's budget.
       const t2 = now();
       const fillBudget = Math.min(maxCalls - report.calls, scheduledRemaining(await getLedger(d, utcDay(t2))));
       if (fillBudget > 0) {
-        const today2 = utcDay(t2);
-        const all = await loadFares(d, today2, new Date(t2 - RETENTION_DAYS * DAY_MS).toISOString());
-        const valid = all.filter((f) => !rejectReason(f, geo, t2));
-        const status = countryStatus(outboundByCountry(valid, geo, today2), geo, await loadHistory(d));
-        const onGlobe = new Set(Object.keys(geo.countryNames()));
-        const targets = fillTargets(status, [...commercialCountries()].filter((cc) => onGlobe.has(cc)), await loadCountryChecks(d));
-        const seen = new Map<string, number>();
-        for (const f of valid) for (const c of [f.originCity, f.destCity]) seen.set(c, (seen.get(c) ?? 0) + 1);
-        const plan = planFill(targets, (cc) => rankCities(cc, seen, geo), await loadCells(d, "fill"), t2, fillBudget);
-        log(`fill: ${targets.length} targets (${new Set(targets.map((x) => x.cc)).size} countries), ${plan.length} cells planned, budget ${fillBudget}`);
-        const fr = await runFill(d, geo, t2, plan, fillBudget, (maxRequests) =>
-          createClient({ token, fetchImpl: o.fetchImpl, maxRequests, maxRetries: 2, log: () => {}, ...o.clientClock }), log);
-        report.calls += fr.requests;
-        report.callsByPhase.fill = fr.requests;
-        report.faresPulled += fr.fares;
-        report.routesPulled += fr.cells;
-        report.errors += fr.errors.length;
-        for (const e of fr.errors) if (firstErrors.length < 5) firstErrors.push(e);
-        report.fill = { planned: fr.planned, cells: fr.cells, withRows: fr.withRows, countries: fr.countries, targets: targets.length, fares: fr.fares };
+        const ph = await runFillPhase(d, geo, t2, fillBudget, (maxRequests) =>
+          createClient({ token, fetchImpl: o.fetchImpl, maxRequests, maxRetries: 2, log: () => {}, ...o.clientClock }), log, RETENTION_DAYS);
+        for (const fr of [ph.returns, ph.fill]) {
+          report.calls += fr.requests;
+          report.faresPulled += fr.fares;
+          report.routesPulled += fr.cells;
+          report.errors += fr.errors.length;
+          for (const e of fr.errors) if (firstErrors.length < 5) firstErrors.push(e);
+        }
+        report.callsByPhase.returns = ph.returns.requests;
+        report.callsByPhase.fill = ph.fill.requests;
+        const fr = ph.fill;
+        report.fill = { planned: fr.planned, cells: fr.cells, withRows: fr.withRows, countries: fr.countries, targets: ph.targets, fares: fr.fares };
+        report.returns = { planned: ph.returns.planned, cells: ph.returns.cells, withRows: ph.returns.withRows, countries: ph.returns.countries, targets: ph.returnTargets, fares: ph.returns.fares };
       }
       for (const e of firstErrors) log(`  error: ${e}`); // tp.ts redacts the token from every message
       if (report.routesPulled === 0 && report.errors > 0) throw new ExportError(`every pull failed (${report.errors} errors)`);

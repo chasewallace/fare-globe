@@ -7,9 +7,14 @@ const NOW = Date.UTC(2026, 11, 13, 9);
 const manyRoutes = (n: number) => cityRoutes(Array.from({ length: n }, (_, i) => `C${String(i).padStart(4, "0")}`), []);
 
 describe("seeds", () => {
-  it("12 months x (2 outbound + 1 inbound) x {WAS, BWI} + 4 catch-alls; all market us", () => {
+  it("12 months x (2 outbound + 1 inbound) x {WAS, BWI} + 6 catch-alls; all market us", () => {
     const s = seedRoutes(monthsFrom(NOW, 12));
-    expect(s.length).toBe(12 * 3 * 2 + 4);
+    expect(s.length).toBe(12 * 3 * 2 + 6);
+    // catch-alls: outbound one-way + round trip, inbound one-way, for WAS and BWI
+    const catchAlls = s.filter((r) => r.kind.endsWith("catchall")).map((r) => `${r.key}:${r.oneWay}`).sort();
+    expect(catchAlls).toEqual([
+      "in_catchall:BWI:true", "in_catchall:WAS:true", "out_catchall:BWI:rt:false", "out_catchall:BWI:true", "out_catchall:WAS:rt:false", "out_catchall:WAS:true",
+    ]);
     expect(new Set(s.map((r) => r.origin ?? r.destination))).toEqual(new Set(["WAS", "BWI"]));
     expect(s.every((r) => r.market === "us")).toBe(true);
     expect(monthsFrom(NOW, 2)).toEqual(["2026-12", "2027-01"]);
