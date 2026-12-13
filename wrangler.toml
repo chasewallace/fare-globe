@@ -1,0 +1,17 @@
+name = "fare-globe"
+main = "src/worker.ts"
+compatibility_date = "2026-12-01"
+
+# Static frontend (Vite build output). Not built yet in the spike.
+[assets]
+directory = "./dist"
+
+# D1 placeholder. Create with `wrangler d1 create fare-globe` later and paste the id.
+[[d1_databases]]
+binding = "DB"
+database_name = "fare-globe"
+database_id = "REPLACE_ME"
+
+# Cron placeholder: daily fare pull (UTC).
+[triggers]
+crons = ["0 9 * * *"]

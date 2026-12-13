@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.env*
+.wrangler/
+spike-output/
+.dev.vars
