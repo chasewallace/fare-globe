@@ -270,7 +270,7 @@ p(
     (latestBetter
       ? "It is the densest one-way source tested and the best seed for open-jaw candidate cities. "
       : "It was not denser than v3 for international one-ways here. ") +
-    "month-matrix is dense per route (one row per day for one O-D) but needs a known route, so it is a second-stage tool: once latest/v3 suggests a candidate (A, B), month-matrix B->WAS gives day-by-day inbound one-way prices. " +
+    `month-matrix is meant to give a per-day calendar for one known route, but returned only ${mmRows.length} rows (${new Set(mmRows.map((r) => r.depart_date)).size} distinct dates) for WAS-LON, so the cache is sparse even for a major route. At best it is a second-stage check for a specific B->WAS leg, not a seed. ` +
     "nearest-places-matrix returned nothing for WAS-BUE (limit and flexibility are capped at 7 by the API) and is not useful here. " +
     "Untested but worth trying next: v2/prices/latest with destination=WAS (no origin) as the inbound equivalent, and v3 prices_for_dates with both origin and destination set per candidate city (one request per route, ~30 rows/month).",
 );
