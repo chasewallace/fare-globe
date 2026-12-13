@@ -110,7 +110,7 @@ export function createStaticApi(load: Loader, fixAsOf: (asOf: string | undefined
     if (cm != null) {
       const cc = cm.toUpperCase();
       const file = await load<CombosResponse>(`combos-${cc}`);
-      return { asOf: fixAsOf(file?.asOf), combos: file?.combos ?? [] } satisfies CombosResponse;
+      return { asOf: fixAsOf(file?.asOf), allFlight: file?.allFlight ?? null, combos: file?.combos ?? [] } satisfies CombosResponse;
     }
     throw new Error(`No data for ${path}`);
   };

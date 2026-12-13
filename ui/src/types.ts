@@ -81,6 +81,11 @@ export interface Option {
   missingLeg: boolean;
   googleFlightsUrl: string;
   positioning?: Positioning; // optional
+  /**
+   * Ground options only: $ saved against the cheapest all-flight trip to the same country, net of the
+   * estimated ground cost. The backend only sends ground options with savings >= GROUND.minSavingsUsd.
+   */
+  savings?: number;
 }
 
 export type GroundMode = "bus" | "train" | "ferry";
@@ -176,6 +181,8 @@ export interface CountryResponse {
 
 export interface CombosResponse {
   asOf: ISOTime;
+  /** The cheapest all-flight trip to the country (round trip or two one-ways); ground options are compared to it. */
+  allFlight?: Option | null;
   combos: Combo[];
 }
 

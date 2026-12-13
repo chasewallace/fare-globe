@@ -66,12 +66,13 @@ describe("export-snapshot (synthetic API, no network)", () => {
     expect(globe.coverage).toMatchObject({ countriesWithCommercialAirport: 226, withAnyFare: 3, withRoundTrip: 3, withOneWay: 2 });
     expect(globe.coverage.basis).toMatch(/commercial airport/);
     expect(r.coverage).toEqual(globe.coverage);
+    // Ground rule: BUE-in / SCL-home ($790 open-jaw) saves nothing against flying to Argentina ($760 RT),
+    // so combos/AR.json shows the all-flight version and no ground combo.
     const ar = read(join(t.out, "combos/AR.json"));
-    const bueScl = ar.combos.find((c: any) => c.cityA === "BUE" && c.cityB === "SCL");
-    expect(bueScl.headline).toMatchObject({ structure: "open-jaw-estimate", total: 790, estimate: true }); // ½·760 + ½·820
-    const ow = bueScl.options.find((o: any) => o.structure === "two-one-ways");
-    expect(ow).toMatchObject({ total: 420 + 390, deltaFromHeadline: 20 });
-    expect(bueScl.headline.googleFlightsUrl).toMatch(/^https:\/\/www\.google\.com\/travel\/flights\?q=Multi-city/);
+    expect(ar.allFlight).toMatchObject({ structure: "round-trip", total: 760 });
+    expect(ar.combos).toEqual([]);
+    expect(r.stats.groundPairsOnLand).toBeGreaterThan(0);
+    expect(r.stats.groundPairsShown).toBe(0);
     // a second run the same day continues the queue and never re-plans past the budget
     const api2 = syntheticApi();
     const r2 = await runExport({ dbPath: t.db, outDir: t.out, maxCalls: 900, pull: true, token: TOKEN, fetchImpl: api2.fetchImpl, clientClock: api2.clientClock, now: () => NOW + 3600_000, log: () => {} });

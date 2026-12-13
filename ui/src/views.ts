@@ -36,7 +36,8 @@ import {
   type Tag,
 } from "./rules";
 import { bandFor, colorFor } from "./scale";
-import { buildRoute, comboTitle, headlineOf, sortOptions, ticketCount, type Route } from "./trip";
+import { buildRoute, comboTitle, headlineOf, savingsText, sortOptions, ticketCount, type Route } from "./trip";
+import { GROUND } from "../../src/config";
 import { faresForTrip, otherTypeLabel, type Shown, type TripType } from "./triptype";
 import type { DateFilter, Flex } from "./dates";
 import type { Combo, CountryResponse, Coverage, Fare, GlobeResponse, Option, Stitched, Structure } from "./types";
@@ -316,6 +317,8 @@ export interface CountryModel {
   dated?: { match: Fare | null; nothing: string | null; keep: (f: Fare) => boolean } | null;
   data: CountryResponse | null;
   combos: Combo[] | null;
+  /** cheapest all-flight trip to the country; shown when no ground option saves enough */
+  allFlight?: Option | null;
   globeFare: Fare | null; // shown immediately while /api/country loads
   asOf: string | null;
   loading: boolean;
@@ -395,6 +398,11 @@ export function countryHtml(m: CountryModel): string {
       .map((c, i) => comboRow(c, i))
       .filter(Boolean)
       .join("")}</ol></section>`;
+  } else if (m.allFlight?.total != null) {
+    // No ground route saves GROUND.minSavingsUsd here: show the all-flight version instead.
+    html += `<section class="block"><div class="caption">Two-city trips</div><div class="footnote muted">Flying is cheapest: ${esc(
+      structureName(m.allFlight),
+    )} ${esc(formatPrice(m.allFlight.total, m.allFlight.estimate))}. No bus or train route saves $${GROUND.minSavingsUsd} or more.</div></section>`;
   }
 
   const stitched = validStitched(m.data?.stitched);
@@ -511,11 +519,12 @@ function comboRow(c: Combo, i: number): string {
   if (isChain && !FLAGS.chains) return "";
   const h = headlineOf(c);
   const sub = h ? `${structureName(h, c)} · ${ticketCount(h)} ticket${ticketCount(h) > 1 ? "s" : ""}` : "No recent fare";
+  const saves = savingsText(h);
   return `<li><button type="button" class="row" data-action="combo" data-index="${i}">
     <span class="rank">${isChain ? "③" : "⇄"}</span>
     <span class="main"><span class="name">${esc(comboTitle(c, countryName))}</span><span class="sub"><span>${esc(sub)}</span>${
       h?.estimate ? `<span class="tag tag-estimate">Estimate</span>` : ""
-    }</span></span>
+    }</span>${saves ? `<span class="sub savings">${esc(saves)}</span>` : ""}</span>
     <span class="right">${dot(h?.total)}<span class="price">${esc(h ? formatPrice(h.total, h.estimate) : "—")}</span></span>
   </button></li>`;
 }
@@ -563,7 +572,9 @@ export function comboHtml(m: ComboModel): string {
   if (kms.length) html += `<div class="prov"><span class="kmgo">${esc(formatKmToGo(Math.min(...kms)))} to go</span> at the closest stop</div>`;
   if (opt.missingLeg) html += `<div class="footnote">Needs both flights; one leg has no recent fare.</div>`;
   const ground = route.segments.some((s) => s.kind === "ground");
-  if (ground) html += `<div class="footnote muted">The ground leg is unpriced and not in the total.</div>`;
+  const saves = savingsText(opt);
+  if (saves) html += `<div class="hint savings"><span class="hint-icon">${c.groundMode === "train" ? "🚆" : "🚌"}</span><b>${esc(saves[0].toUpperCase() + saves.slice(1))}</b></div>`;
+  if (ground) html += `<div class="footnote muted">The ground leg is unpriced${saves ? " (the saving allows for an estimated fare)" : ""} and not in the total.</div>`;
   if (FLAGS.positioning && opt.positioning && showPositioning(opt.positioning, opt.total)) html += positioningHtml(opt.positioning);
 
   // Ways to book this trip (spec §16.1): all four structures for a two-city combo.
@@ -589,7 +600,10 @@ function waysRows(m: ComboModel, current: Option): string {
   const priced = sortOptions(
     structures.map((s) => c.options.find((o) => o.structure === s && o.total != null)).filter((o): o is Option => !!o),
   );
-  const missing = structures.filter((s) => !priced.some((o) => o.structure === s));
+  // Ground-rule data (options carry `savings`): structures that don't save enough were left out on purpose,
+  // so they are not listed as "No recent fare".
+  const ruled = c.options.some((o) => o.savings != null);
+  const missing = ruled ? [] : structures.filter((s) => !priced.some((o) => o.structure === s));
   const rows: string[] = [];
   for (const o of priced) {
     const isHead = o.structure === current.structure;
@@ -597,6 +611,8 @@ function waysRows(m: ComboModel, current: Option): string {
     const subParts = [isHead ? "Shown above" : `${ticketCount(o)} ticket${ticketCount(o) > 1 ? "s" : ""}`];
     if (o.structure === "rt-a-ground-back" || o.structure === "rt-b-ground-start")
       subParts.push(`+ ${c.groundMode ? MODE_LABEL[c.groundMode].toLowerCase() : "ground"} ${c.groundKm ? formatKm(c.groundKm) : ""}`.trim());
+    const saves = savingsText(o);
+    if (saves) subParts.push(saves);
     rows.push(`<li class="opt${isHead ? " head" : ""}"><button type="button" class="opt-btn" data-action="structure" data-structure="${o.structure}" ${
       isHead ? 'aria-current="true"' : ""
     }><div class="opt-main"><div class="opt-name">${esc(structureName(o, c))}</div><div class="sub">${esc(subParts.join(" · "))}</div></div><div class="opt-right"><span class="opt-total">${esc(

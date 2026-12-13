@@ -59,6 +59,18 @@ export const STALE_DAYS = 7; // fare age above this is shown as stale
 export const STAY_DAYS = { min: 3, max: 21 } as const; // used when both legs have per-day data
 export const FLEX_MAX_STAY_DAYS = 45; // sanity bound for "flexible dates" combos built from monthly data
 export const MAX_PAIR_KM = 2500;
+
+/**
+ * Ground legs (Dec 13). The one place for these numbers; the UI imports this file too.
+ * - minSavingsUsd: a ground option is shown only when it saves at least this much against the cheapest
+ *   all-flight version of the same trip (round trip, or two one-ways, home <-> the same country).
+ * - maxKm: cap on a ground leg, both the straight line and the path over land (src/water.ts), on top of the
+ *   same-landmass rule (src/landmass.ts). A long two-day bus.
+ * - maxDetour / detourSlackKm: the path over land may be at most maxDetour x the straight line + slack;
+ *   a longer one means the direct way is by sea (Helsinki-Tallinn, Stockholm-Riga). Explicit fixed links
+ *   (Channel Tunnel) skip the path check.
+ */
+export const GROUND = { minSavingsUsd: 500, maxKm: 2000, maxDetour: 1.5, detourSlackKm: 50 } as const;
 export const NEAR_MONTHS = 6; // months 0..5 refresh daily, the rest twice a week
 export const MONTHS_AHEAD = 12;
 

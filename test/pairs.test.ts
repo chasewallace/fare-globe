@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { generatePairs, candidateCities } from "../src/pairs";
 import { createGeo, distanceKm } from "../src/geo";
-import { DOMESTIC_COUNTRIES, HUBS } from "../src/config";
+import { DOMESTIC_COUNTRIES, GROUND, HUBS } from "../src/config";
+import { connectedByLand } from "../src/landmass";
 import { fromLatest, fromPricesForDates } from "../src/normalize";
 import { hasProbeFixtures, probeBody } from "./helpers/fixtures";
 
@@ -11,7 +12,7 @@ const has = (pairs: { a: string; b: string }[], a: string, b: string) => pairs.s
 describe("pair generator", () => {
   const pairs = generatePairs(HUBS, geo);
 
-  it("includes BUE-SCL in both directions (~1,140 km, different countries, same continent)", () => {
+  it("includes BUE-SCL in both directions (~1,140 km, both on the South American landmass)", () => {
     expect(has(pairs, "BUE", "SCL")).toBe(true);
     expect(has(pairs, "SCL", "BUE")).toBe(true);
     const p = pairs.find((x) => x.a === "BUE" && x.b === "SCL")!;
@@ -19,30 +20,34 @@ describe("pair generator", () => {
     expect(p.km).toBeLessThan(1300);
   });
 
-  it("respects the 2,500 km cutoff exactly (matches brute force over the same cities)", () => {
-    expect(pairs.every((p) => p.km <= 2500)).toBe(true);
+  it("respects GROUND.maxKm and the same-landmass rule exactly (matches brute force over the same cities)", () => {
+    expect(pairs.every((p) => p.km <= GROUND.maxKm)).toBe(true);
     const cities = [...new Set(HUBS)].map((c) => geo.city(c)!).filter((c) => !DOMESTIC_COUNTRIES.has(c.country));
     const brute = new Set<string>();
     for (const a of cities) for (const b of cities) {
       if (a.code === b.code) continue;
-      if (a.country !== b.country && a.continent !== b.continent) continue;
-      if (distanceKm(a, b) <= 2500) brute.add(`${a.code}-${b.code}`);
+      if (!connectedByLand(a, b)) continue;
+      if (distanceKm(a, b) <= GROUND.maxKm) brute.add(`${a.code}-${b.code}`);
     }
     expect(new Set(pairs.map((p) => `${p.a}-${p.b}`))).toEqual(brute);
   });
 
   it("a lower cutoff drops longer pairs; known examples in and out", () => {
     expect(has(pairs, "MAD", "LIS")).toBe(true); // ~500 km
-    const lonAth = distanceKm(geo.city("LON")!, geo.city("ATH")!);
-    expect(has(pairs, "LON", "ATH")).toBe(lonAth <= 2500);
     expect(has(pairs, "BUE", "LIM")).toBe(false); // ~3,100 km
     expect(has(generatePairs(["BUE", "SCL"], geo, 1000), "BUE", "SCL")).toBe(false);
   });
 
-  it("different continent + different country is excluded even when close; same country always allowed", () => {
-    expect(distanceKm(geo.city("MAD")!, geo.city("CMN")!)).toBeLessThan(2500);
-    expect(has(pairs, "MAD", "CMN")).toBe(false); // Spain (EU) / Morocco (AF)
-    expect(has(generatePairs(["YTO", "YMQ"], geo), "YTO", "YMQ")).toBe(true); // same country
+  it("never pairs across water: islands, island nations, Africa/Europe, the Darién Gap", () => {
+    expect(has(generatePairs(["MNL", "OKA"], geo), "MNL", "OKA")).toBe(false); // Chase's bug: Manila -> Okinawa "by bus"
+    expect(has(generatePairs(["MNL", "TPE", "HKG", "SGN"], geo), "MNL", "HKG")).toBe(false);
+    expect(has(generatePairs(["MAD", "CMN"], geo), "MAD", "CMN")).toBe(false); // Strait of Gibraltar
+    expect(has(generatePairs(["LON", "DUB"], geo), "LON", "DUB")).toBe(false); // Irish Sea
+    expect(has(generatePairs(["PTY", "BOG"], geo), "PTY", "BOG")).toBe(false); // Darién Gap, no road
+    expect(has(generatePairs(["NAS", "HAV"], geo), "NAS", "HAV")).toBe(false);
+    expect(has(generatePairs(["YTO", "YMQ"], geo), "YTO", "YMQ")).toBe(true); // same landmass
+    expect(has(generatePairs(["LON", "PAR"], geo), "LON", "PAR")).toBe(true); // Channel Tunnel, listed explicitly
+    expect(has(generatePairs(["LON", "AMS"], geo), "LON", "AMS")).toBe(false); // the tunnel is UK-FR/BE only
   });
 
   it("never pairs US/home cities and never pairs a city with itself", () => {

@@ -18,7 +18,8 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { BUDGET, SEARCH } from "../src/config";
+import { BUDGET, GROUND, SEARCH } from "../src/config";
+import type { ApiCombo } from "../src/trips";
 import { commercialCountries, countryStatus, outboundByCountry, type Coverage } from "../src/coverage";
 import { getLedger, loadFares } from "../src/db";
 import { buildSnapshot, type SnapshotStats } from "../src/export";
@@ -162,7 +163,8 @@ export async function runExport(o: ExportOptions): Promise<ExportReport> {
     if (snap.status) await saveCountryStatus(d, snap.status, new Date(t).toISOString());
     if (snap.stats.countriesWithFare === 0) throw new ExportError("export produced zero countries with a fare");
 
-    saveTopCombos(d.raw, snap.files, new Date(t).toISOString());
+    saveTopCombos(d.raw, snap.plannerCombos, new Date(t).toISOString());
+    log(`ground pairs: ${snap.stats.groundPairsOnLand} priced on one landmass, ${snap.stats.groundPairsShown} shown (save >= $${GROUND.minSavingsUsd} vs flying)`);
 
     rmSync(o.outDir, { recursive: true, force: true });
     for (const [rel, doc] of snap.files) {
@@ -201,14 +203,11 @@ export function prune(raw: ReturnType<typeof sqliteD1>["raw"], now: number): voi
 }
 
 /** The planner pulls outbound calendars for the A cities of the best combos: keep a short list in `combos`. */
-function saveTopCombos(raw: ReturnType<typeof sqliteD1>["raw"], files: Map<string, unknown>, nowIso: string): void {
+function saveTopCombos(raw: ReturnType<typeof sqliteD1>["raw"], combos: ApiCombo[], nowIso: string): void {
   const seen = new Map<string, { a: string; b: string; total: number; label: string; structure: string; km: number }>();
-  for (const [rel, doc] of files) {
-    if (!rel.startsWith("combos/")) continue;
-    for (const c of (doc as { combos: any[] }).combos) {
-      if (!c.headline) continue;
-      seen.set(`${c.cityA}|${c.cityB}`, { a: c.cityA, b: c.cityB, total: c.headline.total, label: c.headline.label, structure: c.headline.structure, km: c.groundKm });
-    }
+  for (const c of combos) {
+    if (!c.headline || c.headline.total === null) continue;
+    seen.set(`${c.cityA}|${c.cityB}`, { a: c.cityA, b: c.cityB, total: c.headline.total, label: c.headline.label, structure: c.headline.structure, km: c.groundKm });
   }
   const top = [...seen.values()].sort((x, y) => x.total - y.total).slice(0, TOP_COMBOS_FOR_PLANNER);
   raw.exec("BEGIN");

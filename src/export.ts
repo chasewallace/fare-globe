@@ -7,15 +7,18 @@
 //   globe/YYYY-MM.json        same, for fares departing that month (the UI merges months for a range)
 //   cheapest.json             { generatedAt, asOf, fares, roundTrip, oneWay }  cheapest per country, sorted
 //   country/CC.json           { generatedAt, asOf, country, cheapest*, fares (one row per city per trip type), facts, stitched? }
-//   combos/CC.json            { generatedAt, asOf, combos: Combo[] }  pairs with A or B in CC
+//   combos/CC.json            { generatedAt, asOf, allFlight, combos: Combo[] }  pairs with A or B in CC, each
+//                            option saving >= GROUND.minSavingsUsd vs allFlight (the ground-leg rule below)
 //   dates/YYYY-MM.json        { generatedAt, month, countries: { CC: DateRow[] }, names }  (src/dates.ts)
-import { DOMESTIC_COUNTRIES, HOME_CITIES, MONTHS_AHEAD, STALE_DAYS } from "./config";
-import { distanceKm, type Geo } from "./geo";
+import { DOMESTIC_COUNTRIES, GROUND, HOME_CITIES, MONTHS_AHEAD, STALE_DAYS } from "./config";
+import { distanceKm, type City, type Geo } from "./geo";
 import { dealPct, historyKey } from "./history";
 import { ageDays } from "./join";
+import { fixedLinkBetween } from "./landmass";
 import { candidateCities, generatePairs } from "./pairs";
 import { monthsFrom } from "./planner";
-import { buildCombo, buildCityOptions, type ApiCombo, type ApiFare, type ApiOption, type TripCtx } from "./trips";
+import { buildCombo, buildCityOptions, groundCost, withDeltas, type ApiCombo, type ApiFare, type ApiOption, type TripCtx } from "./trips";
+import { landPathKm } from "./water";
 import { buildStitched, type ApiStitched } from "./stitched";
 import { rejectReason } from "./rejects";
 import { buildDateFiles } from "./dates";
@@ -24,8 +27,6 @@ import type { CityPair, Fare } from "./types";
 
 export const COMBOS_PER_COUNTRY = 40;
 export const CHEAPEST_LIMIT = 250;
-/** Pairs that must always appear in their countries' combo files, priced or not (docs/api-contract.md). */
-export const ALWAYS_PAIRS: [string, string][] = [["BUE", "SCL"]];
 
 export interface SnapshotInput {
   fares: Fare[];
@@ -45,6 +46,10 @@ export interface SnapshotStats {
   comboFiles: number;
   combos: number;
   pricedCombos: number;
+  /** unique priced ground pairs on one landmass, before the savings rule */
+  groundPairsOnLand: number;
+  /** unique ground pairs shown in some combo file (they save >= GROUND.minSavingsUsd somewhere) */
+  groundPairsShown: number;
   stitched: number;
   /** weak best fares (RT and OW counted separately) */
   weak: number;
@@ -56,6 +61,8 @@ export interface Snapshot {
   /** best RT / OW fare per country with the weak flag */
   status: Map<string, CountryStatus>;
   coverage: Coverage;
+  /** every priced ground pair on one landmass (before the savings rule): the planner keeps pulling their legs */
+  plannerCombos: ApiCombo[];
 }
 
 export { countryOf };
@@ -189,24 +196,28 @@ export function buildSnapshot(input: SnapshotInput): Snapshot {
     });
   }
 
-  // Combo files.
+  // Combo files: a ground option is shown only when it saves >= GROUND.minSavingsUsd against the cheapest
+  // all-flight version of the trip to that country (`allFlight`); otherwise the file shows allFlight alone.
   let combos = 0;
   let priced = 0;
+  const shownPairs = new Set<string>();
+  const onLand = new Set<string>();
   for (const [cc, list] of trips) {
-    const ranked = rankCombos(list).slice(0, COMBOS_PER_COUNTRY);
-    for (const [a, b] of ALWAYS_PAIRS) {
-      const forced = list.find((c) => c.cityA === a && c.cityB === b);
-      if (forced && !ranked.includes(forced)) ranked.push(forced);
-    }
+    for (const c of list) onLand.add(`${c.cityA}|${c.cityB}`);
+    const cities = [...new Set((outByCountry.get(cc) ?? []).map((f) => f.destCity))];
+    const allFlight = allFlightFor(ctx, cities);
+    const ranked = rankCombos(applyGroundRule(list, allFlight)).slice(0, COMBOS_PER_COUNTRY);
+    for (const c of ranked) shownPairs.add(`${c.cityA}|${c.cityB}`);
     combos += ranked.length;
     priced += ranked.filter((c) => c.headline).length;
-    files.set(`combos/${cc}.json`, { ...head, combos: ranked });
+    files.set(`combos/${cc}.json`, { ...head, allFlight, combos: ranked });
   }
 
   return {
     files,
     status,
     coverage,
+    plannerCombos: [...new Map([...trips.values()].flat().map((c) => [`${c.cityA}|${c.cityB}`, c])).values()],
     stats: {
       fares: fares.length,
       rejected,
@@ -217,6 +228,8 @@ export function buildSnapshot(input: SnapshotInput): Snapshot {
       comboFiles: trips.size,
       combos,
       pricedCombos: priced,
+      groundPairsOnLand: onLand.size,
+      groundPairsShown: shownPairs.size,
       stitched: stitchedCount,
       weak: weak.size,
     },
@@ -228,28 +241,85 @@ export function rankCombos(list: ApiCombo[]): ApiCombo[] {
   return [...list].sort((x, y) => total(x) - total(y) || x.cityA.localeCompare(y.cityA) || x.cityB.localeCompare(y.cityB));
 }
 
-/** Combos for every candidate pair, grouped by the countries of A and B. */
+/**
+ * Ground distance A -> B: the path over land (src/water.ts), or the straight line across an explicit fixed
+ * link (Channel Tunnel). null when there is no land route within GROUND limits, i.e. it would cross water.
+ * generatePairs has already required the same landmass (src/landmass.ts) and GROUND.maxKm.
+ */
+export function groundKmBetween(a: City, b: City): number | null {
+  if (fixedLinkBetween(a, b)) {
+    const km = distanceKm(a, b);
+    return km <= GROUND.maxKm ? km : null;
+  }
+  return landPathKm(a, b);
+}
+
+/** Combos for every candidate pair joined by land, grouped by the countries of A and B. Priced only. */
 export function buildCombos(ctx: TripCtx): Map<string, ApiCombo[]> {
   const { geo } = ctx;
   const cities = candidateCities(ctx.fares, geo);
   const pairs: CityPair[] = generatePairs(cities, geo);
-  for (const [a, b] of ALWAYS_PAIRS) {
-    const ca = geo.city(a);
-    const cb = geo.city(b);
-    if (ca && cb && !pairs.some((p) => p.a === a && p.b === b)) {
-      pairs.push({ a, b, km: distanceKm(ca, cb) });
-    }
-  }
+  const kmCache = new Map<string, number | null>();
   const out = new Map<string, ApiCombo[]>();
-  const forced = new Set(ALWAYS_PAIRS.map(([a, b]) => `${a}|${b}`));
   for (const p of pairs) {
-    const c = buildCombo(ctx, p);
-    if (!c) continue;
-    if (!c.headline && !forced.has(`${p.a}|${p.b}`)) continue; // unpriced pairs are noise, except the always-pairs
+    const ca = geo.city(p.a);
+    const cb = geo.city(p.b);
+    if (!ca || !cb) continue;
+    if (!buildCombo(ctx, p)?.headline) continue; // unpriced pairs are noise (checked first: the land path is the slow part)
+    const key = p.a < p.b ? `${p.a}|${p.b}` : `${p.b}|${p.a}`;
+    if (!kmCache.has(key)) kmCache.set(key, groundKmBetween(ca, cb));
+    const km = kmCache.get(key)!;
+    if (km === null) continue; // no land route: never a ground leg across water
+    const c = buildCombo(ctx, { ...p, km })!; // ground cost from the land distance
+    const link = fixedLinkBetween(ca, cb);
+    if (link && !/Causeway/.test(link)) c.groundMode = "train"; // Channel Tunnel, Seikan Tunnel: rail
     for (const cc of new Set([c.countryA, c.countryB])) (out.get(cc) ?? out.set(cc, []).get(cc)!).push(c);
   }
   return out;
 }
+
+/** The cheapest all-flight return trip to a country: round trip or two one-ways, any of its cities. */
+export function allFlightFor(ctx: TripCtx, cities: Iterable<string>): ApiOption | null {
+  let best: ApiOption | null = null;
+  for (const city of cities) {
+    for (const o of buildCityOptions(ctx, city)) {
+      if (o.total !== null && (!best || o.total < best.total!)) best = o;
+    }
+  }
+  return best && stripDelta(best);
+}
+
+/** Ground structures whose total already includes the estimated ground cost. */
+const GROUND_IN_TOTAL = new Set(["rt-a-ground-back", "rt-b-ground-start"]);
+
+/**
+ * The ground-leg rule: keep an option only when it saves at least minSavings against the all-flight
+ * version (net of the estimated ground cost), and set `savings` on it. A combo with no such option is
+ * dropped. No all-flight price means the saving cannot be shown, so nothing is kept.
+ */
+export function applyGroundRule(list: ApiCombo[], allFlight: ApiOption | null, minSavings: number = GROUND.minSavingsUsd): ApiCombo[] {
+  if (!allFlight || allFlight.total === null) return [];
+  const flight = allFlight.total;
+  const out: ApiCombo[] = [];
+  for (const c of list) {
+    const kept: ApiOption[] = [];
+    for (const o of c.options) {
+      if (o.total === null) continue;
+      const cost = o.total + (GROUND_IN_TOTAL.has(o.structure) ? 0 : groundCost(c.groundKm));
+      const savings = Math.round(flight - cost);
+      if (savings >= minSavings) kept.push({ ...stripDelta(o), savings });
+    }
+    if (!kept.length) continue;
+    const options = withDeltas(kept);
+    out.push({ ...c, options, headline: options[0] });
+  }
+  return out;
+}
+
+const stripDelta = (o: ApiOption): ApiOption => {
+  const { deltaFromHeadline: _d, ...rest } = o as ApiOption & { deltaFromHeadline?: unknown };
+  return rest;
+};
 
 let namesCache: Record<string, string> | null = null;
 export function countryNames(geo: Geo): Record<string, string> {

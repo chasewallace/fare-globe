@@ -1,5 +1,6 @@
 // Turns a combo option (one ticket structure) into the ordered route the card timeline and the
 // globe both draw: home -> flights and ground legs -> home. Pure (unit-tested in trip.test.ts).
+import { GROUND } from "../../src/config";
 import type { Combo, Fare, GroundMode, Option, Structure } from "./types";
 
 export const HOME_CODES = new Set(["WAS", "DCA", "IAD", "BWI"]);
@@ -176,6 +177,27 @@ export function sortOptions(options: Option[]): Option[] {
 export function headlineOf(c: Combo): Option | null {
   if (c.headline) return c.headline;
   return sortOptions(c.options).find((o) => o.total != null) ?? null;
+}
+
+/**
+ * Ground-leg rule (src/config.ts GROUND, shared with the backend): every combo has a ground leg, so an
+ * option is shown only when it saves at least GROUND.minSavingsUsd against flying; anything without a
+ * `savings` figure (an older snapshot) is not shown. Combos left with no option are dropped.
+ */
+export function groundCombos(list: Combo[], minSavings: number = GROUND.minSavingsUsd): Combo[] {
+  const out: Combo[] = [];
+  for (const c of list) {
+    const options = sortOptions(c.options.filter((o) => o.total != null && o.savings != null && o.savings >= minSavings));
+    if (!options.length) continue;
+    const headline = c.headline && options.includes(c.headline) ? c.headline : options[0];
+    out.push({ ...c, options, headline });
+  }
+  return out;
+}
+
+/** "saves $1,111 vs flying" for a ground option with a savings figure. */
+export function savingsText(o: Option | null | undefined): string | null {
+  return o?.savings != null && o.savings > 0 ? `saves $${Math.round(o.savings).toLocaleString("en-US")} vs flying` : null;
 }
 
 /** Title for a combo card: "Argentina + Chile", "São Paulo + Rio" (domestic), "Lisbon · Rome · Athens" (chain). */

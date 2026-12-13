@@ -11,7 +11,7 @@ import { createPainter, type CountryStyle, type Painter } from "./paint";
 import { dedupeByCountry, isRareFind } from "./rules";
 import { cheapCutoff, colorFor, GLOBE_OLD_FARE_DAYS, isDeal, withAlpha } from "./scale";
 import { Sheet } from "./sheet";
-import { buildRoute } from "./trip";
+import { buildRoute, groundCombos } from "./trip";
 import { cheapestMatches, chipText, DEFAULT_FLEX, matches, monthsFor, nothingText, parseFilter, rowToFare, undatedCheapest, writeFilter, type DateFilter, type DatesFile, type Flex } from "./dates";
 import { otherTypeLabel, rankedShown, shownMap, type Shown, type TripType } from "./triptype";
 import type { Combo, Fare, GlobeResponse, Stitched, Structure } from "./types";
@@ -457,7 +457,10 @@ async function openCountry(cc: string, opts: { fly?: boolean } = {}) {
     card.data = country.value.data;
     card.cached = country.value.cached;
   } else card.error = "Couldn't load this country";
-  if (combos.status === "fulfilled") card.combos = combos.value.data.combos;
+  if (combos.status === "fulfilled") {
+    card.combos = groundCombos(combos.value.data.combos ?? []);
+    card.allFlight = combos.value.data.allFlight ?? null;
+  }
   render();
 }
 

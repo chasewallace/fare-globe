@@ -690,6 +690,10 @@ body.card-open .legend {
   margin-right: 6px;
   font-size: 12px;
 }
+/* Ground-leg saving vs flying ("saves $X vs flying") */
+.sub.savings {
+  color: #30d158;
+}
 
 /* Cards */
 .card-head {
