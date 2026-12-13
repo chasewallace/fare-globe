@@ -17,7 +17,7 @@ export function requestFor(r: RouteState): { path: string; params: Params; parse
     case "in_seed":
       return { path: ENDPOINTS.inSeed, parse: "latest", params: { destination: r.destination, period_type: "month", beginning_of_period: `${r.month}-01`, group_by: "directions", one_way: true, limit: LIMIT, page: 1, sorting: "price", market } };
     case "out_catchall":
-      return { path: ENDPOINTS.catchAll, parse: "latest", params: { origin: r.origin, period_type: "year", one_way: true, limit: LIMIT, page: 1, show_to_affiliates: false, sorting: "price", market } };
+      return { path: ENDPOINTS.catchAll, parse: "latest", params: { origin: r.origin, period_type: "year", one_way: r.oneWay ?? true, limit: LIMIT, page: 1, show_to_affiliates: false, sorting: "price", market } };
     case "in_catchall":
       return { path: ENDPOINTS.catchAll, parse: "latest", params: { destination: r.destination, period_type: "year", one_way: true, limit: LIMIT, page: 1, show_to_affiliates: false, sorting: "price", market } };
     case "out_route":

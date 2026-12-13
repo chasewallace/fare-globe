@@ -23,7 +23,7 @@ describe("export-snapshot (synthetic API, no network)", () => {
     expect(r.calls).toBe(api.urls.length);
     expect(r.calls).toBeLessThanOrEqual(120);
     expect(r.invocations).toBeGreaterThanOrEqual(Math.ceil((r.callsByPhase.sweep + r.callsByPhase.legs) / 40));
-    expect(r.callsByPhase.sweep + r.callsByPhase.legs + r.callsByPhase.fill).toBe(r.calls);
+    expect(r.callsByPhase.sweep + r.callsByPhase.legs + r.callsByPhase.returns + r.callsByPhase.fill).toBe(r.calls);
     expect(r.rtSeeds.rows).toBeGreaterThan(0);
     for (const f of ["globe.json", "cheapest.json", "country/AR.json", "globe/2027-01.json"]) {
       const doc = read(join(t.out, f));
@@ -41,7 +41,7 @@ describe("export-snapshot (synthetic API, no network)", () => {
     expect(all).not.toMatch(/"cheapest"|cheapestRoundTrip|cheapestOneWay|"estimate"/);
     const cheapest = read(join(t.out, "cheapest.json"));
     expect(Object.keys(cheapest).sort()).toEqual(["asOf", "fares", "generatedAt"]);
-    expect(cheapest.fares.map((f: any) => [f.countryCode, f.price])).toEqual([["AR", 760], ["CL", 820], ["UY", 900]]);
+    expect(cheapest.fares.map((f: any) => [f.countryCode, f.price])).toEqual([["AR", 760], ["CL", 820], ["UY", 900], ["GH", 1150]]); // GH from the round-trip catch-all (PR #20)
     expect(cheapest.fares.every((f: any) => !f.oneWay && f.trip)).toBe(true);
     const arFile = read(join(t.out, "country/AR.json"));
     expect(arFile.cheapestTrip.price).toBe(760);
@@ -65,12 +65,12 @@ describe("export-snapshot (synthetic API, no network)", () => {
     expect(existsSync(join(t.out, "dates/2026-12.json"))).toBe(true);
     expect(globe.countries.MN).toEqual({ cheapestTrip: null }); // every country present, null = no complete trip
     expect(globe.countries.US).toBeUndefined(); // international only
-    expect(r.stats.countriesWithFare).toBe(3); // AR, CL, UY
-    expect(r.stats.countriesWithCompleteTrip).toBe(3);
-    expect(r.stats.completeTripsByKind).toEqual({ "round-trip": 3, "two-one-ways": 0 });
+    expect(r.stats.countriesWithFare).toBe(4); // AR, CL, UY, GH (round-trip catch-all)
+    expect(r.stats.countriesWithCompleteTrip).toBe(4);
+    expect(r.stats.completeTripsByKind).toEqual({ "round-trip": 4, "two-one-ways": 0 });
     // coverage is measured against countries with a commercial airport, not all countries on the globe
     expect(Object.keys(globe.countries).length).toBe(242);
-    expect(globe.coverage).toMatchObject({ countriesWithCommercialAirport: 226, withAnyFare: 3, withRoundTrip: 3, withOneWay: 2, withCompleteTrip: 3 });
+    expect(globe.coverage).toMatchObject({ countriesWithCommercialAirport: 226, withAnyFare: 4, withRoundTrip: 4, withOneWay: 2, withCompleteTrip: 4 });
     expect(globe.coverage.basis).toMatch(/commercial airport/);
     expect(r.coverage).toEqual(globe.coverage);
     // a second run the same day continues the queue and never re-plans past the budget
