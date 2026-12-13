@@ -27,8 +27,27 @@ test.describe("bottom sheet", () => {
     expect(scrolled).toBe(true);
     await body.evaluate((el) => (el.scrollTop = 0));
 
+    // Log what the page sees during this drag, to explain a failure (CI artifacts aren't always reachable).
+    await page.evaluate(() => {
+      const log: string[] = [];
+      (window as any).__dragLog = log;
+      const sheet = document.getElementById("sheet")!;
+      const t0 = performance.now();
+      for (const type of ["mousedown", "mousemove", "mouseup", "pointercancel", "resize", "scroll"]) {
+        window.addEventListener(
+          type,
+          (e) => {
+            const y = (e as MouseEvent).clientY;
+            log.push(`${Math.round(performance.now() - t0)}ms ${type}${y !== undefined ? " y=" + Math.round(y) : ""} top=${Math.round(sheet.getBoundingClientRect().top)} detent=${sheet.dataset.detent} tgt=${(e.target as Element)?.className ?? ""}`);
+          },
+          true,
+        );
+      }
+    });
     await dragSheet(page, vh * 0.3);
-    await expect(page.locator("#sheet")).toHaveAttribute("data-detent", "half");
+    const detent = await page.locator("#sheet").getAttribute("data-detent");
+    const dragLog = await page.evaluate(() => ((window as any).__dragLog as string[]).join("\n"));
+    expect(detent, `after dragging down ${Math.round(vh * 0.3)} px from full:\n${dragLog}`).toBe("half");
     await expect(body).toHaveCSS("overflow-y", "hidden");
 
     await dragSheet(page, vh * 0.4);
