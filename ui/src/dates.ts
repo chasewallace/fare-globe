@@ -1,16 +1,18 @@
 // Date input: matching on stored data only (public/api/dates/YYYY-MM.json); the browser never calls a fare API.
 //
-// Filter: depart date d, optional return date r, flex = 0 (exact), 3 (plus/minus 3 days), "month" (whole
-// month) or "window" (d..r is a from/to window).
-//   - a fare matches when its depart date is in the window around d;
-//   - round trip: its return date must also be in the window around r (when r is set);
+// Every row is a complete trip from DC back to DC (a round-trip ticket, or "2 tickets": a real one-way out
+// and a real one-way home). Filter: depart date d, optional return date r, flex = 0 (exact), 3 (plus/minus
+// 3 days), "month" (whole month) or "window" (d..r is a from/to window).
+//   - a trip matches when its depart date is in the window around d, and its return date in the window
+//     around r (when r is set);
 //   - whole month: any depart in d's month, with any return;
-//   - window: depart on or after From (d) and, for a round trip, back on or before To (r); a one-way must
-//     depart inside the window. With no To yet, the window is the From day alone.
+//   - window: depart on or after From (d) and back on or before To (r). With no To yet, the window is the
+//     From day alone.
+// Rows without a return date (older snapshots' one-way rows) are never a trip and never match.
 // Lives in the URL (?d=2027-01-12&r=2027-01-19&flex=3) so it survives a PWA restart. No d = no filter, and
 // everything works as before.
-import type { TripType } from "./triptype";
-import type { Fare, GlobeResponse } from "./types";
+import { shownFor } from "./shown";
+import type { Fare, GlobeResponse, TripKind } from "./types";
 
 export type Flex = 0 | 3 | "month" | "window";
 export interface DateFilter {
@@ -24,10 +26,21 @@ export interface DateRow {
   dest: string;
   depart: string;
   return: string | null;
-  type: TripType;
+  /** always "rt" now (a whole trip); older snapshots also had "ow" rows, which are ignored */
+  type: "rt" | "ow";
   price: number;
   seenAt: string;
   deepLink: string;
+  /** "two-one-ways" rows carry their two tickets */
+  kind?: TripKind;
+  pieces?: DatePiece[];
+}
+export interface DatePiece {
+  origin: string;
+  dest: string;
+  depart: string;
+  return: string | null;
+  price: number;
 }
 export interface DatesFile {
   generatedAt: string;
@@ -74,18 +87,16 @@ export function writeFilter(params: URLSearchParams, f: DateFilter | null): URLS
 
 const within = (date: string, center: string, days: number) => Math.abs(dayNum(date) - dayNum(center)) <= days;
 
-/** Does a stored fare row fall in the window? `trip` = the trip type being matched (decides whether r applies). */
-export function matches(row: Pick<DateRow, "depart" | "return">, f: DateFilter, trip: TripType): boolean {
+/** Does a stored trip row fall in the window? Its depart and its return must both fit. */
+export function matches(row: Pick<DateRow, "depart" | "return">, f: DateFilter): boolean {
+  if (!row.return) return false;
   if (f.flex === "month") return row.depart.slice(0, 7) === f.d.slice(0, 7);
   if (f.flex === "window") {
     const to = f.r ?? f.d;
-    if (row.depart < f.d || row.depart > to) return false;
-    if (trip === "ow") return true;
-    return !!row.return && row.return <= to;
+    return row.depart >= f.d && row.depart <= to && row.return <= to;
   }
   if (!within(row.depart, f.d, f.flex)) return false;
-  if (trip === "ow" || !f.r) return true;
-  return !!row.return && within(row.return, f.r, f.flex);
+  return !f.r || within(row.return, f.r, f.flex);
 }
 
 const addMonth = (ym: string) => {
@@ -107,33 +118,19 @@ export function monthsFor(f: DateFilter): string[] {
   return lo === hi ? [lo] : [lo, hi];
 }
 
-export interface DateMatch {
-  row: DateRow;
-  /** a fare of the other trip type, shown with a small label because none of the selected type matched */
-  otherType: boolean;
-}
-
-/**
- * Cheapest matching row per country, selected trip type first; a country with no match of that type falls
- * back to a matching row of the other type (labelled in the UI), same as the undated view.
- */
-export function cheapestMatches(files: (DatesFile | null)[], f: DateFilter, trip: TripType): Map<string, DateMatch> {
-  const own = new Map<string, DateRow>();
-  const other = new Map<string, DateRow>();
+/** Cheapest matching complete trip per country. */
+export function cheapestMatches(files: (DatesFile | null)[], f: DateFilter): Map<string, DateRow> {
+  const out = new Map<string, DateRow>();
   for (const file of files) {
     if (!file) continue;
     for (const [cc, rows] of Object.entries(file.countries)) {
       for (const row of rows) {
-        const m = row.type === trip ? own : other;
-        if (!matches(row, f, row.type)) continue;
-        const cur = m.get(cc);
-        if (!cur || row.price < cur.price) m.set(cc, row);
+        if (row.type === "ow" || !matches(row, f)) continue;
+        const cur = out.get(cc);
+        if (!cur || row.price < cur.price) out.set(cc, row);
       }
     }
   }
-  const out = new Map<string, DateMatch>();
-  for (const [cc, row] of own) out.set(cc, { row, otherType: false });
-  for (const [cc, row] of other) if (!out.has(cc)) out.set(cc, { row, otherType: true });
   return out;
 }
 
@@ -144,25 +141,47 @@ const AVIASALES = "https://www.aviasales.com";
 /** A date row as a UI Fare (for the list, pills and the country card). */
 export function rowToFare(row: DateRow, cc: string, names: Record<string, string> | undefined, now = Date.now()): Fare {
   const seen = Date.parse(row.seenAt);
+  const seenDaysAgo = isNaN(seen) ? 0 : Math.max(0, Math.floor((now - seen) / DAY_MS));
+  const name = (c: string) => names?.[c] ?? c;
   const f: Fare = {
     price: row.price,
     depart: row.depart,
     return: row.return,
-    oneWay: row.type === "ow",
+    oneWay: false,
     originAirport: row.origin,
     destAirport: row.dest,
     destCity: row.dest,
-    destCityName: names?.[row.dest] ?? row.dest,
+    destCityName: name(row.dest),
     countryCode: cc,
     airline: "",
     stops: -1,
     market: "us",
-    seenDaysAgo: isNaN(seen) ? 0 : Math.max(0, Math.floor((now - seen) / DAY_MS)),
+    seenDaysAgo,
     stale: false,
-    estimate: false,
     deepLink: row.deepLink,
   };
-  if (row.deepLink.startsWith(AVIASALES + "/")) f.link = row.deepLink.slice(AVIASALES.length);
+  if (row.kind === "two-one-ways" && row.pieces?.length) {
+    f.trip = {
+      kind: "two-one-ways",
+      googleFlightsUrl: row.deepLink,
+      pieces: row.pieces.map((p) => ({
+        price: p.price,
+        depart: p.depart,
+        return: p.return,
+        oneWay: true,
+        originAirport: p.origin,
+        destAirport: p.dest,
+        destCity: p.dest,
+        destCityName: name(p.dest),
+        countryCode: cc,
+        airline: "",
+        stops: -1,
+        market: "us",
+        seenDaysAgo,
+        stale: false,
+      })),
+    };
+  } else if (row.deepLink.startsWith(AVIASALES + "/")) f.link = row.deepLink.slice(AVIASALES.length);
   return f;
 }
 
@@ -171,7 +190,7 @@ const MONTHS_LONG = ["January", "February", "March", "April", "May", "June", "Ju
 const md = (d: string) => `${MONTHS[+d.slice(5, 7) - 1]} ${+d.slice(8, 10)}`;
 
 /** "Jan 12–19, ±3d", "Jan 30–Feb 4, exact", "Jan 12, ±3d", "January 2027, whole month", "Mar 20–Apr 5, window". */
-export function chipText(f: DateFilter, trip: TripType): string {
+export function chipText(f: DateFilter): string {
   if (f.flex === "month") return `${MONTHS_LONG[+f.d.slice(5, 7) - 1]} ${f.d.slice(0, 4)}, whole month`;
   if (f.flex === "window") {
     const to = f.r ?? f.d;
@@ -179,7 +198,7 @@ export function chipText(f: DateFilter, trip: TripType): string {
     return `${span}, window`;
   }
   let dates = md(f.d);
-  if (trip === "rt" && f.r) dates += f.r.slice(0, 7) === f.d.slice(0, 7) ? `–${+f.r.slice(8, 10)}` : `–${md(f.r)}`;
+  if (f.r) dates += f.r.slice(0, 7) === f.d.slice(0, 7) ? `–${+f.r.slice(8, 10)}` : `–${md(f.r)}`;
   return `${dates}, ${f.flex === 0 ? "exact" : `±${f.flex}d`}`;
 }
 
@@ -189,11 +208,7 @@ export function nothingText(cheapest: Fare | null): string | null {
   return `Nothing these dates, cheapest in ${MONTHS_LONG[+cheapest.depart.slice(5, 7) - 1]}: $${cheapest.price.toLocaleString("en-US")}`;
 }
 
-/** Undated fare of the trip type for a country (for the "cheapest in <Month>" line). */
-export function undatedCheapest(g: GlobeResponse | null, cc: string, trip: TripType): Fare | null {
-  const e = g?.countries[cc];
-  if (!e) return null;
-  const own = trip === "rt" ? e.cheapestRoundTrip : e.cheapestOneWay;
-  if (own !== undefined) return own ?? (trip === "rt" ? e.cheapestOneWay : e.cheapestRoundTrip) ?? null;
-  return e.cheapest;
+/** A country's undated complete trip (for the "cheapest in <Month>" line). */
+export function undatedCheapest(g: GlobeResponse | null, cc: string): Fare | null {
+  return shownFor(g?.countries[cc]).fare;
 }

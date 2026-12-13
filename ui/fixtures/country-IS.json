@@ -20,10 +20,34 @@
    "market": "us",
    "seenDaysAgo": 0,
    "stale": false,
-   "estimate": false,
    "pctBelowUsual": 34,
    "link": "/search/IAD0603KEF13031",
    "gate": "Trip.com",
+   "trip": {
+    "kind": "round-trip",
+    "pieces": [
+     {
+      "price": 289,
+      "depart": "2027-03-06",
+      "return": "2027-03-13",
+      "oneWay": false,
+      "originAirport": "IAD",
+      "destAirport": "KEF",
+      "destCity": "REK",
+      "destCityName": "Reykjavik",
+      "countryCode": "IS",
+      "airline": "FI",
+      "stops": 0,
+      "market": "us",
+      "seenDaysAgo": 0,
+      "stale": false,
+      "pctBelowUsual": 34,
+      "link": "/search/IAD0603KEF13031",
+      "gate": "Trip.com"
+     }
+    ],
+    "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20KEF%20on%202027-03-06%20through%202027-03-13"
+   },
    "options": [
     {
      "structure": "round-trip",
@@ -45,19 +69,41 @@
        "market": "us",
        "seenDaysAgo": 0,
        "stale": false,
-       "estimate": false,
        "pctBelowUsual": 34,
        "link": "/search/IAD0603KEF13031",
-       "gate": "Trip.com"
+       "gate": "Trip.com",
+       "trip": {
+        "kind": "round-trip",
+        "pieces": [
+         {
+          "price": 289,
+          "depart": "2027-03-06",
+          "return": "2027-03-13",
+          "oneWay": false,
+          "originAirport": "IAD",
+          "destAirport": "KEF",
+          "destCity": "REK",
+          "destCityName": "Reykjavik",
+          "countryCode": "IS",
+          "airline": "FI",
+          "stops": 0,
+          "market": "us",
+          "seenDaysAgo": 0,
+          "stale": false,
+          "pctBelowUsual": 34,
+          "link": "/search/IAD0603KEF13031",
+          "gate": "Trip.com"
+         }
+        ],
+        "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20KEF%20on%202027-03-06%20through%202027-03-13"
+       }
       }
      ],
-     "estimate": false,
-     "missingLeg": false,
      "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20KEF%20on%202027-03-06%20through%202027-03-13"
     },
     {
      "structure": "two-one-ways",
-     "label": "est., two one-ways",
+     "label": "2 tickets",
      "total": 330,
      "legs": [
       {
@@ -75,7 +121,6 @@
        "market": "us",
        "seenDaysAgo": 1,
        "stale": false,
-       "estimate": false,
        "link": "/search/IAD0603KEF1",
        "gate": "Trip.com"
       },
@@ -94,13 +139,10 @@
        "market": "us",
        "seenDaysAgo": 2,
        "stale": false,
-       "estimate": false,
        "link": "/search/IAD1303IAD1",
        "gate": "Priceline"
       }
      ],
-     "estimate": true,
-     "missingLeg": false,
      "googleFlightsUrl": "https://www.google.com/travel/flights?q=Multi-city%20flights%20IAD%20to%20KEF%20on%202027-03-06%20and%20KEF%20to%20IAD%20on%202027-03-13"
     }
    ]

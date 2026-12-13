@@ -6,11 +6,10 @@ const MONTHS_LONG = [
   "July", "August", "September", "October", "November", "December",
 ];
 
-/** "$1,200"; estimates get a leading "~" so they never read like an observed fare. */
-export function formatPrice(price: number | null | undefined, estimate = false): string {
+/** "$1,200". Every price shown is a real observed fare (or the sum of two); nothing is estimated. */
+export function formatPrice(price: number | null | undefined): string {
   if (price == null || !Number.isFinite(price)) return "—";
-  const s = "$" + Math.round(price).toLocaleString("en-US");
-  return estimate ? "~" + s : s;
+  return "$" + Math.round(price).toLocaleString("en-US");
 }
 
 /** "+$84" delta vs a headline. */
@@ -56,7 +55,7 @@ export function nights(depart: string, ret: string | null): number | null {
 }
 
 export function nightsLabel(n: number | null): string {
-  if (n == null) return "One way";
+  if (n == null) return "";
   return n === 1 ? "1 night" : `${n} nights`;
 }
 
@@ -215,9 +214,15 @@ export interface CheckLinks {
   compare: string | null; // secondary "Compare"
 }
 
-/** "Check live" (Aviasales when the fare has a link) and "Compare" (Google Flights, same route and dates). */
-export function checkLinks(f: Parameters<typeof googleFlightsLink>[0] & { link?: string }): CheckLinks {
-  const gf = googleFlightsLink(f);
+/**
+ * "Check live" (Aviasales when the fare has a link) and "Compare" (Google Flights, same route and dates).
+ * A "2 tickets" trip has no single Aviasales link: its Google Flights multi-city search is the check.
+ */
+export function checkLinks(
+  f: Parameters<typeof googleFlightsLink>[0] & { link?: string; trip?: { googleFlightsUrl?: string } },
+): CheckLinks {
+  const tripUrl = f.trip?.googleFlightsUrl;
+  const gf = tripUrl && GF.test(tripUrl) ? tripUrl : googleFlightsLink(f);
   const av = CHECK_LIVE_PRIMARY === "aviasales" ? aviasalesUrl(f.link) : null;
   return av ? { check: av, compare: gf } : { check: gf, compare: null };
 }
@@ -244,14 +249,14 @@ export function optionCheckLiveUrl(o: {
 }
 
 /**
- * Provenance line (docs/antipode-v1.md): market, seller, round trip or one way, and "only fare seen".
+ * Provenance line (docs/antipode-v1.md): market, seller, "round trip" or "2 tickets", and "only fare seen".
  * The age is on its own line next to it; this line never says "verified".
  */
-export function provenanceText(f: { market?: string; gate?: string; oneWay: boolean; onlyFareSeen?: boolean }): string {
+export function provenanceText(f: { market?: string; gate?: string; trip?: { kind: string }; onlyFareSeen?: boolean }): string {
   const parts: string[] = [];
   if (f.market) parts.push(`${f.market.toUpperCase()} market`);
   if (f.gate) parts.push(`via ${f.gate}`);
-  parts.push(f.oneWay ? "one way" : "round trip");
+  parts.push(f.trip?.kind === "two-one-ways" ? "2 tickets" : "round trip");
   if (f.onlyFareSeen) parts.push("only fare seen");
   return parts.join(" · ");
 }

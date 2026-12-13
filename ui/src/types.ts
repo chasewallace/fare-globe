@@ -25,9 +25,9 @@ export interface Fare {
   market: string;
   seenDaysAgo: number;
   stale: boolean;
-  estimate: boolean;
+
   // optional additions
-  options?: Option[]; // /api/country city rows: "round-trip" vs "two-one-ways"
+  options?: Option[]; // /api/country city rows: round trip vs 2 tickets, when both are priced
   layovers?: Layover[];
   pctBelowUsual?: number;
   deepLink?: string;
@@ -48,79 +48,36 @@ export interface Fare {
   weak?: boolean;
   /** km from the destination airport to the antipode; the UI computes it when absent */
   km?: number;
+  /**
+   * Complete trip (Dec 13): set on every price the app shows. `price` is the whole trip from DC back to DC,
+   * `depart` the day out, `return` the day it leaves for home; `trip.pieces` are the tickets it is made of.
+   */
+  trip?: CompleteTripInfo;
 }
 
-/** Two separate tickets: a DC round trip to a hub, and a hub round trip nested inside those dates. */
-export interface Stitched {
-  legs: [Fare, Fare];
-  total: number;
-  via: string; // hub airport
+/** How a complete trip is put together (docs/api-contract.md "Complete trips"). */
+/** round-trip = one ticket; two-one-ways = "2 tickets", a real one-way out and a real one-way home */
+export type TripKind = "round-trip" | "two-one-ways";
+
+export interface CompleteTripInfo {
+  kind: TripKind;
+  /** the tickets, each a real observed fare: one round trip, or an outbound and an inbound one-way */
+  pieces: Fare[];
+  /** Google Flights search for the whole trip (round trip or multi-city) */
+  googleFlightsUrl: string;
 }
 
-export type Structure =
-  | "open-jaw-estimate"
-  | "two-one-ways"
-  | "rt-a-ground-back"
-  | "rt-b-ground-start"
-  | "round-trip"
-  | "three-city-chain";
+/** How an option is put together: one round-trip ticket, or "2 tickets" (a one-way out and a one-way home). */
+export type Structure = "round-trip" | "two-one-ways";
 
-export interface Positioning {
-  origin: "PHL" | "NYC" | "RDU";
-  groundCost: number | null;
-  groundHint: string; // e.g. "Amtrak ~1h 40m"
-  savings: number;
-}
-
+/** A priced way to make the trip to one city. Every leg is a real observed fare. */
 export interface Option {
   structure: Structure;
   label: string;
-  total: number | null;
+  total: number;
   legs: Fare[];
-  estimate: boolean;
-  missingLeg: boolean;
   googleFlightsUrl: string;
-  positioning?: Positioning; // optional
-  /**
-   * Ground options only: $ saved against the cheapest all-flight trip to the same country, net of the
-   * estimated ground cost. The backend only sends ground options with savings >= GROUND.minSavingsUsd.
-   */
-  savings?: number;
-}
-
-export type GroundMode = "bus" | "train" | "ferry";
-
-export interface ChainStop {
-  city: string;
-  cityName: string;
-  country: string;
-}
-
-export interface GroundLeg {
-  from: string; // city code
-  to: string;
-  km: number;
-  hint?: string;
-  mode?: GroundMode;
-}
-
-export interface Combo {
-  cityA: string;
-  cityAName: string;
-  countryA: string;
-  cityB: string;
-  cityBName: string;
-  countryB: string;
-  groundKm: number;
-  groundHint: string;
-  options: Option[];
-  headline: Option | null;
-  // optional additions
-  groundMode?: GroundMode;
-  /** 3-city chain: ordered stops A, B, C (fly into A, home from C). cityA/cityB stay the first two stops. */
-  stops?: ChainStop[];
-  /** Ground legs between chain stops, when known. */
-  ground?: GroundLeg[];
+  deltaFromHeadline?: number;
 }
 
 export interface Facts {
@@ -133,10 +90,17 @@ export interface Facts {
   wikiUrl?: string | null;
 }
 
-/** cheapest = the round trip when there is one, else the one-way (back-compat). The split fields are optional:
- *  older snapshots and the fixtures only carry `cheapest`. */
+/**
+ * cheapestTrip = the country's cheapest complete trip from DC back to DC (null = grey). Snapshots before
+ * Dec 13 carry only cheapest / cheapestRoundTrip / cheapestOneWay; the UI then uses a
+ * round trip only, never a one-way.
+ */
 export interface GlobeEntry {
-  cheapest: Fare | null;
+  cheapestTrip?: Fare | null;
+  /** a one-way out was seen but no way home: grey, card says so (no price) */
+  noWayHome?: boolean;
+  /** legacy (pre complete-trip snapshots) */
+  cheapest?: Fare | null;
   cheapestRoundTrip?: Fare | null;
   cheapestOneWay?: Fare | null;
 }
@@ -147,6 +111,8 @@ export interface Coverage {
   withAnyFare: number;
   withRoundTrip: number;
   withOneWay: number;
+  /** countries with a complete trip (what the globe and list show) */
+  withCompleteTrip?: number;
   weak: number;
   basis?: string;
 }
@@ -159,6 +125,7 @@ export interface GlobeResponse {
 
 export interface CheapestResponse {
   asOf: ISOTime;
+  /** complete trips, one per country, cheapest first */
   fares: Fare[];
   roundTrip?: Fare[];
   oneWay?: Fare[];
@@ -167,23 +134,17 @@ export interface CheapestResponse {
 export interface CountryResponse {
   asOf: ISOTime;
   country: { cc: string; name: string };
+  /** the country's cheapest complete trip */
+  cheapestTrip?: Fare | null;
+  /** a one-way out was seen but no way home */
+  noWayHome?: boolean;
+  /** legacy (pre complete-trip snapshots) */
   cheapest?: Fare | null;
   cheapestRoundTrip?: Fare | null;
   cheapestOneWay?: Fare | null;
-  /** one row per destination city per trip type */
+  /** one row per destination city: that city's cheapest complete trip (round trip or 2 tickets) */
   fares: Fare[];
   facts: Facts | null;
-  /** No-fare route a traveler could still take, e.g. ["IAD", "LIS", "PDL"] (optional) */
-  reachable?: string[];
-  /** Two-ticket rungs to this country (optional) */
-  stitched?: Stitched[];
-}
-
-export interface CombosResponse {
-  asOf: ISOTime;
-  /** The cheapest all-flight trip to the country (round trip or two one-ways); ground options are compared to it. */
-  allFlight?: Option | null;
-  combos: Combo[];
 }
 
 export interface Range {
