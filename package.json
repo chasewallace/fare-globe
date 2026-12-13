@@ -4,18 +4,27 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "dev": "node ui/scripts/prepare.mjs && vite",
+    "build": "node ui/scripts/prepare.mjs && vite build",
+    "preview": "vite preview",
     "spike": "tsx scripts/spike.ts",
     "analyze": "tsx scripts/analyze.ts",
     "test": "vitest run",
     "secret-scan": "tsx scripts/secret-scan.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p ui/tsconfig.json",
+    "fixtures": "node ui/scripts/make-fixtures.mjs"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261210.1",
     "@types/node": "^26.6.12",
+    "d3-geo": "^3.1.2",
+    "globe.gl": "^2.46.2",
+    "topojson-client": "^3.1.0",
     "tsx": "^4.23.16",
     "typescript": "^7.0.2",
+    "vite": "^8.4.2",
     "vitest": "^5.1.2",
+    "world-atlas": "^2.0.2",
     "wrangler": "^4.173.1"
   }
 }

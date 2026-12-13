@@ -1,0 +1,216 @@
+{
+ "asOf": "2026-12-13T12:00:00Z",
+ "country": {
+  "cc": "BR",
+  "name": "Brazil"
+ },
+ "fares": [
+  {
+   "price": 720,
+   "depart": "2027-03-03",
+   "return": "2027-03-13",
+   "oneWay": false,
+   "originAirport": "IAD",
+   "destAirport": "GRU",
+   "destCity": "SAO",
+   "destCityName": "São Paulo",
+   "countryCode": "BR",
+   "airline": "LA",
+   "stops": 1,
+   "market": "us",
+   "seenDaysAgo": 2,
+   "stale": false,
+   "estimate": false,
+   "link": "/search/IAD0303GRU13031",
+   "gate": "Kiwi.com",
+   "options": [
+    {
+     "structure": "round-trip",
+     "label": "round trip",
+     "total": 720,
+     "legs": [
+      {
+       "price": 720,
+       "depart": "2027-03-03",
+       "return": "2027-03-13",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "GRU",
+       "destCity": "SAO",
+       "destCityName": "São Paulo",
+       "countryCode": "BR",
+       "airline": "LA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 2,
+       "stale": false,
+       "estimate": false,
+       "link": "/search/IAD0303GRU13031",
+       "gate": "Kiwi.com"
+      }
+     ],
+     "estimate": false,
+     "missingLeg": false,
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20GRU%20on%202027-03-03%20through%202027-03-13"
+    },
+    {
+     "structure": "two-one-ways",
+     "label": "est., two one-ways",
+     "total": 760,
+     "legs": [
+      {
+       "price": 395,
+       "depart": "2027-03-03",
+       "return": null,
+       "oneWay": true,
+       "originAirport": "IAD",
+       "destAirport": "GRU",
+       "destCity": "SAO",
+       "destCityName": "São Paulo",
+       "countryCode": "BR",
+       "airline": "UA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 3,
+       "stale": false,
+       "estimate": false,
+       "link": "/search/IAD0303GRU1",
+       "gate": "Kiwi.com"
+      },
+      {
+       "price": 365,
+       "depart": "2027-03-13",
+       "return": null,
+       "oneWay": true,
+       "originAirport": "GRU",
+       "destAirport": "IAD",
+       "destCity": "WAS",
+       "destCityName": "Washington",
+       "countryCode": "US",
+       "airline": "UA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 4,
+       "stale": false,
+       "estimate": false,
+       "link": "/search/IAD1303IAD1",
+       "gate": "Priceline"
+      }
+     ],
+     "estimate": true,
+     "missingLeg": false,
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Multi-city%20flights%20IAD%20to%20GRU%20on%202027-03-03%20and%20GRU%20to%20IAD%20on%202027-03-13"
+    }
+   ]
+  },
+  {
+   "price": 744,
+   "depart": "2027-03-05",
+   "return": "2027-03-15",
+   "oneWay": false,
+   "originAirport": "IAD",
+   "destAirport": "GIG",
+   "destCity": "RIO",
+   "destCityName": "Rio de Janeiro",
+   "countryCode": "BR",
+   "airline": "LA",
+   "stops": 1,
+   "market": "us",
+   "seenDaysAgo": 3,
+   "stale": false,
+   "estimate": false,
+   "link": "/search/IAD0503GIG15031",
+   "gate": "Mytrip",
+   "options": [
+    {
+     "structure": "round-trip",
+     "label": "round trip",
+     "total": 744,
+     "legs": [
+      {
+       "price": 744,
+       "depart": "2027-03-05",
+       "return": "2027-03-15",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "GIG",
+       "destCity": "RIO",
+       "destCityName": "Rio de Janeiro",
+       "countryCode": "BR",
+       "airline": "LA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 3,
+       "stale": false,
+       "estimate": false,
+       "link": "/search/IAD0503GIG15031",
+       "gate": "Mytrip"
+      }
+     ],
+     "estimate": false,
+     "missingLeg": false,
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20GIG%20on%202027-03-05%20through%202027-03-15"
+    },
+    {
+     "structure": "two-one-ways",
+     "label": "est., two one-ways",
+     "total": 790,
+     "legs": [
+      {
+       "price": 411,
+       "depart": "2027-03-05",
+       "return": null,
+       "oneWay": true,
+       "originAirport": "IAD",
+       "destAirport": "GIG",
+       "destCity": "RIO",
+       "destCityName": "Rio de Janeiro",
+       "countryCode": "BR",
+       "airline": "UA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 4,
+       "stale": false,
+       "estimate": false,
+       "link": "/search/IAD0503GIG1",
+       "gate": "Mytrip"
+      },
+      {
+       "price": 379,
+       "depart": "2027-03-15",
+       "return": null,
+       "oneWay": true,
+       "originAirport": "GIG",
+       "destAirport": "IAD",
+       "destCity": "WAS",
+       "destCityName": "Washington",
+       "countryCode": "US",
+       "airline": "UA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 5,
+       "stale": false,
+       "estimate": false,
+       "link": "/search/IAD1503IAD1",
+       "gate": "Priceline"
+      }
+     ],
+     "estimate": true,
+     "missingLeg": false,
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Multi-city%20flights%20IAD%20to%20GIG%20on%202027-03-05%20and%20GIG%20to%20IAD%20on%202027-03-15"
+    }
+   ]
+  }
+ ],
+ "facts": {
+  "capital": "Brasília",
+  "population": 203000000,
+  "currency": "Brazilian real (BRL)",
+  "languages": [
+   "Portuguese"
+  ],
+  "flagEmoji": "🇧🇷",
+  "summary": "São Paulo's food scene, Rio's beaches and the Amazon, in a country larger than the contiguous US.",
+  "wikiUrl": "https://en.wikipedia.org/wiki/Brazil"
+ }
+}

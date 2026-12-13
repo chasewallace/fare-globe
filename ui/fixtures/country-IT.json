@@ -1,0 +1,118 @@
+{
+ "asOf": "2026-12-13T12:00:00Z",
+ "country": {
+  "cc": "IT",
+  "name": "Italy"
+ },
+ "fares": [
+  {
+   "price": 540,
+   "depart": "2027-03-02",
+   "return": "2027-03-10",
+   "oneWay": false,
+   "originAirport": "IAD",
+   "destAirport": "FCO",
+   "destCity": "ROM",
+   "destCityName": "Rome",
+   "countryCode": "IT",
+   "airline": "ITA",
+   "stops": 0,
+   "market": "us",
+   "seenDaysAgo": 1,
+   "stale": false,
+   "estimate": false,
+   "link": "/search/IAD0203FCO10031",
+   "gate": "airline site",
+   "options": [
+    {
+     "structure": "round-trip",
+     "label": "round trip",
+     "total": 540,
+     "legs": [
+      {
+       "price": 540,
+       "depart": "2027-03-02",
+       "return": "2027-03-10",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "FCO",
+       "destCity": "ROM",
+       "destCityName": "Rome",
+       "countryCode": "IT",
+       "airline": "ITA",
+       "stops": 0,
+       "market": "us",
+       "seenDaysAgo": 1,
+       "stale": false,
+       "estimate": false,
+       "link": "/search/IAD0203FCO10031",
+       "gate": "airline site"
+      }
+     ],
+     "estimate": false,
+     "missingLeg": false,
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20FCO%20on%202027-03-02%20through%202027-03-10"
+    },
+    {
+     "structure": "two-one-ways",
+     "label": "est., two one-ways",
+     "total": 590,
+     "legs": [
+      {
+       "price": 307,
+       "depart": "2027-03-02",
+       "return": null,
+       "oneWay": true,
+       "originAirport": "IAD",
+       "destAirport": "FCO",
+       "destCity": "ROM",
+       "destCityName": "Rome",
+       "countryCode": "IT",
+       "airline": "UA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 2,
+       "stale": false,
+       "estimate": false,
+       "link": "/search/IAD0203FCO1",
+       "gate": "airline site"
+      },
+      {
+       "price": 283,
+       "depart": "2027-03-10",
+       "return": null,
+       "oneWay": true,
+       "originAirport": "FCO",
+       "destAirport": "IAD",
+       "destCity": "WAS",
+       "destCityName": "Washington",
+       "countryCode": "US",
+       "airline": "UA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 3,
+       "stale": false,
+       "estimate": false,
+       "link": "/search/IAD1003IAD1",
+       "gate": "Priceline"
+      }
+     ],
+     "estimate": true,
+     "missingLeg": false,
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Multi-city%20flights%20IAD%20to%20FCO%20on%202027-03-02%20and%20FCO%20to%20IAD%20on%202027-03-10"
+    }
+   ]
+  }
+ ],
+ "facts": {
+  "capital": "Rome",
+  "population": 59000000,
+  "currency": "Euro (€)",
+  "languages": [
+   "Italian"
+  ],
+  "flagEmoji": "🇮🇹",
+  "summary": "Rome's ruins, Florence's galleries, Venice's canals and the Amalfi coast, all linked by fast trains.",
+  "wikiUrl": "https://en.wikipedia.org/wiki/Italy"
+ }
+}

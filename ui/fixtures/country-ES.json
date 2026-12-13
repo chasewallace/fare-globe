@@ -1,0 +1,114 @@
+{
+ "asOf": "2026-12-13T12:00:00Z",
+ "country": {
+  "cc": "ES",
+  "name": "Spain"
+ },
+ "fares": [
+  {
+   "price": 455,
+   "depart": "2027-02-02",
+   "return": "2027-02-11",
+   "oneWay": false,
+   "originAirport": "IAD",
+   "destAirport": "MAD",
+   "destCity": "MAD",
+   "destCityName": "Madrid",
+   "countryCode": "ES",
+   "airline": "IB",
+   "stops": 0,
+   "market": "us",
+   "seenDaysAgo": 4,
+   "stale": false,
+   "estimate": false,
+   "link": "/search/IAD0202MAD11021",
+   "gate": "Trip.com",
+   "options": [
+    {
+     "structure": "round-trip",
+     "label": "round trip",
+     "total": 455,
+     "legs": [
+      {
+       "price": 455,
+       "depart": "2027-02-02",
+       "return": "2027-02-11",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "MAD",
+       "destCity": "MAD",
+       "destCityName": "Madrid",
+       "countryCode": "ES",
+       "airline": "IB",
+       "stops": 0,
+       "market": "us",
+       "seenDaysAgo": 4,
+       "stale": false,
+       "estimate": false,
+       "link": "/search/IAD0202MAD11021",
+       "gate": "Trip.com"
+      }
+     ],
+     "estimate": false,
+     "missingLeg": false,
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20MAD%20on%202027-02-02%20through%202027-02-11",
+     "positioning": {
+      "origin": "NYC",
+      "groundCost": 40,
+      "groundHint": "bus",
+      "savings": 64
+     }
+    },
+    {
+     "structure": "two-one-ways",
+     "label": "est., two one-ways",
+     "total": 498,
+     "legs": [
+      {
+       "price": 259,
+       "depart": "2027-02-02",
+       "return": null,
+       "oneWay": true,
+       "originAirport": "IAD",
+       "destAirport": "MAD",
+       "destCity": "MAD",
+       "destCityName": "Madrid",
+       "countryCode": "ES",
+       "airline": "UA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 5,
+       "stale": false,
+       "estimate": false,
+       "link": "/search/IAD0202MAD1",
+       "gate": "Trip.com"
+      },
+      {
+       "price": 239,
+       "depart": "2027-02-11",
+       "return": null,
+       "oneWay": true,
+       "originAirport": "MAD",
+       "destAirport": "IAD",
+       "destCity": "WAS",
+       "destCityName": "Washington",
+       "countryCode": "US",
+       "airline": "UA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 6,
+       "stale": false,
+       "estimate": false,
+       "link": "/search/IAD1102IAD1",
+       "gate": "Priceline"
+      }
+     ],
+     "estimate": true,
+     "missingLeg": false,
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Multi-city%20flights%20IAD%20to%20MAD%20on%202027-02-02%20and%20MAD%20to%20IAD%20on%202027-02-11"
+    }
+   ]
+  }
+ ],
+ "facts": null
+}

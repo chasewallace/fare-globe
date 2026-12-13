@@ -1,0 +1,277 @@
+{
+ "asOf": "2026-12-13T12:00:00Z",
+ "country": {
+  "cc": "AR",
+  "name": "Argentina"
+ },
+ "fares": [
+  {
+   "price": 780,
+   "depart": "2027-03-06",
+   "return": "2027-03-17",
+   "oneWay": false,
+   "originAirport": "IAD",
+   "destAirport": "EZE",
+   "destCity": "BUE",
+   "destCityName": "Buenos Aires",
+   "countryCode": "AR",
+   "airline": "AR",
+   "stops": 1,
+   "market": "us",
+   "seenDaysAgo": 3,
+   "stale": false,
+   "estimate": false,
+   "link": "/search/IAD0603EZE17031",
+   "gate": "Kiwi.com",
+   "deepLink": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20EZE%20on%202027-03-06%20through%202027-03-17",
+   "options": [
+    {
+     "structure": "round-trip",
+     "label": "round trip",
+     "total": 780,
+     "legs": [
+      {
+       "price": 780,
+       "depart": "2027-03-06",
+       "return": "2027-03-17",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "EZE",
+       "destCity": "BUE",
+       "destCityName": "Buenos Aires",
+       "countryCode": "AR",
+       "airline": "AR",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 3,
+       "stale": false,
+       "estimate": false,
+       "link": "/search/IAD0603EZE17031",
+       "gate": "Kiwi.com",
+       "deepLink": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20EZE%20on%202027-03-06%20through%202027-03-17"
+      }
+     ],
+     "estimate": false,
+     "missingLeg": false,
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20EZE%20on%202027-03-06%20through%202027-03-17"
+    },
+    {
+     "structure": "two-one-ways",
+     "label": "est., two one-ways",
+     "total": 812,
+     "legs": [
+      {
+       "price": 422,
+       "depart": "2027-03-06",
+       "return": null,
+       "oneWay": true,
+       "originAirport": "IAD",
+       "destAirport": "EZE",
+       "destCity": "BUE",
+       "destCityName": "Buenos Aires",
+       "countryCode": "AR",
+       "airline": "UA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 4,
+       "stale": false,
+       "estimate": false,
+       "link": "/search/IAD0603EZE1",
+       "gate": "Kiwi.com"
+      },
+      {
+       "price": 390,
+       "depart": "2027-03-17",
+       "return": null,
+       "oneWay": true,
+       "originAirport": "EZE",
+       "destAirport": "IAD",
+       "destCity": "WAS",
+       "destCityName": "Washington",
+       "countryCode": "US",
+       "airline": "UA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 5,
+       "stale": false,
+       "estimate": false,
+       "link": "/search/IAD1703IAD1",
+       "gate": "Priceline"
+      }
+     ],
+     "estimate": true,
+     "missingLeg": false,
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Multi-city%20flights%20IAD%20to%20EZE%20on%202027-03-06%20and%20EZE%20to%20IAD%20on%202027-03-17"
+    }
+   ]
+  },
+  {
+   "price": 845,
+   "depart": "2027-04-08",
+   "return": "2027-04-18",
+   "oneWay": false,
+   "originAirport": "IAD",
+   "destAirport": "COR",
+   "destCity": "COR",
+   "destCityName": "Córdoba",
+   "countryCode": "AR",
+   "airline": "LA",
+   "stops": 2,
+   "market": "us",
+   "seenDaysAgo": 4,
+   "stale": false,
+   "estimate": false,
+   "link": "/search/IAD0804COR18041",
+   "gate": "airline site",
+   "options": [
+    {
+     "structure": "round-trip",
+     "label": "round trip",
+     "total": 845,
+     "legs": [
+      {
+       "price": 845,
+       "depart": "2027-04-08",
+       "return": "2027-04-18",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "COR",
+       "destCity": "COR",
+       "destCityName": "Córdoba",
+       "countryCode": "AR",
+       "airline": "LA",
+       "stops": 2,
+       "market": "us",
+       "seenDaysAgo": 4,
+       "stale": false,
+       "estimate": false,
+       "link": "/search/IAD0804COR18041",
+       "gate": "airline site"
+      }
+     ],
+     "estimate": false,
+     "missingLeg": false,
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20COR%20on%202027-04-08%20through%202027-04-18"
+    },
+    {
+     "structure": "two-one-ways",
+     "label": "two one-ways",
+     "total": null,
+     "legs": [],
+     "estimate": false,
+     "missingLeg": true,
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=One%20way%20flights%20from%20IAD%20to%20COR%20on%202027-04-08"
+    }
+   ]
+  },
+  {
+   "price": 902,
+   "depart": "2027-03-20",
+   "return": "2027-03-30",
+   "oneWay": false,
+   "originAirport": "IAD",
+   "destAirport": "MDZ",
+   "destCity": "MDZ",
+   "destCityName": "Mendoza",
+   "countryCode": "AR",
+   "airline": "LA",
+   "stops": 2,
+   "market": "us",
+   "seenDaysAgo": 9,
+   "stale": true,
+   "estimate": false,
+   "link": "/search/IAD2003MDZ30031",
+   "gate": "airline site",
+   "options": [
+    {
+     "structure": "round-trip",
+     "label": "round trip",
+     "total": 902,
+     "legs": [
+      {
+       "price": 902,
+       "depart": "2027-03-20",
+       "return": "2027-03-30",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "MDZ",
+       "destCity": "MDZ",
+       "destCityName": "Mendoza",
+       "countryCode": "AR",
+       "airline": "LA",
+       "stops": 2,
+       "market": "us",
+       "seenDaysAgo": 9,
+       "stale": true,
+       "estimate": false,
+       "link": "/search/IAD2003MDZ30031",
+       "gate": "airline site"
+      }
+     ],
+     "estimate": false,
+     "missingLeg": false,
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20MDZ%20on%202027-03-20%20through%202027-03-30"
+    },
+    {
+     "structure": "two-one-ways",
+     "label": "est., two one-ways",
+     "total": 960,
+     "legs": [
+      {
+       "price": 499,
+       "depart": "2027-03-20",
+       "return": null,
+       "oneWay": true,
+       "originAirport": "IAD",
+       "destAirport": "MDZ",
+       "destCity": "MDZ",
+       "destCityName": "Mendoza",
+       "countryCode": "AR",
+       "airline": "UA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 10,
+       "stale": true,
+       "estimate": false,
+       "link": "/search/IAD2003MDZ1",
+       "gate": "airline site"
+      },
+      {
+       "price": 461,
+       "depart": "2027-03-30",
+       "return": null,
+       "oneWay": true,
+       "originAirport": "MDZ",
+       "destAirport": "IAD",
+       "destCity": "WAS",
+       "destCityName": "Washington",
+       "countryCode": "US",
+       "airline": "UA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 11,
+       "stale": true,
+       "estimate": false,
+       "link": "/search/IAD3003IAD1",
+       "gate": "Priceline"
+      }
+     ],
+     "estimate": true,
+     "missingLeg": false,
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Multi-city%20flights%20IAD%20to%20MDZ%20on%202027-03-20%20and%20MDZ%20to%20IAD%20on%202027-03-30"
+    }
+   ]
+  }
+ ],
+ "facts": {
+  "capital": "Buenos Aires",
+  "population": 46000000,
+  "currency": "Argentine peso (ARS)",
+  "languages": [
+   "Spanish"
+  ],
+  "flagEmoji": "🇦🇷",
+  "summary": "Tango and steakhouses in Buenos Aires, wine country around Mendoza, Iguazú Falls in the north and Patagonia's glaciers in the south.",
+  "wikiUrl": "https://en.wikipedia.org/wiki/Argentina"
+ }
+}
