@@ -45,6 +45,16 @@ jobs:
           TRAVELPAYOUTS_TOKEN: ${{ secrets.TRAVELPAYOUTS_TOKEN }}
         run: npm run export -- --max-calls 850
 
+      # Saved trips (docs/trip-builder-spec.md §6.4-6.5): re-price each trips/<id>.json from tonight's fares,
+      # keep its history, send ntfy price-drop alerts (tag "trip"), write public/api/trips/<id>.json. No
+      # Travelpayouts calls (the trip pulls ran inside the export's budget). Does nothing while TRIPS.enabled
+      # is false. Skips sending when the NTFY_TOPIC secret is unset, and never blocks the snapshot commit.
+      - name: Trip watches
+        continue-on-error: true
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: npx tsx scripts/trip-watch.ts
+
       - name: Build (sanity check that the site builds with the new snapshot)
         run: npm run build
 

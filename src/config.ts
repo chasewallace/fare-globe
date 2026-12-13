@@ -122,3 +122,12 @@ export const NONDC = {
   routes: readonly { from: string; to: readonly string[] }[];
   dueSlackHours: number;
 };
+
+export const TRIPS = {
+  enabled: false,            // backend half of the flag (§9)
+  nightlyMax: 120,           // all saved trips together
+  perTripMax: 30,            // one trip per night
+  dailyUntilDays: 60,        // trips whose first departure is within 60 days: every night; else every 2nd night
+  altMinNetSavingsUsd: 100, driveUsdPerHour: 25,
+  alertPct: 0.10, alertUsd: 75,
+} as const;
