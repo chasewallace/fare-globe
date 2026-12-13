@@ -52,6 +52,7 @@ jobs:
         continue-on-error: true
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          ALERTS_ENABLED: ${{ vars.ALERTS_ENABLED }}
         run: npx tsx scripts/alerts.ts
 
       - name: Build (sanity check that the site builds with the new snapshot)
