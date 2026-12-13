@@ -1,0 +1,342 @@
+{
+ "asOf": "2026-12-13T12:00:00Z",
+ "combos": [
+  {
+   "cityA": "SCL",
+   "cityAName": "Santiago",
+   "countryA": "CL",
+   "cityB": "BUE",
+   "cityBName": "Buenos Aires",
+   "countryB": "AR",
+   "groundKm": 1140,
+   "groundHint": "by ground ~20 h",
+   "options": [
+    {
+     "structure": "rt-a-ground-back",
+     "label": "round trip to SCL + bus back",
+     "total": 760,
+     "legs": [
+      {
+       "price": 760,
+       "depart": "2027-03-10",
+       "return": "2027-03-20",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "SCL",
+       "destCity": "SCL",
+       "destCityName": "Santiago",
+       "countryCode": "CL",
+       "airline": "LA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 2,
+       "stale": false,
+       "estimate": false
+      }
+     ],
+     "estimate": false,
+     "missingLeg": false,
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20SCL%20on%202027-03-10%20through%202027-03-20"
+    },
+    {
+     "structure": "rt-b-ground-start",
+     "label": "round trip to BUE + bus out",
+     "total": 1116,
+     "legs": [
+      {
+       "price": 1116,
+       "depart": "2027-03-10",
+       "return": "2027-03-21",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "EZE",
+       "destCity": "BUE",
+       "destCityName": "Buenos Aires",
+       "countryCode": "AR",
+       "airline": "AR",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 2,
+       "stale": false,
+       "estimate": false
+      }
+     ],
+     "estimate": false,
+     "missingLeg": false,
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20EZE%20on%202027-03-10%20through%202027-03-21"
+    },
+    {
+     "structure": "two-one-ways",
+     "label": "est., two one-ways",
+     "total": 1135,
+     "legs": [
+      {
+       "price": 560,
+       "depart": "2027-03-10",
+       "return": null,
+       "oneWay": true,
+       "originAirport": "IAD",
+       "destAirport": "SCL",
+       "destCity": "SCL",
+       "destCityName": "Santiago",
+       "countryCode": "CL",
+       "airline": "LA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 2,
+       "stale": false,
+       "estimate": false
+      },
+      {
+       "price": 575,
+       "depart": "2027-03-21",
+       "return": null,
+       "oneWay": true,
+       "originAirport": "EZE",
+       "destAirport": "IAD",
+       "destCity": "WAS",
+       "destCityName": "Washington",
+       "countryCode": "US",
+       "airline": "AR",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 4,
+       "stale": false,
+       "estimate": false
+      }
+     ],
+     "estimate": true,
+     "missingLeg": false,
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Multi-city%20flights%20IAD%20to%20SCL%20on%202027-03-10%20and%20EZE%20to%20IAD%20on%202027-03-21"
+    },
+    {
+     "structure": "open-jaw-estimate",
+     "label": "open-jaw estimate",
+     "total": 1219,
+     "legs": [
+      {
+       "price": 560,
+       "depart": "2027-03-10",
+       "return": null,
+       "oneWay": true,
+       "originAirport": "IAD",
+       "destAirport": "SCL",
+       "destCity": "SCL",
+       "destCityName": "Santiago",
+       "countryCode": "CL",
+       "airline": "LA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 2,
+       "stale": false,
+       "estimate": false
+      },
+      {
+       "price": 575,
+       "depart": "2027-03-21",
+       "return": null,
+       "oneWay": true,
+       "originAirport": "EZE",
+       "destAirport": "IAD",
+       "destCity": "WAS",
+       "destCityName": "Washington",
+       "countryCode": "US",
+       "airline": "AR",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 4,
+       "stale": false,
+       "estimate": false
+      }
+     ],
+     "estimate": true,
+     "missingLeg": false,
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Multi-city%20flights%20IAD%20to%20SCL%20on%202027-03-10%20and%20EZE%20to%20IAD%20on%202027-03-21"
+    }
+   ],
+   "headline": {
+    "structure": "rt-a-ground-back",
+    "label": "round trip to SCL + bus back",
+    "total": 760,
+    "legs": [
+     {
+      "price": 760,
+      "depart": "2027-03-10",
+      "return": "2027-03-20",
+      "oneWay": false,
+      "originAirport": "IAD",
+      "destAirport": "SCL",
+      "destCity": "SCL",
+      "destCityName": "Santiago",
+      "countryCode": "CL",
+      "airline": "LA",
+      "stops": 1,
+      "market": "us",
+      "seenDaysAgo": 2,
+      "stale": false,
+      "estimate": false
+     }
+    ],
+    "estimate": false,
+    "missingLeg": false,
+    "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20SCL%20on%202027-03-10%20through%202027-03-20"
+   },
+   "groundMode": "bus"
+  },
+  {
+   "cityA": "SCL",
+   "cityAName": "Santiago",
+   "countryA": "CL",
+   "cityB": "MDZ",
+   "cityBName": "Mendoza",
+   "countryB": "AR",
+   "groundKm": 360,
+   "groundHint": "by ground ~7 h",
+   "options": [
+    {
+     "structure": "rt-a-ground-back",
+     "label": "round trip to SCL + bus back",
+     "total": 760,
+     "legs": [
+      {
+       "price": 760,
+       "depart": "2027-03-10",
+       "return": "2027-03-20",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "SCL",
+       "destCity": "SCL",
+       "destCityName": "Santiago",
+       "countryCode": "CL",
+       "airline": "LA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 2,
+       "stale": false,
+       "estimate": false
+      }
+     ],
+     "estimate": false,
+     "missingLeg": false,
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20SCL%20on%202027-03-10%20through%202027-03-20"
+    },
+    {
+     "structure": "two-one-ways",
+     "label": "est., two one-ways",
+     "total": 1261,
+     "legs": [
+      {
+       "price": 560,
+       "depart": "2027-03-10",
+       "return": null,
+       "oneWay": true,
+       "originAirport": "IAD",
+       "destAirport": "SCL",
+       "destCity": "SCL",
+       "destCityName": "Santiago",
+       "countryCode": "CL",
+       "airline": "LA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 2,
+       "stale": false,
+       "estimate": false
+      },
+      {
+       "price": 701,
+       "depart": "2027-03-20",
+       "return": null,
+       "oneWay": true,
+       "originAirport": "MDZ",
+       "destAirport": "IAD",
+       "destCity": "WAS",
+       "destCityName": "Washington",
+       "countryCode": "US",
+       "airline": "LA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 12,
+       "stale": true,
+       "estimate": false
+      }
+     ],
+     "estimate": true,
+     "missingLeg": false,
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Multi-city%20flights%20IAD%20to%20SCL%20on%202027-03-10%20and%20MDZ%20to%20IAD%20on%202027-03-20"
+    },
+    {
+     "structure": "open-jaw-estimate",
+     "label": "open-jaw estimate",
+     "total": 1345,
+     "legs": [
+      {
+       "price": 560,
+       "depart": "2027-03-10",
+       "return": null,
+       "oneWay": true,
+       "originAirport": "IAD",
+       "destAirport": "SCL",
+       "destCity": "SCL",
+       "destCityName": "Santiago",
+       "countryCode": "CL",
+       "airline": "LA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 2,
+       "stale": false,
+       "estimate": false
+      },
+      {
+       "price": 701,
+       "depart": "2027-03-20",
+       "return": null,
+       "oneWay": true,
+       "originAirport": "MDZ",
+       "destAirport": "IAD",
+       "destCity": "WAS",
+       "destCityName": "Washington",
+       "countryCode": "US",
+       "airline": "LA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 12,
+       "stale": true,
+       "estimate": false
+      }
+     ],
+     "estimate": true,
+     "missingLeg": false,
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Multi-city%20flights%20IAD%20to%20SCL%20on%202027-03-10%20and%20MDZ%20to%20IAD%20on%202027-03-20"
+    }
+   ],
+   "headline": {
+    "structure": "rt-a-ground-back",
+    "label": "round trip to SCL + bus back",
+    "total": 760,
+    "legs": [
+     {
+      "price": 760,
+      "depart": "2027-03-10",
+      "return": "2027-03-20",
+      "oneWay": false,
+      "originAirport": "IAD",
+      "destAirport": "SCL",
+      "destCity": "SCL",
+      "destCityName": "Santiago",
+      "countryCode": "CL",
+      "airline": "LA",
+      "stops": 1,
+      "market": "us",
+      "seenDaysAgo": 2,
+      "stale": false,
+      "estimate": false
+     }
+    ],
+    "estimate": false,
+    "missingLeg": false,
+    "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20SCL%20on%202027-03-10%20through%202027-03-20"
+   },
+   "groundMode": "bus"
+  }
+ ]
+}

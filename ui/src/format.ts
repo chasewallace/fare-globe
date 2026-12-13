@@ -87,12 +87,18 @@ export function seenText(seenDaysAgo: number | null | undefined): string {
 }
 
 /**
- * Product rule (Dec 13): old fares are never hidden or greyed; only the age tag is muted.
- * A fare's age tag is muted when it was seen more than 7 days ago (or the backend says stale).
+ * Spec §8 (Dec 13): old fares are never greyed, dimmed or hidden. Age only changes the age text:
+ * under 24h the line reads "as of 2h ago"; from 24h on it reads "Seen N days ago" in a slightly
+ * muted tag. The price, pill and map color never change with age.
  */
-export const MUTED_AFTER_DAYS = 7;
-export function isAgeMuted(seenDaysAgo: number, stale = false): boolean {
-  return stale || seenDaysAgo > MUTED_AFTER_DAYS;
+export function isSeenOld(seenDaysAgo: number | null | undefined): boolean {
+  return typeof seenDaysAgo === "number" && Number.isFinite(seenDaysAgo) && seenDaysAgo >= 1;
+}
+
+/** "Seen 3 days ago" (capitalised tag form). */
+export function seenTag(seenDaysAgo: number): string {
+  const n = Math.floor(seenDaysAgo);
+  return n === 1 ? "Seen 1 day ago" : `Seen ${n} days ago`;
 }
 
 /** "Fetched 2:14 PM ET" for the tap-to-reveal absolute time. */
@@ -182,7 +188,32 @@ export function googleFlightsLink(f: {
   return `https://www.google.com/travel/flights?q=${encodeURIComponent(q)}`;
 }
 
-/** The "check live" target for a fare: backend deep link, else a Google Flights search. */
-export function checkLiveUrl(f: Parameters<typeof googleFlightsLink>[0] & { deepLink?: string }): string {
-  return f.deepLink && /^https:\/\//.test(f.deepLink) ? f.deepLink : googleFlightsLink(f);
+/** Google Flights multi-city search for a ticket made of several one-way legs. */
+export function googleFlightsMultiCity(legs: { originAirport: string; destAirport: string; depart: string }[]): string {
+  const parts = legs.map((l) => `${l.originAirport} to ${l.destAirport} on ${l.depart}`);
+  const q = `Multi-city flights ${parts.join(", ")}`;
+  return `https://www.google.com/travel/flights?q=${encodeURIComponent(q)}`;
+}
+
+const GF = /^https:\/\/www\.google\.com\/travel\/flights/;
+
+/** "Check live" for one fare: Google Flights for that exact route and dates (product, Dec 13). */
+export function checkLiveUrl(f: Parameters<typeof googleFlightsLink>[0]): string {
+  return googleFlightsLink(f);
+}
+
+/**
+ * "Check live" for a trip option. A single round-trip ticket gets the plain route search; anything
+ * made of several tickets gets a multi-city search. The backend's googleFlightsUrl wins when it is a
+ * Google Flights URL.
+ */
+export function optionCheckLiveUrl(o: {
+  structure: string;
+  googleFlightsUrl?: string;
+  legs: { originAirport: string; destAirport: string; depart: string; return: string | null }[];
+}): string | null {
+  if (o.googleFlightsUrl && GF.test(o.googleFlightsUrl)) return o.googleFlightsUrl;
+  if (!o.legs.length) return null;
+  if (o.legs.length === 1) return googleFlightsLink(o.legs[0]);
+  return googleFlightsMultiCity(o.legs);
 }

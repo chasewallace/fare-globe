@@ -1,0 +1,51 @@
+// Vite plugin: emits sw.js from ui/sw-template.js with the app-shell precache list and a version
+// hash filled in at build time. Fixture chunks (sample data) are never precached.
+import { createHash } from "node:crypto";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join, relative, sep } from "node:path";
+import type { Plugin, ResolvedConfig } from "vite";
+
+const SKIP_PUBLIC = [/^generated\/textures\/standard-4096\.jpg$/, /^generated\/places\.json$/, /^startup\//];
+
+function walk(dir: string, base = dir): string[] {
+  const out: string[] = [];
+  for (const name of readdirSync(dir)) {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) out.push(...walk(p, base));
+    else out.push(relative(base, p).split(sep).join("/"));
+  }
+  return out;
+}
+
+export function serviceWorkerPlugin(): Plugin {
+  let config: ResolvedConfig;
+  return {
+    name: "fare-globe-sw",
+    apply: "build",
+    configResolved(c) {
+      config = c;
+    },
+    generateBundle(_opts, bundle) {
+      const files = new Set<string>(["/"]);
+      for (const name of Object.keys(bundle)) {
+        if (name.startsWith("assets/fixtures/") || name.endsWith(".map")) continue;
+        files.add("/" + name);
+      }
+      try {
+        for (const f of walk(config.publicDir)) {
+          if (SKIP_PUBLIC.some((r) => r.test(f)) || f.startsWith(".")) continue;
+          files.add("/" + f);
+        }
+      } catch {
+        /* no public dir */
+      }
+      const list = [...files].sort();
+      const version = createHash("sha256").update(list.join("\n")).digest("hex").slice(0, 12);
+      const template = readFileSync(join(config.root, "sw-template.js"), "utf8");
+      const source = template
+        .replace("__PRECACHE__", JSON.stringify(list))
+        .replace("__VERSION__", JSON.stringify(version));
+      this.emitFile({ type: "asset", fileName: "sw.js", source });
+    },
+  };
+}

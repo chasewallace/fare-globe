@@ -53,3 +53,11 @@ export function cheapCutoff(prices: number[]): number | null {
   const n = Math.max(1, Math.ceil(xs.length * 0.25));
   return xs[n - 1];
 }
+
+/**
+ * Globe only: a country whose fare was last seen more than this many days ago is painted at a lower
+ * fill opacity, because the map shows no age text. Lists and cards never grey old fares. Set to
+ * Infinity to turn it off. (Reversible default, see the PR's Pushback section.)
+ */
+export const GLOBE_OLD_FARE_DAYS = 7;
+export const GLOBE_OLD_FARE_ALPHA_FACTOR = 0.55;

@@ -1,0 +1,556 @@
+// Sheet content: the home list (Anywhere / Country / Dates), the country card and the combo card.
+// Render functions return HTML strings; main.ts wires the data-action attributes.
+import { allCountries, countryInfo, countryName, countryRegion, NOT_A_DESTINATION } from "./countries";
+import { esc, extLink } from "./dom";
+import {
+  addMonths,
+  asOfText,
+  bestMonthsText,
+  checkLiveUrl,
+  fetchedText,
+  formatDateRange,
+  formatDelta,
+  formatKm,
+  formatPopulation,
+  formatPrice,
+  googleFlightsMultiCity,
+  isSeenOld,
+  joinLanguages,
+  monthShort,
+  nights,
+  nightsLabel,
+  optionCheckLiveUrl,
+  seenTag,
+} from "./format";
+import { countryOfAirport } from "./geo";
+import { countryRef, stopoverPrograms, visaText } from "./ref";
+import {
+  FOUR_STRUCTURES,
+  optionDelta,
+  positioningText,
+  showPositioning,
+  tagsFor,
+  type Tag,
+} from "./rules";
+import { bandFor, colorFor } from "./scale";
+import { buildRoute, comboTitle, headlineOf, sortOptions, ticketCount, type Route } from "./trip";
+import type { Combo, CountryResponse, Fare, GlobeResponse, Option, Range, Structure } from "./types";
+import { isVisited } from "./visited";
+
+export type View = "anywhere" | "country" | "dates";
+
+export const FLAGS = {
+  // v1 additions; each can be switched off without breaking the rest (?flags=-visa,-chains ...)
+  visited: true,
+  visa: true,
+  bestMonths: true,
+  layovers: true,
+  chains: true,
+  positioning: true,
+  deals: true,
+};
+
+const AIRPORT_NAMES: Record<string, string> = {
+  IAD: "Washington Dulles",
+  DCA: "Reagan National",
+  BWI: "Baltimore/Washington",
+};
+
+const STRUCTURE_NAMES: Record<Structure, string> = {
+  "open-jaw-estimate": "Open-jaw ticket",
+  "two-one-ways": "Two one-ways",
+  "rt-a-ground-back": "Round trip to A + ground back",
+  "rt-b-ground-start": "Round trip to B + ground first",
+  "round-trip": "Round trip",
+  "three-city-chain": "3-city trip",
+};
+
+const MODE_LABEL = { bus: "Bus", train: "Train", ferry: "Ferry" } as const;
+
+export function structureName(o: Pick<Option, "structure">, c?: Combo): string {
+  if (!c) return STRUCTURE_NAMES[o.structure];
+  const mode = c.groundMode ? MODE_LABEL[c.groundMode].toLowerCase() : "ground";
+  switch (o.structure) {
+    case "rt-a-ground-back":
+      return `Round trip to ${c.cityA} + ${mode} back`;
+    case "rt-b-ground-start":
+      return `Round trip to ${c.cityB} + ${mode} first`;
+    case "open-jaw-estimate":
+      return `Open-jaw into ${c.cityA}, home from ${c.cityB}`;
+    case "two-one-ways":
+      return `Two one-ways: ${c.cityA} in, ${c.cityB} home`;
+    case "three-city-chain":
+      return (c.stops ?? []).map((s) => s.city).join(" → ") || STRUCTURE_NAMES[o.structure];
+    default:
+      return STRUCTURE_NAMES[o.structure];
+  }
+}
+
+// ---- shared pieces ----------------------------------------------------------------------------
+
+export function tagHtml(t: Tag): string {
+  if (t.kind === "deal") return `<span class="deal"><b>DEAL</b> ${esc(t.text)}</span>`;
+  if (t.kind === "stop" && t.country)
+    return `<button type="button" class="tag tag-stop" data-action="open" data-cc="${esc(t.country)}">${esc(t.text)}</button>`;
+  return `<span class="tag tag-${t.kind}">${esc(t.text)}</span>`;
+}
+
+export function fareTags(f: Fare): Tag[] {
+  const tags = tagsFor(f, {
+    countryOfAirport: FLAGS.layovers ? countryOfAirport : undefined,
+    programs: FLAGS.layovers ? stopoverPrograms() : undefined,
+  });
+  return tags.filter((t) => (t.kind === "deal" ? FLAGS.deals : true));
+}
+
+/**
+ * "Indicative · as of 2h ago" or "Indicative · seen 3 days ago" (muted), plus an Estimate tag and a
+ * "Check live" link. Old fares are never greyed (spec §8, product rule 1).
+ */
+export function ageLine(
+  asOf: string | null,
+  seenDaysAgo: number | null | undefined,
+  opts: { estimate?: boolean; url?: string | null; extraTags?: Tag[] } = {},
+): string {
+  const old = isSeenOld(seenDaysAgo) || (opts.estimate && seenDaysAgo != null);
+  const age = old
+    ? `<span class="seen">${esc(seenTag(seenDaysAgo ?? 0).replace(/^Seen/, "seen"))}</span>`
+    : asOf
+      ? `<button type="button" class="age" data-action="age" data-asof="${esc(asOf)}">${esc(asOfText(asOf).replace(/^Indicative · /, ""))}</button>`
+      : "";
+  const tags = [...(opts.estimate ? [{ kind: "estimate", text: "Estimate" } as Tag] : []), ...(opts.extraTags ?? [])];
+  return `<div class="ageline"><span>Indicative · </span>${age}${tags.map(tagHtml).join("")}${extLink(
+    opts.url,
+    "Check live",
+    "link checklive",
+  )}</div>`;
+}
+
+const dot = (price: number | null | undefined) => `<span class="band-dot" style="--c:${colorFor(price)}"></span>`;
+
+// ---- home -------------------------------------------------------------------------------------
+
+export interface HomeModel {
+  view: View;
+  range: Range;
+  pickerOpen: boolean;
+  globe: GlobeResponse | null;
+  fares: Fare[] | null; // ranked list for Anywhere/Dates
+  loading: boolean;
+  error: string | null;
+  cached: boolean;
+  fixtures: boolean;
+}
+
+export function segmented(view: View): string {
+  const item = (v: View, label: string) =>
+    `<button type="button" role="tab" aria-selected="${view === v}" class="seg-item${view === v ? " on" : ""}" data-action="view" data-view="${v}">${label}</button>`;
+  return `<div class="seg" role="tablist" data-view="${view}"><span class="seg-thumb"></span>${item("anywhere", "Anywhere")}${item(
+    "country",
+    "Country",
+  )}${item("dates", "Dates")}</div>`;
+}
+
+export function homeHtml(m: HomeModel): string {
+  const asOf = m.globe?.asOf ?? null;
+  const meta = `<div class="meta"><span class="from">From DCA · IAD · BWI</span>${
+    asOf
+      ? `<button type="button" class="age" data-action="age" data-asof="${esc(asOf)}">${esc(asOfText(asOf))}</button>`
+      : ""
+  }</div>${
+    m.cached && asOf
+      ? `<div class="warn"><span class="warn-dot"></span>Couldn't refresh · showing ${esc(asOfText(asOf).replace("Indicative · ", ""))}</div>`
+      : ""
+  }`;
+  let body = "";
+  if (m.view === "dates") body += rangeRow(m);
+  if (m.view === "dates" && m.pickerOpen) return segmented(m.view) + meta + body + monthPicker(m.range);
+  if (m.error && !m.fares) {
+    body += `<div class="empty"><div class="empty-title">Couldn't load fares</div><div class="empty-sub">${esc(
+      m.error,
+    )}</div><button type="button" class="link" data-action="retry">Try again</button></div>`;
+  } else if (m.view === "country") {
+    body += countryIndex(m.globe);
+  } else if (m.loading && !m.fares) {
+    body += `<div class="footnote">Loading fares…</div>` + skeletonRows(6);
+  } else if (m.fares && !m.fares.length) {
+    body += `<div class="empty"><div class="empty-title">No fares for these dates</div><div class="empty-sub">Try another range</div></div>`;
+  } else if (m.fares) {
+    body += `<ol class="rank-list">${m.fares.map((f, i) => rowHtml(f, i + 1)).join("")}</ol>`;
+  }
+  return segmented(m.view) + meta + body;
+}
+
+function skeletonRows(n: number) {
+  return `<div class="skeleton">${Array.from({ length: n }, () => `<div class="sk-row"><i></i><i></i><i></i></div>`).join("")}</div>`;
+}
+
+export function rowHtml(f: Fare, rank: number): string {
+  const tags = fareTags(f).slice(0, 2);
+  const sub = `${esc(f.originAirport)} · ${esc(formatDateRange(f.depart, f.return))}`;
+  return `<li><button type="button" class="row" data-action="open" data-cc="${esc(f.countryCode)}">
+    <span class="rank">${rank}</span>
+    <span class="main"><span class="name">${esc(countryName(f.countryCode))}</span><span class="sub">${tags
+      .filter((t) => t.kind === "deal")
+      .map(tagHtml)
+      .join("")}<span>${sub}</span>${tags
+      .filter((t) => t.kind !== "deal")
+      .map((t) => `<span class="tag tag-${t.kind}">${esc(t.text)}</span>`)
+      .join("")}</span></span>
+    <span class="right">${dot(f.price)}<span class="price">${esc(formatPrice(f.price, f.estimate))}</span></span>
+  </button></li>`;
+}
+
+/** Country view: every destination A–Z, with its cheapest fare or "No fare". */
+function countryIndex(g: GlobeResponse | null): string {
+  const list = allCountries()
+    .filter((c) => !NOT_A_DESTINATION.has(c.cc))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const rows = list
+    .map((c) => {
+      const f = g?.countries[c.cc]?.cheapest ?? null;
+      return `<li><button type="button" class="row row-compact" data-action="open" data-cc="${c.cc}">
+        <span class="main"><span class="name">${esc(c.name)}</span></span>
+        <span class="right">${dot(f?.price)}<span class="price${f ? "" : " none"}">${f ? esc(formatPrice(f.price, f.estimate)) : "No fare"}</span></span>
+      </button></li>`;
+    })
+    .join("");
+  return `<div class="caption">Tap a country on the globe, or pick one</div><ol class="rank-list index">${rows}</ol>`;
+}
+
+function rangeRow(m: HomeModel): string {
+  const r = m.range;
+  const text = r.from === r.to ? monthLabel(r.from) : `${monthLabel(r.from)} – ${monthLabel(r.to)}`;
+  return `<button type="button" class="range-row" data-action="picker" aria-expanded="${m.pickerOpen}">${esc(text)} <span class="chev">⌄</span></button>`;
+}
+
+const monthLabel = (ym: string) => `${monthShort(Number(ym.slice(5, 7)) - 1)} ${ym.slice(0, 4)}`;
+
+function monthPicker(r: Range): string {
+  const now = new Date();
+  const start = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  const cells: string[] = [];
+  let year = "";
+  for (let i = 0; i < 13; i++) {
+    const ym = addMonths(start, i);
+    if (ym.slice(0, 4) !== year) {
+      year = ym.slice(0, 4);
+      cells.push(`<div class="mp-year">${year}</div>`);
+    }
+    const inR = ym >= r.from && ym <= r.to;
+    const edge = ym === r.from || ym === r.to;
+    cells.push(
+      `<button type="button" class="mp-cell${inR ? " in" : ""}${edge ? " edge" : ""}${i === 0 ? " today" : ""}" data-action="month" data-ym="${ym}">${monthShort(
+        Number(ym.slice(5, 7)) - 1,
+      )}</button>`,
+    );
+  }
+  return `<div class="picker"><div class="footnote">Tap a first and last month. Cheapest in range.</div><div class="mp-grid">${cells.join(
+    "",
+  )}</div><button type="button" class="done" data-action="picker-done">Done</button></div>`;
+}
+
+// ---- country card -----------------------------------------------------------------------------
+
+export interface CountryModel {
+  cc: string;
+  data: CountryResponse | null;
+  combos: Combo[] | null;
+  globeFare: Fare | null; // shown immediately while /api/country loads
+  asOf: string | null;
+  loading: boolean;
+  error: string | null;
+  cached: boolean;
+  moreOpen: boolean;
+}
+
+export function cardHeader(title: string, sub: string, cc: string | null, closeAction = "close"): string {
+  const visitedBtn =
+    cc && FLAGS.visited && !NOT_A_DESTINATION.has(cc)
+      ? `<button type="button" class="visited-toggle${isVisited(cc) ? " on" : ""}" data-action="visited" data-cc="${esc(cc)}" aria-pressed="${isVisited(
+          cc,
+        )}"><span class="vt-circle"></span>Visited</button>`
+      : "";
+  return `<header class="card-head"><div class="titles"><h2>${esc(title)}</h2><div class="sub">${esc(sub)}</div></div>${visitedBtn}<button type="button" class="close" data-action="${closeAction}" aria-label="Close">×</button></header>`;
+}
+
+function cheapestOf(fares: Fare[]): Fare | null {
+  return fares.reduce<Fare | null>((a, f) => (!a || f.price < a.price ? f : a), null);
+}
+
+export function countryHtml(m: CountryModel): string {
+  const cc = m.cc;
+  const info = countryInfo(cc);
+  const name = m.data?.country.name || info?.name || cc;
+  const facts = m.data?.facts ?? null;
+  const flag = facts?.flagEmoji ? `${facts.flagEmoji} ` : "";
+  let html = cardHeader(`${flag}${name}`, countryRegion(cc), cc);
+  const fares = m.data?.fares ?? [];
+  const fare = cheapestOf(fares) ?? m.globeFare;
+  const asOf = m.data?.asOf ?? m.asOf;
+
+  if (NOT_A_DESTINATION.has(cc)) {
+    html += `<div class="nofare"><div class="nofare-title">Home</div><div class="sub">Fares start from Washington (DCA · IAD · BWI)</div></div>`;
+    return html;
+  }
+
+  if (fare) {
+    html += routeLine(fare);
+    const n = nights(fare.depart, fare.return);
+    const band = bandFor(fare.price);
+    html += `<div class="price-row"><div class="pr-left"><div class="dates">${esc(formatDateRange(fare.depart, fare.return, true))}</div><div class="nights">${esc(
+      fare.oneWay ? "One way" : nightsLabel(n),
+    )} · ${esc(fare.airline)}${fare.stops ? ` · ${fare.stops} stop${fare.stops > 1 ? "s" : ""}` : " · nonstop"}</div></div>
+      <div class="pr-right"><div class="hero-price">${esc(formatPrice(fare.price, fare.estimate))}</div><div class="band">${dot(fare.price)}${esc(
+        band?.label ?? "",
+      )}</div></div></div>`;
+    html += ageLine(asOf, fare.seenDaysAgo, { estimate: fare.estimate, url: checkLiveUrl(fare) });
+    const tags = fareTags(fare).filter((t) => t.kind !== "estimate");
+    if (tags.length) html += `<div class="tags">${tags.map(tagHtml).join("")}</div>`;
+    const pos = FLAGS.positioning ? fare.options?.find((o) => showPositioning(o.positioning, o.total)) : undefined;
+    if (pos?.positioning) html += positioningHtml(pos.positioning);
+  } else if (m.loading) {
+    html += `<div class="skeleton card-sk"><div class="sk-row"><i></i><i></i></div><div class="sk-row"><i></i><i></i></div></div>`;
+  } else {
+    html += `<div class="nofare"><div class="nofare-title">No recent fare</div><div class="sub">Nothing seen from Washington lately. The facts below still apply.</div></div>`;
+  }
+  if (m.cached || (m.error && m.data)) {
+    html += `<div class="warn"><span class="warn-dot"></span>Couldn't refresh${asOf ? ` · showing ${esc(asOfText(asOf).replace("Indicative · ", ""))}` : ""}</div>`;
+  }
+
+  html += refRows(cc);
+
+  if (m.combos?.length) {
+    html += `<section class="block"><div class="caption">Two-city trips</div><ol class="rank-list combos">${m.combos
+      .map((c, i) => comboRow(c, i))
+      .filter(Boolean)
+      .join("")}</ol></section>`;
+  }
+
+  if (facts) {
+    if (facts.summary) html += `<section class="block"><div class="caption">About ${esc(name)}</div><p class="blurb">${esc(facts.summary)}</p></section>`;
+    const rows: [string, string][] = [
+      ["Capital", facts.capital ?? "—"],
+      ["Currency", facts.currency ?? "—"],
+      ["Languages", joinLanguages(facts.languages) || "—"],
+      ["Population", formatPopulation(facts.population) || "—"],
+    ];
+    html += `<dl class="facts">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>`;
+  } else if (!m.loading) {
+    html += `<div class="footnote muted">No facts for ${esc(name)} yet.</div>`;
+  }
+
+  const others = fares.filter((f) => f !== fare);
+  if (others.length || facts?.wikiUrl || fare?.options?.length) {
+    if (!m.moreOpen) {
+      html += `<button type="button" class="link more" data-action="more">More facts ›</button>`;
+    } else {
+      html += `<section class="block">`;
+      if (fare?.options?.length) html += optionsList(fare.options, asOf);
+      if (others.length) {
+        html += `<div class="caption">Other cities</div><ol class="rank-list">${others
+          .map(
+            (f) => `<li class="row static"><span class="main"><span class="name">${esc(f.destCityName)} <span class="code">${esc(f.destAirport)}</span></span><span class="sub">${esc(
+              f.originAirport,
+            )} · ${esc(formatDateRange(f.depart, f.return))}</span>${ageLine(asOf, f.seenDaysAgo, { estimate: f.estimate, url: checkLiveUrl(f) })}</span><span class="right">${dot(
+              f.price,
+            )}<span class="price">${esc(formatPrice(f.price, f.estimate))}</span></span></li>`,
+          )
+          .join("")}</ol>`;
+      }
+      if (facts?.wikiUrl) html += `<div class="footnote">${extLink(facts.wikiUrl, "Wikipedia ›")}</div>`;
+      html += `</section>`;
+    }
+  }
+  return html;
+}
+
+function optionsList(options: Option[], asOf: string | null): string {
+  return `<div class="caption">Ticket options</div><ol class="opt-list">${sortOptions(options)
+    .map(
+      (o) => `<li class="opt"><div class="opt-main"><div class="opt-name">${esc(structureName(o))}</div>${ageLine(asOf, maxSeen(o), {
+        estimate: o.estimate,
+        url: optionCheckLiveUrl(o),
+      })}</div><div class="opt-right">${o.total == null ? `<span class="none">No recent fare</span>` : `<span class="opt-total">${esc(formatPrice(o.total, o.estimate))}</span>`}</div></li>`,
+    )
+    .join("")}</ol>`;
+}
+
+function routeLine(f: Fare): string {
+  return `<div class="route-line"><div class="rl-end"><div class="code">${esc(f.originAirport)}</div><div class="rl-name">${esc(
+    AIRPORT_NAMES[f.originAirport] ?? "Washington",
+  )}</div></div><div class="rl-mid"><span class="rl-plane">✈</span></div><div class="rl-end right"><div class="code">${esc(
+    f.destAirport,
+  )}</div><div class="rl-name">${esc(f.destCityName)}</div></div></div>`;
+}
+
+function positioningHtml(p: NonNullable<Option["positioning"]>): string {
+  const t = positioningText(p);
+  return `<div class="hint"><span class="hint-icon">🚆</span>${esc(t.lead)} <b>${esc(t.savings)}</b></div>`;
+}
+
+function refRows(cc: string): string {
+  const r = countryRef(cc);
+  if (!r) return "";
+  let out = "";
+  if (FLAGS.visa && r.visa) {
+    const t = visaText(r.visa);
+    out += `<div><dt>Visa</dt><dd>${t ? `<span class="tag">${esc(t)}</span>` : `<span class="muted">—</span>`}<span class="src">US passport · ${esc(r.visa.source)}</span></dd></div>`;
+  }
+  if (FLAGS.bestMonths && r.bestMonths?.months.length) {
+    const set = new Set(r.bestMonths.months);
+    const letters = "JFMAMJJASOND";
+    const strip = Array.from(
+      { length: 12 },
+      (_, i) => `<span class="bm${set.has(i + 1) ? " on" : ""}"><i></i><b>${letters[i]}</b></span>`,
+    ).join("");
+    const label = bestMonthsText(r.bestMonths.months.map((m) => m - 1));
+    out += `<div><dt>Best months</dt><dd><span class="bm-strip" role="img" aria-label="Best months: ${esc(label)}">${strip}</span><span class="bm-text">Best: ${esc(
+      label,
+    )}</span><span class="src">${esc(r.bestMonths.source)}</span></dd></div>`;
+  }
+  return out ? `<dl class="facts ref">${out}</dl>` : "";
+}
+
+function comboRow(c: Combo, i: number): string {
+  const isChain = (c.stops?.length ?? 0) > 2;
+  if (isChain && !FLAGS.chains) return "";
+  const h = headlineOf(c);
+  const sub = h ? `${structureName(h, c)} · ${ticketCount(h)} ticket${ticketCount(h) > 1 ? "s" : ""}` : "No recent fare";
+  return `<li><button type="button" class="row" data-action="combo" data-index="${i}">
+    <span class="rank">${isChain ? "③" : "⇄"}</span>
+    <span class="main"><span class="name">${esc(comboTitle(c, countryName))}</span><span class="sub"><span>${esc(sub)}</span>${
+      h?.estimate ? `<span class="tag tag-estimate">Estimate</span>` : ""
+    }</span></span>
+    <span class="right">${dot(h?.total)}<span class="price">${esc(h ? formatPrice(h.total, h.estimate) : "—")}</span></span>
+  </button></li>`;
+}
+
+const maxSeen = (o: Option) => (o.legs.length ? Math.max(...o.legs.map((l) => l.seenDaysAgo ?? 0)) : null);
+
+// ---- combo / chain card -----------------------------------------------------------------------
+
+export interface ComboModel {
+  cc: string;
+  combo: Combo;
+  structure: Structure | null; // the option shown as headline (null = backend headline)
+  asOf: string | null;
+}
+
+export function currentOption(m: ComboModel): Option | null {
+  if (m.structure) return m.combo.options.find((o) => o.structure === m.structure && o.total != null) ?? headlineOf(m.combo);
+  return headlineOf(m.combo);
+}
+
+export function comboHtml(m: ComboModel): string {
+  const c = m.combo;
+  const opt = currentOption(m);
+  const isChain = (c.stops?.length ?? 0) > 2;
+  const title = comboTitle(c, countryName);
+  const sub = opt
+    ? `${isChain ? "3-city trip" : structureName(opt, c)} · ${ticketCount(opt)} ticket${ticketCount(opt) > 1 ? "s" : ""}`
+    : "No recent fare";
+  let html = cardHeader(title, sub, null, "back");
+  if (!opt) {
+    html += `<div class="nofare"><div class="nofare-title">No recent fare</div><div class="sub">Needs both flights</div>${extLink(
+      multiCityFor(c, null),
+      "Multi-city ›",
+    )}</div>`;
+    return html;
+  }
+  const route = buildRoute(c, opt);
+  html += timelineHtml(route, isChain);
+  const flights = route.segments.filter((s) => s.kind === "flight").length;
+  html += `<div class="total"><div class="t-left"><div class="t-label">Total of ${flights} flights</div>${ageLine(m.asOf, maxSeen(opt), {
+    estimate: opt.estimate,
+    url: optionCheckLiveUrl(opt),
+  })}</div><div class="t-price${isChain ? " chain" : ""}">${esc(opt.total == null ? "—" : formatPrice(opt.total, opt.estimate))}</div></div>`;
+  if (opt.missingLeg) html += `<div class="footnote">Needs both flights; one leg has no recent fare.</div>`;
+  const ground = route.segments.some((s) => s.kind === "ground");
+  if (ground) html += `<div class="footnote muted">The ground leg is unpriced and not in the total.</div>`;
+  if (FLAGS.positioning && opt.positioning && showPositioning(opt.positioning, opt.total)) html += positioningHtml(opt.positioning);
+
+  // Ways to book this trip (spec §16.1): all four structures for a two-city combo.
+  html += `<section class="block"><div class="caption">Ways to book this trip</div><ol class="opt-list">${waysRows(m, opt)}</ol></section>`;
+  return html;
+}
+
+function multiCityFor(c: Combo, opt: Option | null): string {
+  const legs = opt?.legs ?? headlineOf(c)?.legs ?? [];
+  const out = legs[0]?.depart;
+  const back = legs.find((l) => l.return)?.return ?? legs[legs.length - 1]?.depart ?? out;
+  if (!out) return googleFlightsMultiCity([{ originAirport: "WAS", destAirport: c.cityA, depart: "" }]).replace(/%20on%20/, "");
+  return googleFlightsMultiCity([
+    { originAirport: "WAS", destAirport: c.cityA, depart: out },
+    { originAirport: c.cityB, destAirport: "WAS", depart: back ?? out },
+  ]);
+}
+
+function waysRows(m: ComboModel, current: Option): string {
+  const c = m.combo;
+  const isChain = (c.stops?.length ?? 0) > 2;
+  const structures: Structure[] = isChain ? [...new Set(c.options.map((o) => o.structure))] : [...FOUR_STRUCTURES];
+  const priced = sortOptions(
+    structures.map((s) => c.options.find((o) => o.structure === s && o.total != null)).filter((o): o is Option => !!o),
+  );
+  const missing = structures.filter((s) => !priced.some((o) => o.structure === s));
+  const rows: string[] = [];
+  for (const o of priced) {
+    const isHead = o.structure === current.structure;
+    const delta = optionDelta(o, current);
+    const subParts = [isHead ? "Shown above" : `${ticketCount(o)} ticket${ticketCount(o) > 1 ? "s" : ""}`];
+    if (o.structure === "rt-a-ground-back" || o.structure === "rt-b-ground-start")
+      subParts.push(`+ ${c.groundMode ? MODE_LABEL[c.groundMode].toLowerCase() : "ground"} ${c.groundKm ? formatKm(c.groundKm) : ""}`.trim());
+    rows.push(`<li class="opt${isHead ? " head" : ""}"><button type="button" class="opt-btn" data-action="structure" data-structure="${o.structure}" ${
+      isHead ? 'aria-current="true"' : ""
+    }><div class="opt-main"><div class="opt-name">${esc(structureName(o, c))}</div><div class="sub">${esc(subParts.join(" · "))}</div></div><div class="opt-right"><span class="opt-total">${esc(
+      formatPrice(o.total, o.estimate),
+    )}</span>${delta != null ? `<span class="delta">${esc(formatDelta(delta))}</span>` : isHead ? `<span class="delta">Cheapest shown</span>` : ""}</div></button>${ageLine(
+      m.asOf,
+      maxSeen(o),
+      { estimate: o.estimate, url: optionCheckLiveUrl(o) },
+    )}</li>`);
+  }
+  for (const s of missing) {
+    rows.push(`<li class="opt"><div class="opt-btn static"><div class="opt-main"><div class="opt-name">${esc(
+      structureName({ structure: s }, c),
+    )}</div></div><div class="opt-right"><span class="none">No recent fare</span>${extLink(multiCityFor(c, current), "Multi-city ›", "link small")}</div></div></li>`);
+  }
+  return rows.join("");
+}
+
+function timelineHtml(r: Route, chain: boolean): string {
+  const rows: string[] = [];
+  r.places.forEach((p, i) => {
+    const marker = p.home
+      ? `<span class="tl-node home"></span>`
+      : p.stopNumber && chain
+        ? `<span class="tl-node num">${p.stopNumber}</span>`
+        : `<span class="tl-node"></span>`;
+    rows.push(`<li class="tl-place">${marker}<span class="tl-city">${esc(p.home ? "Washington" : p.cityName)} <span class="code">${esc(
+      p.airport ?? p.city,
+    )}</span></span><span class="tl-date">${esc(p.date ? formatDateRange(p.date, null) : "")}</span></li>`);
+    const s = r.segments[i];
+    if (!s) return;
+    if (s.kind === "flight") {
+      const price = s.returnHalf
+        ? `<span class="tl-note">in round trip</span>`
+        : s.fare
+          ? `<span class="tl-price">${esc(formatPrice(s.fare.price, s.fare.estimate))}</span>`
+          : `<span class="tl-note">No recent fare</span>`;
+      const tags = s.fare && !s.returnHalf ? fareTags(s.fare).filter((t) => t.kind === "stop" || t.kind === "stopover-program") : [];
+      rows.push(`<li class="tl-seg flight"><span class="tl-rail"></span><span class="tl-label">Flight ${s.n}${tags.map(tagHtml).join("")}</span>${price}</li>`);
+    } else {
+      const mode = s.mode ? MODE_LABEL[s.mode] : "By ground";
+      const icon = s.mode === "ferry" ? "⛴" : s.mode === "train" ? "🚆" : "🚌";
+      rows.push(`<li class="tl-seg ground"><span class="tl-rail dotted"></span><span class="tl-label">${icon} ${esc(mode)}${
+        s.km ? ` · ${esc(formatKm(s.km))}` : ""
+      }${s.hint ? `<span class="tl-hint">${esc(s.hint)}</span>` : ""}</span><span class="tl-note">Unpriced</span></li>`);
+    }
+  });
+  return `<ol class="timeline">${rows.join("")}</ol>`;
+}
+
+export function fetchedToast(asOf: string) {
+  return fetchedText(asOf);
+}

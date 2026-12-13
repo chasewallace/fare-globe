@@ -1,0 +1,92 @@
+// Bakes the base map and the fare choropleth into one equirectangular canvas texture (spec §5.2).
+// Repainted when data, selection or the visited overlay changes; never per frame.
+import { geoEquirectangular, geoPath } from "d3-geo";
+import type { World } from "./geo";
+
+export interface CountryStyle {
+  fill: string | null; // rgba fill, or null for none
+  hatch?: boolean; // visited
+  outline?: "cheap" | "selected" | null;
+}
+
+export interface Painter {
+  canvas: HTMLCanvasElement;
+  paint(base: CanvasImageSource, style: (cc: string) => CountryStyle): void;
+}
+
+export function createPainter(world: World, width: number): Painter {
+  const W = width;
+  const H = width / 2;
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d", { alpha: false })!;
+  const projection = geoEquirectangular()
+    .scale(W / (2 * Math.PI))
+    .translate([W / 2, H / 2])
+    .precision(0.3);
+
+  const pathOf = (obj: any) => {
+    const p = new Path2D();
+    geoPath(projection, p as unknown as CanvasRenderingContext2D)(obj);
+    return p;
+  };
+  const shapes = [...world.shapes.values()].map((s) => {
+    const p = new Path2D();
+    for (const f of s.features) p.addPath(pathOf(f));
+    return { cc: s.cc, path: p };
+  });
+  const borders = pathOf(world.borders);
+  const coast = pathOf(world.coast);
+  const k = W / 2048; // line widths are tuned for a 2048-wide texture
+
+  // Visited hatch: white diagonal lines at .55, 1.1px wide, 5px pitch (spec §16.0)
+  const tile = document.createElement("canvas");
+  const pitch = Math.max(4, Math.round(5 * k));
+  tile.width = tile.height = pitch;
+  const t = tile.getContext("2d")!;
+  t.strokeStyle = "rgba(255,255,255,.55)";
+  t.lineWidth = 1.1 * k;
+  t.beginPath();
+  t.moveTo(-1, pitch + 1);
+  t.lineTo(pitch + 1, -1);
+  t.moveTo(-1, 1);
+  t.lineTo(1, -1);
+  t.moveTo(pitch - 1, pitch + 1);
+  t.lineTo(pitch + 1, pitch - 1);
+  t.stroke();
+  const hatch = ctx.createPattern(tile, "repeat")!;
+
+  return {
+    canvas,
+    paint(base, style) {
+      ctx.globalAlpha = 1;
+      ctx.drawImage(base, 0, 0, W, H);
+      const outlines: { path: Path2D; kind: "cheap" | "selected" }[] = [];
+      for (const s of shapes) {
+        const st = style(s.cc);
+        if (st.fill) {
+          ctx.fillStyle = st.fill;
+          ctx.fill(s.path);
+        }
+        if (st.hatch) {
+          ctx.fillStyle = hatch;
+          ctx.fill(s.path);
+        }
+        if (st.outline) outlines.push({ path: s.path, kind: st.outline });
+      }
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = "rgba(255,255,255,.34)";
+      ctx.lineWidth = 0.9 * k;
+      ctx.stroke(borders);
+      ctx.strokeStyle = "rgba(0,0,0,.42)";
+      ctx.lineWidth = 1.3 * k;
+      ctx.stroke(coast);
+      for (const o of outlines.sort((a) => (a.kind === "selected" ? 1 : -1))) {
+        ctx.strokeStyle = o.kind === "selected" ? "#0A84FF" : "rgba(255,255,255,.9)";
+        ctx.lineWidth = (o.kind === "selected" ? 3.2 : 2.2) * k;
+        ctx.stroke(o.path);
+      }
+    },
+  };
+}

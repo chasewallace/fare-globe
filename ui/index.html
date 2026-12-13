@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Antipode</title>
+    <meta name="description" content="Cheapest international fares from Washington, on a globe. Indicative prices." />
+    <meta name="theme-color" content="#000000" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Antipode" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icons/icon-192.png" type="image/png" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="apple-touch-icon" sizes="120x120" href="/icons/icon-120.png" />
+    <link rel="apple-touch-icon" sizes="152x152" href="/icons/icon-152.png" />
+    <link rel="apple-touch-icon" sizes="167x167" href="/icons/icon-167.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
+    <link rel="preload" href="/generated/textures/standard-2048.jpg" as="image" />
+    <link rel="preload" href="/generated/countries-50m.json" as="fetch" crossorigin />
+  </head>
+  <body>
+    <div id="globe" aria-label="Globe of fares" role="application"></div>
+    <div class="scrim" aria-hidden="true"></div>
+    <header class="top">
+      <h1>Antipode</h1>
+      <div id="legend" class="legend" aria-label="Legend"></div>
+    </header>
+    <div id="fixture-chip" class="fixture-chip hidden">Sample data</div>
+    <div class="map-buttons">
+      <button id="btn-layers" class="round" type="button" aria-label="Map layers">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3 2.5 8 12 13l9.5-5L12 3Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m3 12.5 9 4.8 9-4.8M3 16.5l9 4.8 9-4.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+      </button>
+      <button id="btn-recenter" class="round" type="button" aria-label="Back to Washington">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M20.5 3.5 3.5 10.8l7.2 2.5 2.5 7.2 7.3-17Z" fill="currentColor"/></svg>
+      </button>
+    </div>
+    <div id="layers" class="layers-pop" role="dialog" aria-label="Map layers"></div>
+    <section id="sheet" class="sheet" aria-label="Fares">
+      <div class="grabber" aria-hidden="true"></div>
+      <div id="sheet-body" class="sheet-body"></div>
+    </section>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <div id="splash" class="splash" aria-hidden="true"></div>
+    <noscript>Antipode needs JavaScript.</noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

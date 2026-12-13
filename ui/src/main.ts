@@ -1,0 +1,670 @@
+// Antipode (repo: fare-globe): app state and wiring between the globe, the sheet and the data.
+import "./styles.css";
+import { api, onModeChange, usingFixtures } from "./api";
+import { countryName, countryShort, NOT_A_DESTINATION, toIso2 } from "./countries";
+import { $, esc } from "./dom";
+import { addMonths, fetchedText, formatPrice } from "./format";
+import { countryAt, loadPlaces, loadWorld, nearestCountry, ORIGIN, placeSync, type World } from "./geo";
+import { GlobeView, type Pill, type RouteDraw } from "./globe";
+import { createPainter, type CountryStyle, type Painter } from "./paint";
+import { dedupeByCountry, isRareFind } from "./rules";
+import { cheapCutoff, colorFor, GLOBE_OLD_FARE_ALPHA_FACTOR, GLOBE_OLD_FARE_DAYS, isDeal, withAlpha } from "./scale";
+import { Sheet } from "./sheet";
+import { buildRoute } from "./trip";
+import type { Combo, Fare, GlobeResponse, Range, Structure } from "./types";
+import {
+  comboHtml,
+  countryHtml,
+  currentOption,
+  FLAGS,
+  homeHtml,
+  type ComboModel,
+  type CountryModel,
+  type View,
+} from "./views";
+import {
+  importVisited,
+  isVisited,
+  onVisitedChange,
+  overlayOn,
+  parseVisitedFile,
+  setOverlay,
+  setVisited,
+  shareExport,
+  visitedCount,
+  visitedSet,
+  type VisitedEntry,
+} from "./visited";
+
+// ---- flags (?flags=-visa,-chains) -----------------------------------------------------------------
+for (const f of (new URLSearchParams(location.search).get("flags") ?? "").split(",")) {
+  const name = f.replace(/^[-+]/, "") as keyof typeof FLAGS;
+  if (name in FLAGS) FLAGS[name] = !f.startsWith("-");
+}
+
+// ---- safe areas as px numbers (CSS env() can't be read back from custom properties) ---------------
+function measureSafeAreas() {
+  const probe = document.createElement("div");
+  probe.style.cssText =
+    "position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)";
+  document.body.appendChild(probe);
+  const cs = getComputedStyle(probe);
+  document.documentElement.style.setProperty("--sat", cs.paddingTop);
+  document.documentElement.style.setProperty("--sab", cs.paddingBottom);
+  probe.remove();
+}
+measureSafeAreas();
+window.addEventListener("resize", measureSafeAreas);
+
+// ---- state -------------------------------------------------------------------------------------
+type Card =
+  | ({ kind: "country" } & CountryModel)
+  | ({ kind: "combo"; country: CountryModel } & ComboModel)
+  | null;
+
+const now = new Date();
+const thisMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+
+const state = {
+  view: "anywhere" as View,
+  range: { from: addMonths(thisMonth, 1), to: addMonths(thisMonth, 3) } as Range,
+  pickerOpen: false,
+  pickStart: null as string | null,
+  globe: null as GlobeResponse | null, // current view's globe (range in Dates)
+  fares: null as Fare[] | null,
+  loading: true,
+  error: null as string | null,
+  cached: false,
+  card: null as Card,
+  savedPov: null as { lat: number; lng: number; altitude: number } | null,
+};
+let loadSeq = 0;
+
+// ---- DOM ---------------------------------------------------------------------------------------
+const sheetEl = $("#sheet")!;
+const bodyEl = $("#sheet-body")!;
+const sheet = new Sheet(sheetEl, bodyEl);
+const toastEl = $("#toast")!;
+const legendEl = $("#legend")!;
+const layersBtn = $<HTMLButtonElement>("#btn-layers")!;
+const layersPop = $("#layers")!;
+const fixtureChip = $("#fixture-chip")!;
+
+let world: World | null = null;
+let painter: Painter | null = null;
+let baseImage: CanvasImageSource | null = null;
+
+const globe = new GlobeView($("#globe")!, {
+  onTap: (lat, lng) => {
+    if (!world) return;
+    const cc = countryAt(world, lng, lat) ?? nearestCountry(world, lng, lat, 0.8);
+    if (cc) openCountry(cc);
+    else if (state.card) closeCard();
+  },
+  onPillTap: (cc) => openCountry(cc),
+  onEdgeChip: () => {
+    const pts = routePoints();
+    if (pts) globe.fit([[ORIGIN.lat, ORIGIN.lng], ...pts], 900, 1);
+  },
+});
+
+sheet.onChange((d, top) => {
+  globe.setSheetTop(top);
+  globe.setPaused(d === "full");
+  updateRotation();
+});
+
+function updateRotation() {
+  globe.setRotateAllowed(!state.card && sheet.detent !== "full");
+}
+
+// ---- texture ------------------------------------------------------------------------------------
+function loadImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.decoding = "async";
+    img.onload = () => res(img);
+    img.onerror = rej;
+    img.src = src;
+  });
+}
+
+function textureWidth(): number {
+  const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+  if (mem && mem < 3) return 2048;
+  return (window.devicePixelRatio || 1) >= 2 ? 4096 : 2048;
+}
+
+let paintQueued = false;
+function repaint() {
+  if (paintQueued) return;
+  paintQueued = true;
+  requestAnimationFrame(() => {
+    paintQueued = false;
+    if (!painter || !baseImage) return;
+    painter.paint(baseImage, styleFor());
+    globe.setTextureCanvas(painter.canvas);
+  });
+}
+
+function highlighted(): Set<string> {
+  const c = state.card;
+  if (!c) return new Set();
+  if (c.kind === "country") return new Set([c.cc]);
+  const set = new Set([c.combo.countryA, c.combo.countryB]);
+  for (const s of c.combo.stops ?? []) set.add(s.country);
+  return set;
+}
+
+function styleFor(): (cc: string) => CountryStyle {
+  const g = state.globe;
+  const overlay = FLAGS.visited && overlayOn();
+  const visited = overlay ? visitedSet() : new Set<string>();
+  const prices = g
+    ? Object.entries(g.countries)
+        .filter(([cc, v]) => v.cheapest && !NOT_A_DESTINATION.has(cc))
+        .map(([, v]) => v.cheapest!.price)
+    : [];
+  const cutoff = overlay ? cheapCutoff(prices) : null;
+  const hl = highlighted();
+  const mode = state.card?.kind ?? null;
+  return (cc) => {
+    const fare = NOT_A_DESTINATION.has(cc) ? null : g?.countries[cc]?.cheapest ?? null;
+    let alpha = fare ? 0.58 : 0.4;
+    if (fare && fare.seenDaysAgo > GLOBE_OLD_FARE_DAYS) alpha *= GLOBE_OLD_FARE_ALPHA_FACTOR;
+    let outline: CountryStyle["outline"] = null;
+    if (mode === "country") alpha = hl.has(cc) ? 0.82 : fare ? 0.44 : 0.3;
+    if (mode === "combo") alpha = hl.has(cc) ? 0.62 : 0.2;
+    if (mode === "country" && hl.has(cc)) outline = "selected";
+    const isV = visited.has(cc);
+    if (isV) alpha *= 0.55;
+    else if (cutoff != null && fare && fare.price <= cutoff && !mode) outline = "cheap";
+    return { fill: withAlpha(colorFor(fare?.price), alpha), hatch: isV, outline };
+  };
+}
+
+// ---- pills ---------------------------------------------------------------------------------------
+const PILL_OFFSETS: Record<string, [number, number]> = { IS: [24, -40], MX: [38, 0], GB: [0, 7] };
+
+function updatePills() {
+  const g = state.globe;
+  if (!g || !world || state.card?.kind === "combo") {
+    globe.setPills([]);
+    return;
+  }
+  const selected = state.card?.kind === "country" ? state.card.cc : null;
+  const fares = Object.entries(g.countries)
+    .filter(([cc, v]) => v.cheapest && !NOT_A_DESTINATION.has(cc) && world!.shapes.has(cc))
+    .map(([cc, v]) => ({ cc, f: v.cheapest! }))
+    .sort((a, b) => a.f.price - b.f.price)
+    .slice(0, 60);
+  const pills: Pill[] = fares.map(({ cc, f }, i) => {
+    const [lng, lat] = world!.shapes.get(cc)!.anchor;
+    const deal = FLAGS.deals && isDeal(f.pctBelowUsual);
+    const off = PILL_OFFSETS[cc];
+    return {
+      cc,
+      lat,
+      lng,
+      name: countryShort(cc),
+      price: formatPrice(f.price, f.estimate),
+      color: colorFor(f.price),
+      kind: cc === selected ? "selected" : deal ? "deal" : "default",
+      rank: cc === selected ? -2 : deal ? -1 : i,
+      dx: off?.[0],
+      dy: off?.[1],
+    };
+  });
+  if (selected && !pills.some((p) => p.cc === selected) && world.shapes.has(selected)) {
+    const [lng, lat] = world.shapes.get(selected)!.anchor;
+    pills.push({ cc: selected, lat, lng, name: countryShort(selected), price: "No fare", color: colorFor(null), kind: "selected", rank: -2 });
+  }
+  globe.setPills(pills);
+}
+
+// ---- rendering -----------------------------------------------------------------------------------
+function render() {
+  const c = state.card;
+  if (!c) {
+    bodyEl.innerHTML = homeHtml({
+      view: state.view,
+      range: state.range,
+      pickerOpen: state.pickerOpen,
+      globe: state.globe,
+      fares: state.fares,
+      loading: state.loading,
+      error: state.error,
+      cached: state.cached,
+      fixtures: usingFixtures(),
+    });
+  } else if (c.kind === "country") {
+    bodyEl.innerHTML = countryHtml(c);
+  } else {
+    bodyEl.innerHTML = comboHtml(c);
+  }
+  document.body.classList.toggle("card-open", !!c);
+  renderLegend();
+  fixtureChip.classList.toggle("hidden", !usingFixtures());
+}
+
+function renderLegend() {
+  const overlay = FLAGS.visited && overlayOn();
+  legendEl.innerHTML = `<div class="lg-cap">Cheapest fare · Indicative</div>
+    <div class="lg-bars">${["#30D158", "#A4D63C", "#FFD60A", "#FF9F0A", "#FF453A"].map((c) => `<i style="background:${c}"></i>`).join("")}</div>
+    <div class="lg-axis"><span>$300</span><span>$800</span><span>$1,100+</span></div>
+    <div class="lg-item"><i class="sw none"></i>No fare</div>
+    ${overlay ? `<div class="lg-item"><i class="sw hatch"></i>Visited</div><div class="lg-item"><i class="sw outline"></i>Cheap, not visited</div>` : ""}`;
+}
+
+let toastTimer = 0;
+function toast(text: string, ms = 2200) {
+  toastEl.textContent = text;
+  toastEl.classList.add("on");
+  window.clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => toastEl.classList.remove("on"), ms);
+}
+
+// ---- data ----------------------------------------------------------------------------------------
+async function loadHome() {
+  const seq = ++loadSeq;
+  const range = state.view === "dates" ? state.range : null;
+  state.loading = true;
+  state.error = null;
+  render();
+  try {
+    const [g, ch] = await Promise.all([api.globe(range), api.cheapest(range, 50)]);
+    if (seq !== loadSeq) return;
+    state.globe = g.data;
+    state.cached = g.cached || ch.cached;
+    state.fares = dedupeByCountry(ch.data.fares.filter((f) => !NOT_A_DESTINATION.has(f.countryCode)));
+  } catch (e) {
+    if (seq !== loadSeq) return;
+    state.error = navigator.onLine ? "The fare service didn't answer." : "You're offline.";
+  } finally {
+    if (seq === loadSeq) {
+      state.loading = false;
+      repaint();
+      updatePills();
+      if (!state.card) render();
+    }
+  }
+}
+
+function globeFareFor(cc: string): Fare | null {
+  return state.globe?.countries[cc]?.cheapest ?? null;
+}
+
+async function openCountry(cc: string, opts: { fly?: boolean } = {}) {
+  cc = toIso2(cc) ?? cc;
+  if (!state.card) state.savedPov = globe.g.pointOfView();
+  const model: CountryModel = {
+    cc,
+    data: null,
+    combos: null,
+    globeFare: globeFareFor(cc),
+    asOf: state.globe?.asOf ?? null,
+    loading: true,
+    error: null,
+    cached: false,
+    moreOpen: false,
+  };
+  state.card = { kind: "country", ...model };
+  sheet.setHalfHeight(496);
+  render();
+  sheet.snap("half");
+  repaint();
+  updatePills();
+  updateRotation();
+  if (opts.fly !== false) flyToCountry(cc);
+  const range = state.view === "dates" ? state.range : null;
+  const [country, combos] = await Promise.allSettled([api.country(cc, range), api.combos(cc, range)]);
+  const card = state.card as Card;
+  if (!card || card.kind !== "country" || card.cc !== cc) return;
+  card.loading = false;
+  if (country.status === "fulfilled") {
+    card.data = country.value.data;
+    card.cached = country.value.cached;
+  } else card.error = "Couldn't load this country";
+  if (combos.status === "fulfilled") card.combos = combos.value.data.combos;
+  render();
+}
+
+function flyToCountry(cc: string) {
+  if (!world) return;
+  const shape = world.shapes.get(cc);
+  if (!shape) return;
+  const [lng, lat] = shape.anchor;
+  const fare = globeFareFor(cc);
+  globe.setRoute(
+    fare && !NOT_A_DESTINATION.has(cc)
+      ? { arcs: [{ from: [ORIGIN.lat, ORIGIN.lng], to: [lat, lng], style: "solid" }], ground: [], nodes: [] }
+      : null,
+  );
+  globe.flyTo(lat, lng, Math.max(globe.altitudeForRadius(200), Math.min(globe.g.pointOfView().altitude, globe.defaultAltitude())));
+}
+
+async function openCombo(index: number, structure: Structure | null = null) {
+  const c = state.card;
+  const country = c?.kind === "country" ? c : c?.kind === "combo" ? c.country : null;
+  const combo: Combo | undefined = country?.combos?.[index];
+  if (!country || !combo) return;
+  await loadPlaces();
+  state.card = { kind: "combo", country, cc: country.cc, combo, structure, asOf: country.data?.asOf ?? country.asOf };
+  sheet.setHalfHeight(472);
+  render();
+  sheet.snap("half");
+  drawComboRoute(true);
+  repaint();
+  updatePills();
+}
+
+function routePoints(): [number, number][] | null {
+  const c = state.card;
+  if (c?.kind !== "combo") return null;
+  const cities = new Set<string>();
+  for (const s of c.combo.stops ?? []) cities.add(s.city);
+  cities.add(c.combo.cityA);
+  cities.add(c.combo.cityB);
+  return [...cities].map((x) => placeSync(x)).filter((p): p is NonNullable<typeof p> => !!p).map((p) => [p[0], p[1]]);
+}
+
+function drawComboRoute(fly: boolean) {
+  const c = state.card;
+  if (c?.kind !== "combo") return;
+  const opt = currentOption(c);
+  if (!opt) {
+    globe.setRoute(null);
+    return;
+  }
+  const route = buildRoute(c.combo, opt);
+  const coord = (city: string, home?: boolean): [number, number] | null => {
+    if (home) return [ORIGIN.lat, ORIGIN.lng];
+    const p = placeSync(city);
+    return p ? [p[0], p[1]] : null;
+  };
+  const draw: RouteDraw = { arcs: [], ground: [], nodes: [] };
+  const flights = route.segments.filter((s) => s.kind === "flight");
+  route.segments.forEach((s) => {
+    const a = coord(s.from.city, s.from.home);
+    const b = coord(s.to.city, s.to.home);
+    if (!a || !b) return;
+    if (s.kind === "ground") draw.ground.push({ from: a, to: b });
+    else {
+      const idx = flights.indexOf(s);
+      const style = idx === 0 ? "solid" : idx === flights.length - 1 ? "dashed" : "dotted";
+      draw.arcs.push({ from: a, to: b, style });
+    }
+  });
+  const seen = new Set<string>();
+  for (const p of route.places) {
+    if (p.home || seen.has(p.city)) continue;
+    seen.add(p.city);
+    const xy = coord(p.city);
+    if (xy) draw.nodes.push({ lat: xy[0], lng: xy[1], label: p.cityName, n: p.stopNumber });
+  }
+  globe.setRoute(draw);
+  if (fly) {
+    const pts = routePoints();
+    if (pts?.length) globe.fit(pts, 900, 0.9);
+  }
+}
+
+function closeCard() {
+  const c = state.card;
+  if (!c) return;
+  state.card = null;
+  globe.setRoute(null);
+  sheet.setHalfHeight(400);
+  render();
+  sheet.snap("half");
+  repaint();
+  updatePills();
+  updateRotation();
+  if (state.savedPov) globe.flyTo(state.savedPov.lat, state.savedPov.lng, state.savedPov.altitude);
+  state.savedPov = null;
+}
+
+function backToCountry() {
+  const c = state.card;
+  if (c?.kind !== "combo") return;
+  state.card = { kind: "country", ...c.country };
+  sheet.setHalfHeight(496);
+  render();
+  sheet.snap("half");
+  flyToCountry(c.cc);
+  repaint();
+  updatePills();
+}
+
+// ---- events --------------------------------------------------------------------------------------
+bodyEl.addEventListener("click", (e) => {
+  const t = (e.target as HTMLElement).closest<HTMLElement>("[data-action]");
+  if (!t) return;
+  const a = t.dataset.action;
+  switch (a) {
+    case "view": {
+      const v = t.dataset.view as View;
+      if (v === state.view) return;
+      const reload = v === "dates" || state.view === "dates";
+      state.view = v;
+      state.pickerOpen = false;
+      render();
+      if (reload) loadHome();
+      break;
+    }
+    case "open":
+      e.preventDefault();
+      openCountry(t.dataset.cc!);
+      break;
+    case "close":
+      closeCard();
+      break;
+    case "back":
+      backToCountry();
+      break;
+    case "combo":
+      openCombo(Number(t.dataset.index));
+      break;
+    case "structure": {
+      const c = state.card;
+      if (c?.kind !== "combo") return;
+      c.structure = t.dataset.structure as Structure;
+      render();
+      drawComboRoute(false);
+      break;
+    }
+    case "more": {
+      const c = state.card;
+      if (c?.kind !== "country") return;
+      c.moreOpen = true;
+      render();
+      sheet.snap("full");
+      break;
+    }
+    case "age":
+      if (t.dataset.asof) toast(fetchedText(t.dataset.asof));
+      break;
+    case "retry":
+      loadHome();
+      break;
+    case "picker":
+      state.pickerOpen = !state.pickerOpen;
+      state.pickStart = null;
+      render();
+      sheet.snap(state.pickerOpen ? "full" : "half");
+      break;
+    case "month": {
+      const ym = t.dataset.ym!;
+      if (!state.pickStart || ym < state.pickStart) {
+        state.pickStart = ym;
+        state.range = { from: ym, to: ym };
+      } else {
+        state.range = { from: state.pickStart, to: ym };
+        state.pickStart = null;
+      }
+      render();
+      break;
+    }
+    case "picker-done":
+      state.pickerOpen = false;
+      state.pickStart = null;
+      sheet.snap("half");
+      loadHome();
+      break;
+    case "visited": {
+      const cc = t.dataset.cc!;
+      setVisited(cc, !isVisited(cc));
+      break;
+    }
+  }
+});
+
+onVisitedChange(() => {
+  repaint();
+  render();
+  renderLayers();
+});
+onModeChange(() => render());
+
+$("#btn-recenter")!.addEventListener("click", () => {
+  if (state.card) closeCard();
+  globe.home();
+});
+
+window.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  if (state.card?.kind === "combo") backToCountry();
+  else if (state.card) closeCard();
+});
+
+// ---- layers popover: visited overlay, export / import ---------------------------------------------
+let pendingImport: VisitedEntry[] | null = null;
+let layersNote = "";
+
+function renderLayers() {
+  const on = overlayOn();
+  layersPop.innerHTML = `<div class="lp-title">Map</div>
+    <label class="lp-row"><span>Visited overlay</span><input type="checkbox" class="switch" data-layer="overlay" ${on ? "checked" : ""} ${
+      FLAGS.visited ? "" : "disabled"
+    }></label>
+    <div class="lp-sub">${visitedCount()} visited · stored on this device</div>
+    ${
+      pendingImport
+        ? `<div class="lp-confirm"><div>Import ${pendingImport.length} ${pendingImport.length === 1 ? "country" : "countries"}?</div>
+           <button type="button" class="lp-link strong" data-layer="merge">Merge</button>
+           <button type="button" class="lp-link" data-layer="replace">Replace</button>
+           <button type="button" class="lp-link" data-layer="cancel">Cancel</button></div>`
+        : `<button type="button" class="lp-link" data-layer="export">⬆ Export visited…</button>
+           <button type="button" class="lp-link" data-layer="import">⬇ Import visited…</button>`
+    }
+    ${layersNote ? `<div class="lp-sub">${esc(layersNote)}</div>` : ""}`;
+}
+
+const fileInput = document.createElement("input");
+fileInput.type = "file";
+fileInput.accept = ".json,application/json";
+fileInput.hidden = true;
+document.body.appendChild(fileInput);
+fileInput.addEventListener("change", async () => {
+  const f = fileInput.files?.[0];
+  fileInput.value = "";
+  if (!f) return;
+  try {
+    const parsed = parseVisitedFile(JSON.parse(await f.text()));
+    if (!parsed) throw new Error("bad");
+    pendingImport = parsed;
+    layersNote = "";
+  } catch {
+    layersNote = "Couldn't read that file";
+  }
+  renderLayers();
+});
+
+layersPop.addEventListener("click", async (e) => {
+  const t = (e.target as HTMLElement).closest<HTMLElement>("[data-layer]");
+  if (!t) return;
+  switch (t.dataset.layer) {
+    case "export": {
+      const r = await shareExport();
+      layersNote = r === "downloaded" ? "Saved antipode-visited.json" : r === "shared" ? "Shared" : "";
+      renderLayers();
+      break;
+    }
+    case "import":
+      fileInput.click();
+      break;
+    case "merge":
+    case "replace": {
+      const n = pendingImport?.length ?? 0;
+      if (pendingImport) importVisited(pendingImport, t.dataset.layer);
+      pendingImport = null;
+      layersNote = `Imported ${n} ${n === 1 ? "country" : "countries"}`;
+      renderLayers();
+      break;
+    }
+    case "cancel":
+      pendingImport = null;
+      renderLayers();
+      break;
+  }
+});
+layersPop.addEventListener("change", (e) => {
+  const t = e.target as HTMLInputElement;
+  if (t.dataset.layer === "overlay") setOverlay(t.checked);
+});
+
+layersBtn.addEventListener("click", (e) => {
+  e.stopPropagation();
+  const open = layersPop.classList.toggle("open");
+  layersBtn.classList.toggle("on", open);
+  if (open) renderLayers();
+});
+document.addEventListener("pointerdown", (e) => {
+  if (!layersPop.classList.contains("open")) return;
+  if (layersPop.contains(e.target as Node) || layersBtn.contains(e.target as Node)) return;
+  layersPop.classList.remove("open");
+  layersBtn.classList.remove("on");
+});
+
+// ---- boot ----------------------------------------------------------------------------------------
+async function boot() {
+  sheet.setHalfHeight(400);
+  sheet.snap("half", false);
+  render();
+  loadHome();
+  loadPlaces();
+  try {
+    const [w, img] = await Promise.all([loadWorld(), loadImage("/generated/textures/standard-2048.jpg")]);
+    world = w;
+    baseImage = img;
+    painter = createPainter(w, textureWidth());
+    repaint();
+    updatePills();
+    $("#splash")?.classList.add("gone");
+    if (painter.canvas.width > 2048) {
+      loadImage("/generated/textures/standard-4096.jpg")
+        .then((big) => {
+          baseImage = big;
+          repaint();
+        })
+        .catch(() => {});
+    }
+  } catch (e) {
+    console.error(e);
+    toast("Couldn't load the map");
+    $("#splash")?.classList.add("gone");
+  }
+  // Deep link: #/country/PT
+  const m = location.hash.match(/^#\/country\/([A-Za-z]{2,3})$/);
+  if (m) openCountry(m[1]);
+}
+boot();
+
+if ("serviceWorker" in navigator && import.meta.env.PROD) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch((e) => console.warn("SW registration failed", e));
+  });
+}
+
+// Debug handle for the console and screenshot tests.
+(window as unknown as { antipode: unknown }).antipode = { state, openCountry, openCombo, globe, sheet, countryName, isRareFind };

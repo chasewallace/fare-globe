@@ -245,8 +245,9 @@ cheapest.sort((a, b) => a.price - b.price);
 write("cheapest.json", { asOf: AS_OF, fares: cheapest });
 
 // ---- Country files (/api/country/:cc) ----
+const strip = (f) => { const c = structuredClone(f); delete c.options; return c; };
 const rt = (f, twoOneWays, twoEstimate = true) => [
-  { structure: "round-trip", label: "round trip", total: f.price, legs: [f], estimate: f.estimate, missingLeg: false,
+  { structure: "round-trip", label: "round trip", total: f.price, legs: [strip(f)], estimate: f.estimate, missingLeg: false,
     googleFlightsUrl: gf(`Flights from ${f.originAirport} to ${f.destAirport} on ${f.depart} through ${f.return}`) },
   twoOneWays == null
     ? { structure: "two-one-ways", label: "two one-ways", total: null, legs: [], estimate: false, missingLeg: true,

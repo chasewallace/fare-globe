@@ -1,0 +1,165 @@
+{
+ "asOf": "2026-12-13T12:00:00Z",
+ "country": {
+  "cc": "CL",
+  "name": "Chile"
+ },
+ "fares": [
+  {
+   "price": 760,
+   "depart": "2027-03-10",
+   "return": "2027-03-20",
+   "oneWay": false,
+   "originAirport": "IAD",
+   "destAirport": "SCL",
+   "destCity": "SCL",
+   "destCityName": "Santiago",
+   "countryCode": "CL",
+   "airline": "LA",
+   "stops": 1,
+   "market": "us",
+   "seenDaysAgo": 2,
+   "stale": false,
+   "estimate": false,
+   "options": [
+    {
+     "structure": "round-trip",
+     "label": "round trip",
+     "total": 760,
+     "legs": [
+      {
+       "price": 760,
+       "depart": "2027-03-10",
+       "return": "2027-03-20",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "SCL",
+       "destCity": "SCL",
+       "destCityName": "Santiago",
+       "countryCode": "CL",
+       "airline": "LA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 2,
+       "stale": false,
+       "estimate": false
+      }
+     ],
+     "estimate": false,
+     "missingLeg": false,
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20SCL%20on%202027-03-10%20through%202027-03-20"
+    },
+    {
+     "structure": "two-one-ways",
+     "label": "est., two one-ways",
+     "total": 799,
+     "legs": [
+      {
+       "price": 415,
+       "depart": "2027-03-10",
+       "return": null,
+       "oneWay": true,
+       "originAirport": "IAD",
+       "destAirport": "SCL",
+       "destCity": "SCL",
+       "destCityName": "Santiago",
+       "countryCode": "CL",
+       "airline": "UA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 3,
+       "stale": false,
+       "estimate": false
+      },
+      {
+       "price": 384,
+       "depart": "2027-03-20",
+       "return": null,
+       "oneWay": true,
+       "originAirport": "SCL",
+       "destAirport": "IAD",
+       "destCity": "WAS",
+       "destCityName": "Washington",
+       "countryCode": "US",
+       "airline": "UA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 4,
+       "stale": false,
+       "estimate": false
+      }
+     ],
+     "estimate": true,
+     "missingLeg": false,
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Multi-city%20flights%20IAD%20to%20SCL%20on%202027-03-10%20and%20SCL%20to%20IAD%20on%202027-03-20"
+    }
+   ]
+  },
+  {
+   "price": 1090,
+   "depart": "2027-02-02",
+   "return": "2027-02-14",
+   "oneWay": false,
+   "originAirport": "IAD",
+   "destAirport": "PUQ",
+   "destCity": "PUQ",
+   "destCityName": "Punta Arenas",
+   "countryCode": "CL",
+   "airline": "LA",
+   "stops": 2,
+   "market": "us",
+   "seenDaysAgo": 6,
+   "stale": false,
+   "estimate": false,
+   "options": [
+    {
+     "structure": "round-trip",
+     "label": "round trip",
+     "total": 1090,
+     "legs": [
+      {
+       "price": 1090,
+       "depart": "2027-02-02",
+       "return": "2027-02-14",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "PUQ",
+       "destCity": "PUQ",
+       "destCityName": "Punta Arenas",
+       "countryCode": "CL",
+       "airline": "LA",
+       "stops": 2,
+       "market": "us",
+       "seenDaysAgo": 6,
+       "stale": false,
+       "estimate": false
+      }
+     ],
+     "estimate": false,
+     "missingLeg": false,
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20PUQ%20on%202027-02-02%20through%202027-02-14"
+    },
+    {
+     "structure": "two-one-ways",
+     "label": "two one-ways",
+     "total": null,
+     "legs": [],
+     "estimate": false,
+     "missingLeg": true,
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=One%20way%20flights%20from%20IAD%20to%20PUQ%20on%202027-02-02"
+    }
+   ]
+  }
+ ],
+ "facts": {
+  "capital": "Santiago",
+  "population": 19600000,
+  "currency": "Chilean peso (CLP)",
+  "languages": [
+   "Spanish"
+  ],
+  "flagEmoji": "🇨🇱",
+  "summary": "A long ribbon between the Andes and the Pacific, from the Atacama desert to Torres del Paine.",
+  "wikiUrl": "https://en.wikipedia.org/wiki/Chile"
+ }
+}
