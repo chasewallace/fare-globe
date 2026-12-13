@@ -4,7 +4,6 @@ import { applyFlagParam, FEATURES } from "../../../src/flags";
 import { createGeo } from "../../../src/geo";
 import {
   buildHistoryFiles,
-  combineLegs,
   hasEnoughHistory,
   mergedKey,
   mergeHome,
@@ -69,12 +68,6 @@ describe("price history export (src/price-history.ts)", () => {
     expect(pricePercentile(600, obs)).toBe(0);
     expect(pricePercentile(400, obs)).toBe(55); // 5 dearer + half of 1 tie, of 10
   });
-
-  it("combines legs into a daily total only on days every leg was seen", () => {
-    const a = days([300, 310, 320]);
-    const b = [{ day: "2026-11-02", price: 200 }, { day: "2026-11-03", price: 210 }];
-    expect(combineLegs([a, b])).toEqual([{ day: "2026-11-02", price: 510 }, { day: "2026-11-03", price: 530 }]);
-  });
 });
 
 describe("price history on the card (ui/src/history)", () => {
@@ -112,12 +105,19 @@ describe("price history on the card (ui/src/history)", () => {
     expect(priceHistoryHtml(null)).toBe("");
   });
 
+  it("shows nothing next to an estimated price", () => {
+    expect(historyModel(file, { ...fare, estimate: true })).toBeNull();
+  });
+
   it("tones and sparkline geometry", () => {
     expect([toneFor(80), toneFor(79), toneFor(40), toneFor(39)]).toEqual(["low", "usual", "usual", "high"]);
     const s = sparkline(days([400, 500]), 450, 100, 20, 0)!;
     expect(s.d).toBe("M0 20L100 0");
     expect(s.priceY).toBe(10);
     expect(sparkline(days([400]), 400, 100, 20)).toBeNull();
+    // a missing day breaks the line rather than drawing a guessed price across it
+    const gap = sparkline([{ day: "2026-11-01", price: 400 }, { day: "2026-11-02", price: 500 }, { day: "2026-11-05", price: 400 }], 450, 40, 20, 0)!;
+    expect(gap.d).toBe("M0 20L10 0M40 20");
   });
 
   it("the flag is off by default and ?flags=+priceHistory turns it on", () => {

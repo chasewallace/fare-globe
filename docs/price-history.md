@@ -17,7 +17,12 @@ Behind `FEATURES.priceHistory` in `src/flags.ts`, **off by default**. Switch it 
 - **No rating** unless the route has >= 5 days of prices spanning >= 14 days (the deal rule's thresholds, `DEAL` in `src/history.ts`). Until then the card says how many days it has and what a rating needs.
 - No rating while a date filter is on: the history is the cheapest price on any date, and a fare picked for set dates would always look worse against it. The sparkline still shows.
 
+## Real observed prices only (Chase, Dec 13)
+- Every point is a real fare the nightly pull saw that day; nothing is interpolated. A day with no observation breaks the sparkline instead of being bridged.
+- No history block next to a price marked `estimate`.
+- No synthetic history: the earlier proposal to rate multi-ticket totals against a per-day sum of each leg's cheapest price (`combineLegs`) was removed, because that sum is not a fare anyone saw.
+
 ## Complete trips (duet/complete-trips)
-History is per leg. Proposed once complete-trip totals land:
-- A single round-trip ticket (DC -> X -> DC) is already a complete trip: rate the total against its `DC-X-rt` route.
-- A multi-ticket total (two one-ways, open-jaw, ground in between): rate the total against `combineLegs()` in `src/price-history.ts`, the per-day sum of each leg's cheapest price, using only days on which every leg was seen. It is a lower bound (each leg's cheapest may fall on different dates), so the rating leans conservative. Apply the same >= 5 days / >= 14 days rule to the combined series. Show per-leg ratings only in the leg rows, not as the headline.
+History is per route as observed. Once complete-trip totals land:
+- A single round-trip ticket DC -> X -> DC is a real observed complete trip: rate it against its `DC-X-rt` route, as now.
+- A trip that needs more than one ticket gets **no rating** from per-leg history. To rate those later, record each night's cheapest fully priced complete trip as its own `price_history` row (for example `trip:DC-BUE-SCL-DC`), from real fares only, and apply the same >= 5 days / >= 14 days rule to it.

@@ -33,8 +33,13 @@ export interface HistoryModel {
  * `dated`: a date filter is on. The history is the cheapest price on any date, so a fare picked for set
  * dates is not compared with it (the sparkline still shows).
  */
-export function historyModel(file: HistoryFile | null, fare: Pick<Fare, "originAirport" | "destCity" | "oneWay" | "price">, dated = false): HistoryModel | null {
-  if (!file) return null;
+export function historyModel(
+  file: HistoryFile | null,
+  fare: Pick<Fare, "originAirport" | "destCity" | "oneWay" | "price"> & { estimate?: boolean },
+  dated = false,
+): HistoryModel | null {
+  // Real observed fares only (Chase, Dec 13): no history or rating next to an estimated price.
+  if (!file || fare.estimate) return null;
   const key = fareRouteKey(fare);
   const obs = routeObs(file, key);
   if (!obs.length) return null;
@@ -66,7 +71,7 @@ export interface Spark {
   priceY: number;
 }
 
-/** Sparkline geometry in a w x h box: x by date, y by price (cheaper = lower). The shown price sets a dashed line. */
+/** Sparkline geometry in a w x h box: x by date, y by price (cheaper = lower). The shown price sets a dashed line. Gaps in the days are not bridged. */
 export function sparkline(obs: Obs[], price: number, w: number, h: number, pad = 2): Spark | null {
   if (obs.length < 2) return null;
   const t = obs.map((o) => Date.parse(`${o.day}T00:00:00Z`));
@@ -79,6 +84,7 @@ export function sparkline(obs: Obs[], price: number, w: number, h: number, pad =
   const x = (i: number) => pad + ((t[i] - t0) / tSpan) * (w - 2 * pad);
   const y = (p: number) => pad + (1 - (p - lo) / pSpan) * (h - 2 * pad);
   const r = (n: number) => Math.round(n * 10) / 10;
-  const d = obs.map((o, i) => `${i ? "L" : "M"}${r(x(i))} ${r(y(o.price))}`).join("");
+  // Only observed days are drawn: a day with no observation breaks the line instead of being bridged.
+  const d = obs.map((o, i) => `${i && t[i] - t[i - 1] <= DAY_MS ? "L" : "M"}${r(x(i))} ${r(y(o.price))}`).join("");
   return { d, last: [r(x(obs.length - 1)), r(y(ps[ps.length - 1]))], priceY: r(y(price)) };
 }

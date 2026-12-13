@@ -117,16 +117,3 @@ export function pricePercentile(price: number, obs: Obs[]): number | undefined {
   }
   return Math.round(((above + tie / 2) / obs.length) * 100);
 }
-
-/**
- * Daily series of a trip made of several legs: on each day every leg was seen, the sum of the legs'
- * cheapest prices. A lower bound for a multi-ticket total (each leg's cheapest may be on different dates).
- * For the complete-trip totals (duet/complete-trips); not used by the card yet.
- */
-export function combineLegs(legs: Obs[][]): Obs[] {
-  if (!legs.length) return [];
-  const maps = legs.map((l) => new Map(l.map((o) => [o.day, o.price])));
-  return legs[0]
-    .filter((o) => maps.every((m) => m.has(o.day)))
-    .map((o) => ({ day: o.day, price: maps.reduce((s, m) => s + m.get(o.day)!, 0) }));
-}
