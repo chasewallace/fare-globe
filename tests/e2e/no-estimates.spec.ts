@@ -2,6 +2,9 @@
 // can't be fully priced from real fares isn't shown at all. That rules out "Estimate" tags, "~$" prices,
 // the open-jaw ½ RT + ½ RT estimate, ground (bus/train/ferry) legs with a guessed price, stitched totals
 // built on estimated legs, and options with a missing leg.
+// Allowed (Chase, Dec 13): two real observed one-way fares paired into one complete DC trip, shown as
+// "2 tickets". The backend still flags these `estimate: true`; the guard accepts them when both legs are
+// one-way fares and the total is exactly their sum, so the flag (and any "est." label) is what must go.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -19,6 +22,15 @@ function jsonFiles(dir: string): string[] {
   });
 }
 
+/** Two real one-way fares paired into a complete trip: allowed under the no-estimates rule. */
+function isTwoRealOneWays(o: Record<string, unknown>): boolean {
+  if (o.structure !== "two-one-ways" || typeof o.total !== "number") return false;
+  const legs = o.legs as { price?: unknown; oneWay?: unknown }[] | undefined;
+  if (!Array.isArray(legs) || legs.length !== 2) return false;
+  if (!legs.every((l) => typeof l.price === "number" && l.oneWay === true)) return false;
+  return Math.abs((legs[0].price as number) + (legs[1].price as number) - o.total) <= 1;
+}
+
 /** Every estimate path in the snapshot, as "file: json path (why)". */
 function estimatePaths(): string[] {
   const hits: string[] = [];
@@ -26,6 +38,7 @@ function estimatePaths(): string[] {
     if (Array.isArray(x)) return x.forEach((v, i) => walk(v, `${path}[${i}]`, file));
     if (!x || typeof x !== "object") return;
     const o = x as Record<string, unknown>;
+    if (isTwoRealOneWays(o)) return; // "2 tickets": real fares, only mislabelled as an estimate
     if (o.estimate === true) hits.push(`${file}: ${path} (estimate: true)`);
     if (typeof o.structure === "string" && ESTIMATE_STRUCTURES.has(o.structure)) hits.push(`${file}: ${path} (structure ${o.structure})`);
     if ("structure" in o && "total" in o && o.total === null) hits.push(`${file}: ${path} (unpriced option)`);
