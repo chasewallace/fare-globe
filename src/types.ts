@@ -46,37 +46,3 @@ export interface CityPair {
   km: number;
 }
 
-export type ComboKind = "real" | "estimate" | "none";
-
-export interface Combo {
-  a: string;
-  b: string;
-  month: string;
-  kind: ComboKind;
-  totalUsd: number | null;
-  out?: Fare;
-  inb?: Fare;
-  outPriceUsd: number | null;
-  inPriceUsd: number | null;
-  flexibleDates: boolean;
-  estimate: boolean;
-  ageDays: number | null;
-  stale: boolean;
-  label: string;
-  km: number;
-  /** For kind "none": which leg(s) have no recent one-way fare. */
-  missing?: ("out" | "in")[];
-}
-
-export interface CountryBest {
-  country: string;
-  month: string;
-  priceUsd: number;
-  destCity: string;
-  trip: "OW" | "RT";
-  departDate: string;
-  returnDate: string | null;
-  airline: string;
-  ageDays: number;
-  stale: boolean;
-}

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { createClient } from "../scripts/lib/tp";
-import { runPullInvocation, runNightly } from "../src/pipeline";
+import { runPullInvocation } from "../src/pipeline";
 import { createGeo } from "../src/geo";
 import { getLedger } from "../src/db";
 import { sqliteD1 } from "./helpers/sqlite-d1";
@@ -74,15 +74,7 @@ describe.skipIf(!hasProbeFixtures)("pipeline end to end on probe fixtures (no ne
     expect(nextDay.requests).toBeGreaterThan(0);
     expect(nextDay.requests).toBeLessThanOrEqual(40);
 
-    // Nightly join (0 API calls)
-    const before = api.urls.length;
-    const n = await runNightly(d, geo, NOW + 6 * 3_600_000);
-    expect(api.urls.length).toBe(before);
-    expect(n.combos.real).toBeGreaterThan(0);
-    expect(n.countries).toBeGreaterThan(30);
-    const combos = d.raw.prepare("SELECT kind, count(*) n FROM combos GROUP BY kind").all() as any[];
-    expect(combos.some((c) => c.kind === "none")).toBe(false);
-    console.log(`pipeline fixture run: ${total} requests over ${perInvocation.length} invocations; nightly`, JSON.stringify(n));
+    console.log(`pipeline fixture run: ${total} requests over ${perInvocation.length} invocations`);
   });
 
   it("an invocation never exceeds the remaining daily budget even mid-queue", async () => {

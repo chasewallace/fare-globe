@@ -15,6 +15,7 @@ import { outboundByCountry } from "../src/coverage";
 import { buildGridFiles, type GridFile } from "../src/date-grid";
 import { loadFares } from "../src/db";
 import { createGeo } from "../src/geo";
+import { indexLegs } from "../src/join";
 import { rejectReason } from "../src/rejects";
 import { sqliteD1 } from "./lib/sqlite-d1";
 import { RETENTION_DAYS } from "./export-snapshot";
@@ -39,7 +40,7 @@ export async function exportGrid(dbPath: string, outDir: string, now: number, wr
     const today = new Date(now).toISOString().slice(0, 10);
     const fares = (await loadFares(d, today, new Date(now - RETENTION_DAYS * DAY_MS).toISOString())).filter((f) => !rejectReason(f, geo, now));
     d.raw.close();
-    const files = buildGridFiles(outboundByCountry(fares, geo, today), geo, new Date(now).toISOString());
+    const files = buildGridFiles(outboundByCountry(fares, geo, today), geo, new Date(now).toISOString(), indexLegs(fares, now));
     const report: GridReport = { countries: files.size, cells: 0, bytes: 0, largestBytes: 0, files };
     if (write) {
       rmSync(join(outDir, "grid"), { recursive: true, force: true });

@@ -1,33 +1,29 @@
 // Static snapshot builder: fares in the DB -> the JSON documents of docs/api-contract.md, written by
 // scripts/export-snapshot.ts to public/api/. Pure (no I/O), so the whole export is testable on fixtures.
 //
-//   globe.json               { generatedAt, asOf, countries: { [cc]: { cheapest, cheapestRoundTrip, cheapestOneWay } } }
-//                            every country; each Fare|null; cheapest = the round trip if any, else the one-way
-//                            globe.json also has `coverage` (counts against countries with a commercial airport)
-//   globe/YYYY-MM.json        same, for fares departing that month (the UI merges months for a range)
-//   cheapest.json             { generatedAt, asOf, fares, roundTrip, oneWay }  cheapest per country, sorted
-//   country/CC.json           { generatedAt, asOf, country, cheapest*, fares (one row per city per trip type), facts, stitched? }
-//   combos/CC.json            { generatedAt, asOf, allFlight, combos: Combo[] }  pairs with A or B in CC, each
-//                            option saving >= GROUND.minSavingsUsd vs allFlight (the ground-leg rule below)
-//   dates/YYYY-MM.json        { generatedAt, month, countries: { CC: DateRow[] }, names }  (src/dates.ts)
-//   grid/CC.json              { generatedAt, country, cells: [depart, return, price, seenDay, dest, origin][], names }  (src/date-grid.ts)
-import { DOMESTIC_COUNTRIES, GROUND, HOME_CITIES, MONTHS_AHEAD, STALE_DAYS } from "./config";
-import { distanceKm, type City, type Geo } from "./geo";
+// Every price is a complete trip from DC back to DC (src/complete.ts); a bare one-way is never a price.
+// No estimates (Chase, Dec 13): only real observed fares. Two-city ground combos (combos/CC.json), stitched
+// two-ticket rungs and half-round-trip open jaws are no longer exported: each needs a leg with no real price.
+//   globe.json               { generatedAt, asOf, countries: { [cc]: { cheapestTrip: Fare|null, noWayHome? } }, coverage }
+//                            every country; coverage counts against countries with a commercial airport
+//   globe/YYYY-MM.json        same, for trips departing that month (the UI merges months for a range)
+//   cheapest.json             { generatedAt, asOf, fares }  cheapest complete trip per country, sorted
+//   country/CC.json           { generatedAt, asOf, country, cheapestTrip, noWayHome?, fares (one complete trip per city), facts }
+//   dates/YYYY-MM.json        { generatedAt, month, countries: { CC: DateRow[] }, names }  cheapest complete trip per departure week (src/dates.ts)
+//   grid/CC.json              { generatedAt, country, cells: [depart, return, price, seenDay, dest, origin, pieces?][], names }  (src/date-grid.ts)
+import { DOMESTIC_COUNTRIES, MONTHS_AHEAD, STALE_DAYS } from "./config";
+import type { Geo } from "./geo";
 import { dealPct, historyKey } from "./history";
-import { ageDays } from "./join";
-import { fixedLinkBetween } from "./landmass";
-import { candidateCities, generatePairs } from "./pairs";
+import { ageDays, indexLegs } from "./join";
 import { monthsFrom } from "./planner";
-import { buildCombo, buildCityOptions, groundCost, withDeltas, type ApiCombo, type ApiFare, type ApiOption, type TripCtx } from "./trips";
-import { landPathKm } from "./water";
-import { buildStitched, type ApiStitched } from "./stitched";
+import { buildCityOptions, type ApiFare, type TripCtx } from "./trips";
 import { rejectReason } from "./rejects";
-import { buildDateFiles } from "./dates";
+import { buildTripDateFiles, weekStart } from "./dates";
 import { buildGridFiles } from "./date-grid";
-import { betterFare, countryOf, countryStatus, coverageOf, outboundByCountry, tripOf, type CountryStatus, type Coverage } from "./coverage";
-import type { CityPair, Fare } from "./types";
+import { cheaperCand, cheapestCand, countryCands, tripFare, weakCountries, type Cand, type TripKind } from "./complete";
+import { commercialCountries, countryOf, countryStatus, coverageOf, outboundByCountry, type CountryStatus, type Coverage } from "./coverage";
+import type { Fare } from "./types";
 
-export const COMBOS_PER_COUNTRY = 40;
 export const CHEAPEST_LIMIT = 250;
 
 export interface SnapshotInput {
@@ -45,16 +41,16 @@ export interface SnapshotStats {
   countriesWithRoundTrip: number;
   countriesWithOneWay: number;
   countryFiles: number;
-  comboFiles: number;
-  combos: number;
-  pricedCombos: number;
-  /** unique priced ground pairs on one landmass, before the savings rule */
-  groundPairsOnLand: number;
-  /** unique ground pairs shown in some combo file (they save >= GROUND.minSavingsUsd somewhere) */
-  groundPairsShown: number;
-  stitched: number;
   /** weak best fares (RT and OW counted separately) */
   weak: number;
+  /** countries with a complete trip from DC back to DC (what the globe and the list show) */
+  countriesWithCompleteTrip: number;
+  /** where each country's cheapest complete trip comes from */
+  completeTripsByKind: Record<TripKind, number>;
+  /** countries with a one-way out and no way home (grey) */
+  noWayHome: number;
+  /** countries whose complete-trip total is weak (single observation and >= 40% above neighbours) */
+  weakTrips: number;
 }
 
 export interface Snapshot {
@@ -63,11 +59,18 @@ export interface Snapshot {
   /** best RT / OW fare per country with the weak flag */
   status: Map<string, CountryStatus>;
   coverage: Coverage;
-  /** every priced ground pair on one landmass (before the savings rule): the planner keeps pulling their legs */
-  plannerCombos: ApiCombo[];
+  /** cities whose one-ways the planner keeps pulling: the best "2 tickets" trips and one-ways with no way home */
+  plannerTargets: PlannerTarget[];
 }
 
 export { countryOf };
+
+export interface PlannerTarget {
+  city: string;
+  /** the complete-trip total through this city; null = a one-way out with no way home yet */
+  total: number | null;
+  label: string;
+}
 
 /** Internal Fare -> contract Fare. */
 export function apiFare(f: Fare, geo: Geo, now: number, ctx?: { history?: SnapshotInput["history"]; weak?: Set<Fare> }): ApiFare {
@@ -88,7 +91,6 @@ export function apiFare(f: Fare, geo: Geo, now: number, ctx?: { history?: Snapsh
     market: f.market,
     seenDaysAgo: age,
     stale: age > STALE_DAYS, // informational only; nothing is hidden or greyed because of it
-    estimate: false,
   };
   if (f.link && f.link.startsWith("/")) out.link = f.link;
   if (ctx?.weak?.has(f)) out.weak = true; // coverage.ts: single observation and >= 40% above nearby countries
@@ -120,214 +122,117 @@ export function buildSnapshot(input: SnapshotInput): Snapshot {
   for (const s of status.values()) for (const b of [s.rt, s.ow]) if (b?.weak) weak.add(b.fare);
   const toApi = (f: Fare) => apiFare(f, geo, now, { history: input.history, weak });
 
-  // Outbound international fares from home, by country, split by trip type. `cheapest` (back-compat) is the
-  // round trip when there is one, else the one-way.
   const months = monthsFrom(now, MONTHS_AHEAD);
-  type Best = { rt: Map<string, Fare>; ow: Map<string, Fare> };
-  const newBest = (): Best => ({ rt: new Map(), ow: new Map() });
-  const bestAll = newBest();
-  const bestByMonth = new Map<string, Best>(months.map((m) => [m, newBest()]));
-  for (const [cc, list] of outByCountry) {
-    for (const f of list) {
-      const t = tripOf(f);
-      if (betterFare(f, bestAll[t].get(cc))) bestAll[t].set(cc, f);
-      const m = bestByMonth.get(f.departDate.slice(0, 7));
-      if (m && betterFare(f, m[t].get(cc))) m[t].set(cc, f);
-    }
-  }
-  const headline = (b: Best, cc: string) => b.rt.get(cc) ?? b.ow.get(cc);
-
   const allCountries = Object.keys(countryNames(geo)).filter((cc) => !DOMESTIC_COUNTRIES.has(cc)).sort();
-  const orNull = (f: Fare | undefined) => (f ? toApi(f) : null);
-  const globeDoc = (b: Best) => ({
-    ...head,
-    countries: Object.fromEntries(
-      allCountries.map((cc) => [cc, { cheapest: orNull(headline(b, cc)), cheapestRoundTrip: orNull(b.rt.get(cc)), cheapestOneWay: orNull(b.ow.get(cc)) }]),
-    ),
-  });
-  const coverage = coverageOf(status, allCountries);
-  files.set("globe.json", { ...globeDoc(bestAll), coverage });
-  for (const [m, best] of bestByMonth) files.set(`globe/${m}.json`, globeDoc(best));
-  const ranked = (list: Fare[]) => list.sort((a, b) => a.priceUsd - b.priceUsd).slice(0, CHEAPEST_LIMIT).map(toApi);
-  const withFare = allCountries.filter((cc) => headline(bestAll, cc));
-  files.set("cheapest.json", {
-    ...head,
-    fares: ranked(withFare.map((cc) => headline(bestAll, cc)!)),
-    roundTrip: ranked([...bestAll.rt.values()]),
-    oneWay: ranked([...bestAll.ow.values()]),
-  });
-
-  // Date files: cheapest fare per departure week per trip type, per country, one file per departure month.
-  for (const [m, doc] of buildDateFiles(outByCountry, geo, months, generatedAt)) files.set(`dates/${m}.json`, doc);
-  // Date grid files: cheapest complete round trip per (depart, return) pair, per country (src/date-grid.ts).
-  for (const [cc, doc] of buildGridFiles(outByCountry, geo, generatedAt)) files.set(`grid/${cc}.json`, doc);
-
-  // Trip context shared by combos, city rows and stitched rungs.
-  const ctx: TripCtx = { geo, now, months, toApi, fares };
-  const trips = buildCombos(ctx);
-  const stitchedByCountry = buildStitched(ctx);
-
-  // Country files: one row per destination city (cheapest), with RT vs two one-ways options.
   const names = countryNames(geo);
-  let stitchedCount = 0;
-  const countryCodes = new Set([...outByCountry.keys(), ...stitchedByCountry.keys()]);
-  for (const cc of countryCodes) {
-    // one row per destination city per trip type (the UI shows the trip type it is set to)
-    const byCity = new Map<string, Fare>();
-    for (const f of outByCountry.get(cc) ?? []) {
-      const k = `${f.destCity}|${tripOf(f)}`;
-      if (betterFare(f, byCity.get(k))) byCity.set(k, f);
+
+  // Complete trips (src/complete.ts): every price shown is a whole trip from DC back to DC, built only from
+  // real observed fares: per country the cheapest real round trip or "2 tickets" (one-way out + one-way home
+  // from the same city, 3-21 days later).
+  const ctx: TripCtx = { geo, now, months, toApi, fares };
+  const idx = (ctx.idx ??= indexLegs(fares, now));
+  const cctx = { geo, idx, now };
+  const tripCountries = [...outByCountry.keys()].filter((cc) => !DOMESTIC_COUNTRIES.has(cc)).sort();
+  const candsFor = (cc: string, departOk?: (d: string) => boolean) => countryCands(cctx, cc, outByCountry.get(cc) ?? [], departOk);
+  const bestTrip = new Map<string, Cand>();
+  const tripDays = new Map<string, Set<string>>();
+  for (const cc of tripCountries) {
+    const cands = candsFor(cc);
+    const best = cheapestCand(cands);
+    if (best) bestTrip.set(cc, best);
+    tripDays.set(cc, new Set(cands.flatMap((c) => c.days)));
+  }
+  const weakTrips = weakCountries(bestTrip, tripDays);
+  const isWeak = (c: Cand) => weakTrips.has(c.cc) && bestTrip.get(c.cc)?.key === c.key;
+  const toTrip = (c: Cand) => tripFare(ctx, c, { weak: isWeak(c) });
+  const tripOrNull = (c: Cand | null | undefined) => (c ? toTrip(c) : null);
+  // a one-way out seen, but no way home: grey, and the card says so
+  const noWayHome = new Set(tripCountries.filter((cc) => !bestTrip.has(cc) && (outByCountry.get(cc) ?? []).some((f) => f.returnDate === null)));
+  const entry = (cc: string, c: Cand | null | undefined) => (c ? { cheapestTrip: toTrip(c) } : noWayHome.has(cc) ? { cheapestTrip: null, noWayHome: true } : { cheapestTrip: null });
+
+  const coverage: Coverage = coverageOf(status, allCountries);
+  const com = commercialCountries();
+  coverage.withCompleteTrip = allCountries.filter((cc) => com.has(cc) && bestTrip.has(cc)).length;
+  coverage.weakTrips = allCountries.filter((cc) => com.has(cc) && weakTrips.has(cc)).length;
+  files.set("globe.json", { ...head, countries: Object.fromEntries(allCountries.map((cc) => [cc, entry(cc, bestTrip.get(cc))])), coverage });
+  for (const m of months) {
+    const inMonth = (d: string) => d.startsWith(m);
+    const best = new Map<string, Cand>();
+    for (const cc of tripCountries) {
+      const c = cheapestCand(candsFor(cc, inMonth));
+      if (c) best.set(cc, c);
+    }
+    files.set(`globe/${m}.json`, { ...head, countries: Object.fromEntries(allCountries.map((cc) => [cc, { cheapestTrip: tripOrNull(best.get(cc)) }])) });
+  }
+  const rankedTrips = [...bestTrip.values()].sort((a, b) => a.total - b.total || a.cc.localeCompare(b.cc)).slice(0, CHEAPEST_LIMIT).map(toTrip);
+  files.set("cheapest.json", { ...head, fares: rankedTrips });
+
+  // Date files: the cheapest complete trip per departure week, per country, one file per departure month.
+  const weekBest = (cc: string, month: string, week: string) => cheapestCand(candsFor(cc, (d) => d.startsWith(month) && weekStart(d) === week));
+  for (const [m, doc] of buildTripDateFiles(tripCountries, outByCountry, geo, months, generatedAt, weekBest, toTrip)) files.set(`dates/${m}.json`, doc);
+  // Date grid files: the cheapest complete trip per (depart, return) pair, per country (src/date-grid.ts).
+  for (const [cc, doc] of buildGridFiles(outByCountry, geo, generatedAt, idx)) files.set(`grid/${cc}.json`, doc);
+
+  // Country files: one row per destination city (its cheapest complete trip: round trip or 2 tickets),
+  // each with the round trip vs 2 tickets comparison when both are priced.
+  const byKind: Record<TripKind, number> = { "round-trip": 0, "two-one-ways": 0 };
+  for (const [cc, c] of bestTrip) if (allCountries.includes(cc)) byKind[c.kind]++;
+  for (const cc of outByCountry.keys()) {
+    const byCity = new Map<string, Cand>();
+    for (const c of candsFor(cc)) {
+      const city = c.fares[0].destCity;
+      if (cheaperCand(c, byCity.get(city))) byCity.set(city, c);
     }
     const rows = [...byCity.values()]
-      .sort((a, b) => a.priceUsd - b.priceUsd)
-      .map((f) => {
-        const row: ApiFare = toApi(f);
-        const options = buildCityOptions(ctx, f.destCity);
-        if (options.length) row.options = options;
+      .sort((a, b) => a.total - b.total)
+      .map((c) => {
+        const row: ApiFare = toTrip(c);
+        const options = buildCityOptions(ctx, c.fares[0].destCity);
+        if (options.length > 1) row.options = options;
         return row;
       });
-    const stitched: ApiStitched[] = stitchedByCountry.get(cc) ?? [];
-    stitchedCount += stitched.length;
     files.set(`country/${cc}.json`, {
       ...head,
       country: { cc, name: names[cc] ?? cc },
-      cheapest: orNull(headline(bestAll, cc)),
-      cheapestRoundTrip: orNull(bestAll.rt.get(cc)),
-      cheapestOneWay: orNull(bestAll.ow.get(cc)),
+      cheapestTrip: tripOrNull(bestTrip.get(cc)),
+      ...(noWayHome.has(cc) ? { noWayHome: true } : {}),
       fares: rows,
       facts: null,
-      ...(stitched.length ? { stitched } : {}),
     });
   }
 
-  // Combo files: a ground option is shown only when it saves >= GROUND.minSavingsUsd against the cheapest
-  // all-flight version of the trip to that country (`allFlight`); otherwise the file shows allFlight alone.
-  let combos = 0;
-  let priced = 0;
-  const shownPairs = new Set<string>();
-  const onLand = new Set<string>();
-  for (const [cc, list] of trips) {
-    for (const c of list) onLand.add(`${c.cityA}|${c.cityB}`);
-    const cities = [...new Set((outByCountry.get(cc) ?? []).map((f) => f.destCity))];
-    const allFlight = allFlightFor(ctx, cities);
-    const ranked = rankCombos(applyGroundRule(list, allFlight)).slice(0, COMBOS_PER_COUNTRY);
-    for (const c of ranked) shownPairs.add(`${c.cityA}|${c.cityB}`);
-    combos += ranked.length;
-    priced += ranked.filter((c) => c.headline).length;
-    files.set(`combos/${cc}.json`, { ...head, allFlight, combos: ranked });
-  }
+  // The planner keeps pulling the cities that make the best "2 tickets" trips, and the cities where a one-way
+  // out has no way home yet (their return calendars may complete a trip).
+  const plannerTargets: PlannerTarget[] = [
+    ...[...bestTrip.values()].filter((c) => c.kind === "two-one-ways").map((c) => ({ city: c.fares[0].destCity, total: c.total, label: "2 tickets" })),
+    ...[...noWayHome].flatMap((cc) => [...new Set((outByCountry.get(cc) ?? []).filter((f) => f.returnDate === null).map((f) => f.destCity))]).map((city) => ({ city, total: null, label: "no way home yet" })),
+  ];
 
+  const withFare = allCountries.filter((cc) => status.get(cc)?.rt || status.get(cc)?.ow);
   return {
     files,
     status,
     coverage,
-    plannerCombos: [...new Map([...trips.values()].flat().map((c) => [`${c.cityA}|${c.cityB}`, c])).values()],
+    plannerTargets,
     stats: {
       fares: fares.length,
       rejected,
       countriesWithFare: withFare.length,
-      countriesWithRoundTrip: bestAll.rt.size,
-      countriesWithOneWay: bestAll.ow.size,
-      countryFiles: countryCodes.size,
-      comboFiles: trips.size,
-      combos,
-      pricedCombos: priced,
-      groundPairsOnLand: onLand.size,
-      groundPairsShown: shownPairs.size,
-      stitched: stitchedCount,
+      countriesWithRoundTrip: allCountries.filter((cc) => status.get(cc)?.rt).length,
+      countriesWithOneWay: allCountries.filter((cc) => status.get(cc)?.ow).length,
+      countriesWithCompleteTrip: allCountries.filter((cc) => bestTrip.has(cc)).length,
+      completeTripsByKind: byKind,
+      noWayHome: allCountries.filter((cc) => noWayHome.has(cc)).length,
+      weakTrips: allCountries.filter((cc) => weakTrips.has(cc)).length,
+      countryFiles: outByCountry.size,
       weak: weak.size,
     },
   };
 }
-
-export function rankCombos(list: ApiCombo[]): ApiCombo[] {
-  const total = (c: ApiCombo) => c.headline?.total ?? Infinity;
-  return [...list].sort((x, y) => total(x) - total(y) || x.cityA.localeCompare(y.cityA) || x.cityB.localeCompare(y.cityB));
-}
-
-/**
- * Ground distance A -> B: the path over land (src/water.ts), or the straight line across an explicit fixed
- * link (Channel Tunnel). null when there is no land route within GROUND limits, i.e. it would cross water.
- * generatePairs has already required the same landmass (src/landmass.ts) and GROUND.maxKm.
- */
-export function groundKmBetween(a: City, b: City): number | null {
-  if (fixedLinkBetween(a, b)) {
-    const km = distanceKm(a, b);
-    return km <= GROUND.maxKm ? km : null;
-  }
-  return landPathKm(a, b);
-}
-
-/** Combos for every candidate pair joined by land, grouped by the countries of A and B. Priced only. */
-export function buildCombos(ctx: TripCtx): Map<string, ApiCombo[]> {
-  const { geo } = ctx;
-  const cities = candidateCities(ctx.fares, geo);
-  const pairs: CityPair[] = generatePairs(cities, geo);
-  const kmCache = new Map<string, number | null>();
-  const out = new Map<string, ApiCombo[]>();
-  for (const p of pairs) {
-    const ca = geo.city(p.a);
-    const cb = geo.city(p.b);
-    if (!ca || !cb) continue;
-    if (!buildCombo(ctx, p)?.headline) continue; // unpriced pairs are noise (checked first: the land path is the slow part)
-    const key = p.a < p.b ? `${p.a}|${p.b}` : `${p.b}|${p.a}`;
-    if (!kmCache.has(key)) kmCache.set(key, groundKmBetween(ca, cb));
-    const km = kmCache.get(key)!;
-    if (km === null) continue; // no land route: never a ground leg across water
-    const c = buildCombo(ctx, { ...p, km })!; // ground cost from the land distance
-    const link = fixedLinkBetween(ca, cb);
-    if (link && !/Causeway/.test(link)) c.groundMode = "train"; // Channel Tunnel, Seikan Tunnel: rail
-    for (const cc of new Set([c.countryA, c.countryB])) (out.get(cc) ?? out.set(cc, []).get(cc)!).push(c);
-  }
-  return out;
-}
-
-/** The cheapest all-flight return trip to a country: round trip or two one-ways, any of its cities. */
-export function allFlightFor(ctx: TripCtx, cities: Iterable<string>): ApiOption | null {
-  let best: ApiOption | null = null;
-  for (const city of cities) {
-    for (const o of buildCityOptions(ctx, city)) {
-      if (o.total !== null && (!best || o.total < best.total!)) best = o;
-    }
-  }
-  return best && stripDelta(best);
-}
-
-/** Ground structures whose total already includes the estimated ground cost. */
-const GROUND_IN_TOTAL = new Set(["rt-a-ground-back", "rt-b-ground-start"]);
-
-/**
- * The ground-leg rule: keep an option only when it saves at least minSavings against the all-flight
- * version (net of the estimated ground cost), and set `savings` on it. A combo with no such option is
- * dropped. No all-flight price means the saving cannot be shown, so nothing is kept.
- */
-export function applyGroundRule(list: ApiCombo[], allFlight: ApiOption | null, minSavings: number = GROUND.minSavingsUsd): ApiCombo[] {
-  if (!allFlight || allFlight.total === null) return [];
-  const flight = allFlight.total;
-  const out: ApiCombo[] = [];
-  for (const c of list) {
-    const kept: ApiOption[] = [];
-    for (const o of c.options) {
-      if (o.total === null) continue;
-      const cost = o.total + (GROUND_IN_TOTAL.has(o.structure) ? 0 : groundCost(c.groundKm));
-      const savings = Math.round(flight - cost);
-      if (savings >= minSavings) kept.push({ ...stripDelta(o), savings });
-    }
-    if (!kept.length) continue;
-    const options = withDeltas(kept);
-    out.push({ ...c, options, headline: options[0] });
-  }
-  return out;
-}
-
-const stripDelta = (o: ApiOption): ApiOption => {
-  const { deltaFromHeadline: _d, ...rest } = o as ApiOption & { deltaFromHeadline?: unknown };
-  return rest;
-};
 
 let namesCache: Record<string, string> | null = null;
 export function countryNames(geo: Geo): Record<string, string> {
   return (namesCache ??= geo.countryNames());
 }
 
-export type { ApiCombo, ApiFare, ApiOption };
+export type { ApiFare };

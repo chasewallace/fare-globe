@@ -20,9 +20,32 @@
    "market": "us",
    "seenDaysAgo": 2,
    "stale": false,
-   "estimate": false,
    "link": "/search/IAD0403MEL18031",
-   "gate": "Priceline"
+   "gate": "Priceline",
+   "trip": {
+    "kind": "round-trip",
+    "pieces": [
+     {
+      "price": 1144,
+      "depart": "2027-03-04",
+      "return": "2027-03-18",
+      "oneWay": false,
+      "originAirport": "IAD",
+      "destAirport": "MEL",
+      "destCity": "MEL",
+      "destCityName": "Melbourne",
+      "countryCode": "AU",
+      "airline": "UA",
+      "stops": 1,
+      "market": "us",
+      "seenDaysAgo": 2,
+      "stale": false,
+      "link": "/search/IAD0403MEL18031",
+      "gate": "Priceline"
+     }
+    ],
+    "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20MEL%20on%202027-03-04%20through%202027-03-18"
+   }
   },
   {
    "price": 1420,
@@ -39,9 +62,32 @@
    "market": "us",
    "seenDaysAgo": 2,
    "stale": false,
-   "estimate": false,
    "link": "/search/IAD0405SYD18051",
-   "gate": "Trip.com"
+   "gate": "Trip.com",
+   "trip": {
+    "kind": "round-trip",
+    "pieces": [
+     {
+      "price": 1420,
+      "depart": "2027-05-04",
+      "return": "2027-05-18",
+      "oneWay": false,
+      "originAirport": "IAD",
+      "destAirport": "SYD",
+      "destCity": "SYD",
+      "destCityName": "Sydney",
+      "countryCode": "AU",
+      "airline": "UA",
+      "stops": 1,
+      "market": "us",
+      "seenDaysAgo": 2,
+      "stale": false,
+      "link": "/search/IAD0405SYD18051",
+      "gate": "Trip.com"
+     }
+    ],
+    "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20SYD%20on%202027-05-04%20through%202027-05-18"
+   }
   }
  ],
  "facts": {
@@ -54,51 +100,5 @@
   "flagEmoji": "🇦🇺",
   "summary": "Beaches, outback and big coastal cities; Perth is the city closest to Washington's antipode.",
   "wikiUrl": "https://en.wikipedia.org/wiki/Australia"
- },
- "stitched": [
-  {
-   "legs": [
-    {
-     "price": 1144,
-     "depart": "2027-03-04",
-     "return": "2027-03-18",
-     "oneWay": false,
-     "originAirport": "IAD",
-     "destAirport": "MEL",
-     "destCity": "MEL",
-     "destCityName": "Melbourne",
-     "countryCode": "AU",
-     "airline": "UA",
-     "stops": 1,
-     "market": "us",
-     "seenDaysAgo": 2,
-     "stale": false,
-     "estimate": false,
-     "link": "/search/IAD0403MEL18031",
-     "gate": "Priceline"
-    },
-    {
-     "price": 288,
-     "depart": "2027-03-06",
-     "return": "2027-03-15",
-     "oneWay": false,
-     "originAirport": "MEL",
-     "destAirport": "PER",
-     "destCity": "PER",
-     "destCityName": "Perth",
-     "countryCode": "AU",
-     "airline": "QF",
-     "stops": 0,
-     "market": "us",
-     "seenDaysAgo": 3,
-     "stale": false,
-     "estimate": false,
-     "link": "/search/MEL0603PER15031",
-     "gate": "Kiwi.com"
-    }
-   ],
-   "total": 1432,
-   "via": "MEL"
-  }
- ]
+ }
 }

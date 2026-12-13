@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildGridFiles, isCompleteRoundTrip, linkEndAirport } from "../src/date-grid";
 import { createGeo } from "../src/geo";
+import { indexLegs } from "../src/join";
 import type { Fare } from "../src/types";
 
 const geo = createGeo();
@@ -66,5 +67,19 @@ describe("grid files", () => {
       "2026-12-13T09:00:00.000Z",
     );
     expect(files.get("PT")!.cells[0][3]).toBe("2026-12-12");
+  });
+
+  it("adds 2 tickets cells: a real one-way out plus a real one-way home 3-21 days later, priced as the two fares added", () => {
+    const out = fare("2027-03-10", null, 280, { foundAt: "2026-12-09T00:00:00.000Z" });
+    const back = (day: string, price: number) => fare(day, null, price, { originCity: "LIS", originAirport: "LIS", destCity: "WAS", destAirport: "IAD" });
+    const home = [back("2027-03-20", 300), back("2027-03-11", 100) /* 1 night: too short */, back("2027-04-30", 100) /* 51 nights: too long */];
+    const rt = fare("2027-03-10", "2027-03-20", 640); // dearer than the 2 tickets for the same dates
+    const all = [out, ...home, rt];
+    const files = buildGridFiles(new Map([["PT", [out, rt]]]), geo, "2026-12-13T09:00:00.000Z", indexLegs(all, Date.parse("2026-12-13T09:00:00Z")));
+    expect(files.get("PT")!.cells).toEqual([
+      ["2027-03-10", "2027-03-20", 580, "2026-12-09", "LIS", "IAD", [["IAD", "LIS", "2027-03-10", 280], ["LIS", "IAD", "2027-03-20", 300]]],
+    ]);
+    // without the index: round trips only
+    expect(buildGridFiles(new Map([["PT", [out, rt]]]), geo, "2026-12-13T09:00:00.000Z").get("PT")!.cells).toEqual([["2027-03-10", "2027-03-20", 640, "2026-12-10", "LIS", "IAD"]]);
   });
 });

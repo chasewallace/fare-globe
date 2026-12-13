@@ -2,13 +2,13 @@
  "asOf": "2026-12-13T12:00:00Z",
  "countries": {
   "AF": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "AX": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "AL": {
-   "cheapest": {
+   "cheapestTrip": {
     "price": 1138,
     "depart": "2027-01-22",
     "return": "2027-01-31",
@@ -23,36 +23,59 @@
     "market": "us",
     "seenDaysAgo": 2,
     "stale": false,
-    "estimate": false,
     "link": "/search/IAD2201TIA31011",
-    "gate": "airline site"
+    "gate": "airline site",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 1138,
+       "depart": "2027-01-22",
+       "return": "2027-01-31",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "TIA",
+       "destCity": "TIA",
+       "destCityName": "Tirana",
+       "countryCode": "AL",
+       "airline": "TK",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 2,
+       "stale": false,
+       "link": "/search/IAD2201TIA31011",
+       "gate": "airline site"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20TIA%20on%202027-01-22%20through%202027-01-31"
+    }
    }
   },
   "DZ": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "AS": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "AD": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "AO": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "AI": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "AQ": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "AG": {
-   "cheapest": {
-    "price": 763,
-    "depart": "2027-01-06",
-    "return": "2027-01-13",
+   "cheapestTrip": {
+    "price": 639,
+    "depart": "2027-01-21",
+    "return": "2027-01-28",
     "oneWay": false,
-    "originAirport": "BWI",
+    "originAirport": "IAD",
     "destAirport": "ANU",
     "destCity": "ANU",
     "destCityName": "Saint John's",
@@ -60,21 +83,85 @@
     "airline": "AA",
     "stops": 1,
     "market": "us",
-    "seenDaysAgo": 9,
+    "seenDaysAgo": 8,
     "stale": true,
-    "estimate": false,
-    "link": "/search/BWI0601ANU13011",
-    "gate": "Kiwi.com"
+    "link": "/search/IAD2101ANU28011",
+    "gate": "Kiwi.com",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 639,
+       "depart": "2027-01-21",
+       "return": "2027-01-28",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "ANU",
+       "destCity": "ANU",
+       "destCityName": "Saint John's",
+       "countryCode": "AG",
+       "airline": "AA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 8,
+       "stale": true,
+       "link": "/search/IAD2101ANU28011",
+       "gate": "Kiwi.com"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20ANU%20on%202027-01-21%20through%202027-01-28"
+    }
    }
   },
   "AR": {
-   "cheapest": null
+   "cheapestTrip": {
+    "price": 1260,
+    "depart": "2027-01-07",
+    "return": "2027-01-18",
+    "oneWay": false,
+    "originAirport": "DCA",
+    "destAirport": "EZE",
+    "destCity": "BUE",
+    "destCityName": "Buenos Aires",
+    "countryCode": "AR",
+    "airline": "AR",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 5,
+    "stale": false,
+    "link": "/search/DCA0701EZE18011",
+    "gate": "Kiwi.com",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 1260,
+       "depart": "2027-01-07",
+       "return": "2027-01-18",
+       "oneWay": false,
+       "originAirport": "DCA",
+       "destAirport": "EZE",
+       "destCity": "BUE",
+       "destCityName": "Buenos Aires",
+       "countryCode": "AR",
+       "airline": "AR",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 5,
+       "stale": false,
+       "link": "/search/DCA0701EZE18011",
+       "gate": "Kiwi.com"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20DCA%20to%20EZE%20on%202027-01-07%20through%202027-01-18"
+    }
+   }
   },
   "AM": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "AW": {
-   "cheapest": {
+   "cheapestTrip": {
     "price": 310,
     "depart": "2027-01-19",
     "return": "2027-01-25",
@@ -89,37 +176,42 @@
     "market": "us",
     "seenDaysAgo": 1,
     "stale": false,
-    "estimate": false,
     "link": "/search/BWI1901AUA25011",
-    "gate": "Mytrip"
+    "gate": "Mytrip",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 310,
+       "depart": "2027-01-19",
+       "return": "2027-01-25",
+       "oneWay": false,
+       "originAirport": "BWI",
+       "destAirport": "AUA",
+       "destCity": "AUA",
+       "destCityName": "Oranjestad",
+       "countryCode": "AW",
+       "airline": "WN",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 1,
+       "stale": false,
+       "link": "/search/BWI1901AUA25011",
+       "gate": "Mytrip"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20BWI%20to%20AUA%20on%202027-01-19%20through%202027-01-25"
+    }
    }
   },
   "AU": {
-   "cheapest": {
-    "price": 1545,
-    "depart": "2027-01-05",
-    "return": "2027-01-19",
-    "oneWay": false,
-    "originAirport": "BWI",
-    "destAirport": "MEL",
-    "destCity": "MEL",
-    "destCityName": "Melbourne",
-    "countryCode": "AU",
-    "airline": "UA",
-    "stops": 1,
-    "market": "us",
-    "seenDaysAgo": 0,
-    "stale": false,
-    "estimate": false,
-    "link": "/search/BWI0501MEL19011",
-    "gate": "Priceline"
-   }
+   "cheapestTrip": null
   },
   "AT": {
-   "cheapest": {
-    "price": 695,
-    "depart": "2027-01-12",
-    "return": "2027-01-20",
+   "cheapestTrip": {
+    "price": 676,
+    "depart": "2027-01-17",
+    "return": "2027-01-25",
     "oneWay": false,
     "originAirport": "BWI",
     "destAirport": "VIE",
@@ -129,18 +221,41 @@
     "airline": "OS",
     "stops": 0,
     "market": "us",
-    "seenDaysAgo": 0,
+    "seenDaysAgo": 1,
     "stale": false,
-    "estimate": false,
-    "link": "/search/BWI1201VIE20011",
-    "gate": "airline site"
+    "link": "/search/BWI1701VIE25011",
+    "gate": "airline site",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 676,
+       "depart": "2027-01-17",
+       "return": "2027-01-25",
+       "oneWay": false,
+       "originAirport": "BWI",
+       "destAirport": "VIE",
+       "destCity": "VIE",
+       "destCityName": "Vienna",
+       "countryCode": "AT",
+       "airline": "OS",
+       "stops": 0,
+       "market": "us",
+       "seenDaysAgo": 1,
+       "stale": false,
+       "link": "/search/BWI1701VIE25011",
+       "gate": "airline site"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20BWI%20to%20VIE%20on%202027-01-17%20through%202027-01-25"
+    }
    }
   },
   "AZ": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "BS": {
-   "cheapest": {
+   "cheapestTrip": {
     "price": 199,
     "depart": "2027-01-11",
     "return": "2027-01-15",
@@ -155,16 +270,39 @@
     "market": "us",
     "seenDaysAgo": 2,
     "stale": false,
-    "estimate": false,
     "link": "/search/DCA1101NAS15011",
-    "gate": "airline site"
+    "gate": "airline site",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 199,
+       "depart": "2027-01-11",
+       "return": "2027-01-15",
+       "oneWay": false,
+       "originAirport": "DCA",
+       "destAirport": "NAS",
+       "destCity": "NAS",
+       "destCityName": "Nassau",
+       "countryCode": "BS",
+       "airline": "AA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 2,
+       "stale": false,
+       "link": "/search/DCA1101NAS15011",
+       "gate": "airline site"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20DCA%20to%20NAS%20on%202027-01-11%20through%202027-01-15"
+    }
    }
   },
   "BH": {
-   "cheapest": {
-    "price": 1824,
-    "depart": "2027-01-06",
-    "return": "2027-01-15",
+   "cheapestTrip": {
+    "price": 1721,
+    "depart": "2027-01-03",
+    "return": "2027-01-12",
     "oneWay": false,
     "originAirport": "IAD",
     "destAirport": "BAH",
@@ -174,47 +312,93 @@
     "airline": "QR",
     "stops": 1,
     "market": "us",
-    "seenDaysAgo": 0,
-    "stale": false,
-    "estimate": false,
-    "link": "/search/IAD0601BAH15011",
-    "gate": "Kiwi.com"
+    "seenDaysAgo": 9,
+    "stale": true,
+    "link": "/search/IAD0301BAH12011",
+    "gate": "Kiwi.com",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 1721,
+       "depart": "2027-01-03",
+       "return": "2027-01-12",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "BAH",
+       "destCity": "BAH",
+       "destCityName": "Manama",
+       "countryCode": "BH",
+       "airline": "QR",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 9,
+       "stale": true,
+       "link": "/search/IAD0301BAH12011",
+       "gate": "Kiwi.com"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20BAH%20on%202027-01-03%20through%202027-01-12"
+    }
    }
   },
   "BD": {
-   "cheapest": null
-  },
-  "BB": {
-   "cheapest": {
-    "price": 497,
-    "depart": "2027-01-19",
-    "return": "2027-01-26",
+   "cheapestTrip": {
+    "price": 1538,
+    "depart": "2027-01-07",
+    "return": "2027-01-21",
     "oneWay": false,
-    "originAirport": "DCA",
-    "destAirport": "BGI",
-    "destCity": "BGI",
-    "destCityName": "Bridgetown",
-    "countryCode": "BB",
-    "airline": "UA",
+    "originAirport": "IAD",
+    "destAirport": "DAC",
+    "destCity": "DAC",
+    "destCityName": "Dhaka",
+    "countryCode": "BD",
+    "airline": "EK",
     "stops": 1,
     "market": "us",
-    "seenDaysAgo": 8,
-    "stale": true,
-    "estimate": false,
-    "link": "/search/DCA1901BGI26011",
-    "gate": "Trip.com"
+    "seenDaysAgo": 4,
+    "stale": false,
+    "link": "/search/IAD0701DAC21011",
+    "gate": "Priceline",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 1538,
+       "depart": "2027-01-07",
+       "return": "2027-01-21",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "DAC",
+       "destCity": "DAC",
+       "destCityName": "Dhaka",
+       "countryCode": "BD",
+       "airline": "EK",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 4,
+       "stale": false,
+       "link": "/search/IAD0701DAC21011",
+       "gate": "Priceline"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20DAC%20on%202027-01-07%20through%202027-01-21"
+    }
    }
   },
+  "BB": {
+   "cheapestTrip": null
+  },
   "BY": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "BE": {
-   "cheapest": {
-    "price": 632,
-    "depart": "2027-01-04",
-    "return": "2027-01-10",
+   "cheapestTrip": {
+    "price": 615,
+    "depart": "2027-01-19",
+    "return": "2027-01-25",
     "oneWay": false,
-    "originAirport": "BWI",
+    "originAirport": "DCA",
     "destAirport": "BRU",
     "destCity": "BRU",
     "destCityName": "Brussels",
@@ -222,101 +406,170 @@
     "airline": "UA",
     "stops": 0,
     "market": "us",
-    "seenDaysAgo": 4,
-    "stale": false,
-    "estimate": false,
-    "link": "/search/BWI0401BRU10011",
-    "gate": "Trip.com"
+    "seenDaysAgo": 8,
+    "stale": true,
+    "link": "/search/DCA1901BRU25011",
+    "gate": "Trip.com",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 615,
+       "depart": "2027-01-19",
+       "return": "2027-01-25",
+       "oneWay": false,
+       "originAirport": "DCA",
+       "destAirport": "BRU",
+       "destCity": "BRU",
+       "destCityName": "Brussels",
+       "countryCode": "BE",
+       "airline": "UA",
+       "stops": 0,
+       "market": "us",
+       "seenDaysAgo": 8,
+       "stale": true,
+       "link": "/search/DCA1901BRU25011",
+       "gate": "Trip.com"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20DCA%20to%20BRU%20on%202027-01-19%20through%202027-01-25"
+    }
    }
   },
   "BZ": {
-   "cheapest": null
-  },
-  "BJ": {
-   "cheapest": null
-  },
-  "BM": {
-   "cheapest": null
-  },
-  "BT": {
-   "cheapest": null
-  },
-  "BO": {
-   "cheapest": {
-    "price": 921,
-    "depart": "2027-01-09",
-    "return": "2027-01-19",
+   "cheapestTrip": {
+    "price": 611,
+    "depart": "2027-01-04",
+    "return": "2027-01-10",
     "oneWay": false,
     "originAirport": "IAD",
-    "destAirport": "LPB",
-    "destCity": "LPB",
-    "destCityName": "La Paz",
-    "countryCode": "BO",
-    "airline": "AV",
-    "stops": 1,
-    "market": "us",
-    "seenDaysAgo": 7,
-    "stale": false,
-    "estimate": true,
-    "link": "/search/IAD0901LPB19011",
-    "gate": "Mytrip"
-   }
-  },
-  "BQ": {
-   "cheapest": null
-  },
-  "BA": {
-   "cheapest": null
-  },
-  "BW": {
-   "cheapest": null
-  },
-  "BV": {
-   "cheapest": null
-  },
-  "BR": {
-   "cheapest": null
-  },
-  "IO": {
-   "cheapest": null
-  },
-  "BN": {
-   "cheapest": null
-  },
-  "BG": {
-   "cheapest": {
-    "price": 822,
-    "depart": "2027-01-06",
-    "return": "2027-01-14",
-    "oneWay": false,
-    "originAirport": "DCA",
-    "destAirport": "SOF",
-    "destCity": "SOF",
-    "destCityName": "Sofia",
-    "countryCode": "BG",
+    "destAirport": "BZE",
+    "destCity": "BZE",
+    "destCityName": "Belize City",
+    "countryCode": "BZ",
     "airline": "UA",
     "stops": 1,
     "market": "us",
     "seenDaysAgo": 8,
     "stale": true,
-    "estimate": false,
-    "link": "/search/DCA0601SOF14011",
-    "gate": "Priceline"
+    "link": "/search/IAD0401BZE10011",
+    "gate": "Priceline",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 611,
+       "depart": "2027-01-04",
+       "return": "2027-01-10",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "BZE",
+       "destCity": "BZE",
+       "destCityName": "Belize City",
+       "countryCode": "BZ",
+       "airline": "UA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 8,
+       "stale": true,
+       "link": "/search/IAD0401BZE10011",
+       "gate": "Priceline"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20BZE%20on%202027-01-04%20through%202027-01-10"
+    }
    }
   },
+  "BJ": {
+   "cheapestTrip": null
+  },
+  "BM": {
+   "cheapestTrip": {
+    "price": 449,
+    "depart": "2027-01-03",
+    "return": "2027-01-07",
+    "oneWay": false,
+    "originAirport": "IAD",
+    "destAirport": "BDA",
+    "destCity": "BDA",
+    "destCityName": "Bermuda",
+    "countryCode": "BM",
+    "airline": "UA",
+    "stops": 0,
+    "market": "us",
+    "seenDaysAgo": 4,
+    "stale": false,
+    "link": "/search/IAD0301BDA07011",
+    "gate": "airline site",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 449,
+       "depart": "2027-01-03",
+       "return": "2027-01-07",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "BDA",
+       "destCity": "BDA",
+       "destCityName": "Bermuda",
+       "countryCode": "BM",
+       "airline": "UA",
+       "stops": 0,
+       "market": "us",
+       "seenDaysAgo": 4,
+       "stale": false,
+       "link": "/search/IAD0301BDA07011",
+       "gate": "airline site"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20BDA%20on%202027-01-03%20through%202027-01-07"
+    }
+   }
+  },
+  "BT": {
+   "cheapestTrip": null
+  },
+  "BO": {
+   "cheapestTrip": null
+  },
+  "BQ": {
+   "cheapestTrip": null
+  },
+  "BA": {
+   "cheapestTrip": null
+  },
+  "BW": {
+   "cheapestTrip": null
+  },
+  "BV": {
+   "cheapestTrip": null
+  },
+  "BR": {
+   "cheapestTrip": null
+  },
+  "IO": {
+   "cheapestTrip": null
+  },
+  "BN": {
+   "cheapestTrip": null
+  },
+  "BG": {
+   "cheapestTrip": null
+  },
   "BF": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "BI": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "CV": {
-   "cheapest": {
-    "price": 1088,
-    "depart": "2027-01-10",
-    "return": "2027-01-18",
+   "cheapestTrip": {
+    "price": 765,
+    "depart": "2027-01-03",
+    "return": "2027-01-11",
     "oneWay": false,
-    "originAirport": "DCA",
+    "originAirport": "BWI",
     "destAirport": "SID",
     "destCity": "SID",
     "destCityName": "Sal",
@@ -324,39 +577,44 @@
     "airline": "TP",
     "stops": 1,
     "market": "us",
-    "seenDaysAgo": 9,
-    "stale": true,
-    "estimate": false,
-    "link": "/search/DCA1001SID18011",
-    "gate": "Trip.com"
+    "seenDaysAgo": 0,
+    "stale": false,
+    "link": "/search/BWI0301SID11011",
+    "gate": "Trip.com",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 765,
+       "depart": "2027-01-03",
+       "return": "2027-01-11",
+       "oneWay": false,
+       "originAirport": "BWI",
+       "destAirport": "SID",
+       "destCity": "SID",
+       "destCityName": "Sal",
+       "countryCode": "CV",
+       "airline": "TP",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 0,
+       "stale": false,
+       "link": "/search/BWI0301SID11011",
+       "gate": "Trip.com"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20BWI%20to%20SID%20on%202027-01-03%20through%202027-01-11"
+    }
    }
   },
   "KH": {
-   "cheapest": {
-    "price": 1987,
-    "depart": "2027-01-19",
-    "return": "2027-02-02",
-    "oneWay": false,
-    "originAirport": "BWI",
-    "destAirport": "PNH",
-    "destCity": "PNH",
-    "destCityName": "Phnom Penh",
-    "countryCode": "KH",
-    "airline": "EK",
-    "stops": 1,
-    "market": "us",
-    "seenDaysAgo": 10,
-    "stale": true,
-    "estimate": true,
-    "link": "/search/BWI1901PNH02021",
-    "gate": "Expedia"
-   }
+   "cheapestTrip": null
   },
   "CM": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "CA": {
-   "cheapest": {
+   "cheapestTrip": {
     "price": 97,
     "depart": "2027-01-09",
     "return": "2027-01-14",
@@ -371,28 +629,133 @@
     "market": "us",
     "seenDaysAgo": 0,
     "stale": false,
-    "estimate": false,
     "link": "/search/IAD0901YYZ14011",
-    "gate": "airline site"
+    "gate": "airline site",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 97,
+       "depart": "2027-01-09",
+       "return": "2027-01-14",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "YYZ",
+       "destCity": "YTO",
+       "destCityName": "Toronto",
+       "countryCode": "CA",
+       "airline": "AC",
+       "stops": 0,
+       "market": "us",
+       "seenDaysAgo": 0,
+       "stale": false,
+       "link": "/search/IAD0901YYZ14011",
+       "gate": "airline site"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20YYZ%20on%202027-01-09%20through%202027-01-14"
+    }
    }
   },
   "KY": {
-   "cheapest": null
+   "cheapestTrip": {
+    "price": 503,
+    "depart": "2027-01-15",
+    "return": "2027-01-20",
+    "oneWay": false,
+    "originAirport": "DCA",
+    "destAirport": "GCM",
+    "destCity": "GCM",
+    "destCityName": "Georgetown",
+    "countryCode": "KY",
+    "airline": "AA",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 10,
+    "stale": true,
+    "link": "/search/DCA1501GCM20011",
+    "gate": "Mytrip",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 503,
+       "depart": "2027-01-15",
+       "return": "2027-01-20",
+       "oneWay": false,
+       "originAirport": "DCA",
+       "destAirport": "GCM",
+       "destCity": "GCM",
+       "destCityName": "Georgetown",
+       "countryCode": "KY",
+       "airline": "AA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 10,
+       "stale": true,
+       "link": "/search/DCA1501GCM20011",
+       "gate": "Mytrip"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20DCA%20to%20GCM%20on%202027-01-15%20through%202027-01-20"
+    }
+   }
   },
   "CF": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "TD": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "CL": {
-   "cheapest": null
+   "cheapestTrip": {
+    "price": 980,
+    "depart": "2027-01-18",
+    "return": "2027-01-28",
+    "oneWay": false,
+    "originAirport": "BWI",
+    "destAirport": "SCL",
+    "destCity": "SCL",
+    "destCityName": "Santiago",
+    "countryCode": "CL",
+    "airline": "LA",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 11,
+    "stale": true,
+    "link": "/search/BWI1801SCL28011",
+    "gate": "Priceline",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 980,
+       "depart": "2027-01-18",
+       "return": "2027-01-28",
+       "oneWay": false,
+       "originAirport": "BWI",
+       "destAirport": "SCL",
+       "destCity": "SCL",
+       "destCityName": "Santiago",
+       "countryCode": "CL",
+       "airline": "LA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 11,
+       "stale": true,
+       "link": "/search/BWI1801SCL28011",
+       "gate": "Priceline"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20BWI%20to%20SCL%20on%202027-01-18%20through%202027-01-28"
+    }
+   }
   },
   "CN": {
-   "cheapest": {
-    "price": 1351,
-    "depart": "2027-01-18",
-    "return": "2027-01-30",
+   "cheapestTrip": {
+    "price": 1606,
+    "depart": "2027-01-20",
+    "return": "2027-02-01",
     "oneWay": false,
     "originAirport": "BWI",
     "destAirport": "PEK",
@@ -402,63 +765,109 @@
     "airline": "UA",
     "stops": 1,
     "market": "us",
-    "seenDaysAgo": 6,
+    "seenDaysAgo": 0,
     "stale": false,
-    "estimate": false,
-    "link": "/search/BWI1801PEK30011",
-    "gate": "airline site"
+    "link": "/search/BWI2001PEK01021",
+    "gate": "airline site",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 1606,
+       "depart": "2027-01-20",
+       "return": "2027-02-01",
+       "oneWay": false,
+       "originAirport": "BWI",
+       "destAirport": "PEK",
+       "destCity": "BJS",
+       "destCityName": "Beijing",
+       "countryCode": "CN",
+       "airline": "UA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 0,
+       "stale": false,
+       "link": "/search/BWI2001PEK01021",
+       "gate": "airline site"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20BWI%20to%20PEK%20on%202027-01-20%20through%202027-02-01"
+    }
    }
   },
   "CX": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "CC": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "CO": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "KM": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "CG": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "CD": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "CK": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "CR": {
-   "cheapest": {
-    "price": 436,
-    "depart": "2027-01-08",
-    "return": "2027-01-15",
+   "cheapestTrip": null
+  },
+  "CI": {
+   "cheapestTrip": null
+  },
+  "HR": {
+   "cheapestTrip": {
+    "price": 927,
+    "depart": "2027-01-18",
+    "return": "2027-01-26",
     "oneWay": false,
     "originAirport": "BWI",
-    "destAirport": "SJO",
-    "destCity": "SJO",
-    "destCityName": "San Jose",
-    "countryCode": "CR",
+    "destAirport": "DBV",
+    "destCity": "DBV",
+    "destCityName": "Dubrovnik",
+    "countryCode": "HR",
     "airline": "UA",
     "stops": 1,
     "market": "us",
-    "seenDaysAgo": 9,
-    "stale": true,
-    "estimate": false,
-    "link": "/search/BWI0801SJO15011",
-    "gate": "Kiwi.com"
+    "seenDaysAgo": 6,
+    "stale": false,
+    "link": "/search/BWI1801DBV26011",
+    "gate": "Mytrip",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 927,
+       "depart": "2027-01-18",
+       "return": "2027-01-26",
+       "oneWay": false,
+       "originAirport": "BWI",
+       "destAirport": "DBV",
+       "destCity": "DBV",
+       "destCityName": "Dubrovnik",
+       "countryCode": "HR",
+       "airline": "UA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 6,
+       "stale": false,
+       "link": "/search/BWI1801DBV26011",
+       "gate": "Mytrip"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20BWI%20to%20DBV%20on%202027-01-18%20through%202027-01-26"
+    }
    }
   },
-  "CI": {
-   "cheapest": null
-  },
-  "HR": {
-   "cheapest": null
-  },
   "CU": {
-   "cheapest": {
+   "cheapestTrip": {
     "price": 371,
     "depart": "2027-01-24",
     "return": "2027-01-29",
@@ -473,18 +882,41 @@
     "market": "us",
     "seenDaysAgo": 2,
     "stale": false,
-    "estimate": true,
     "link": "/search/IAD2401HAV29011",
-    "gate": "Expedia"
+    "gate": "Expedia",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 371,
+       "depart": "2027-01-24",
+       "return": "2027-01-29",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "HAV",
+       "destCity": "HAV",
+       "destCityName": "Havana",
+       "countryCode": "CU",
+       "airline": "AA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 2,
+       "stale": false,
+       "link": "/search/IAD2401HAV29011",
+       "gate": "Expedia"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20HAV%20on%202027-01-24%20through%202027-01-29"
+    }
    }
   },
   "CW": {
-   "cheapest": {
-    "price": 438,
-    "depart": "2027-01-20",
-    "return": "2027-01-26",
+   "cheapestTrip": {
+    "price": 466,
+    "depart": "2027-01-10",
+    "return": "2027-01-16",
     "oneWay": false,
-    "originAirport": "IAD",
+    "originAirport": "BWI",
     "destAirport": "CUR",
     "destCity": "CUR",
     "destCityName": "Willemstad",
@@ -492,20 +924,43 @@
     "airline": "UA",
     "stops": 1,
     "market": "us",
-    "seenDaysAgo": 4,
+    "seenDaysAgo": 3,
     "stale": false,
-    "estimate": true,
-    "link": "/search/IAD2001CUR26011",
-    "gate": "airline site"
+    "link": "/search/BWI1001CUR16011",
+    "gate": "airline site",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 466,
+       "depart": "2027-01-10",
+       "return": "2027-01-16",
+       "oneWay": false,
+       "originAirport": "BWI",
+       "destAirport": "CUR",
+       "destCity": "CUR",
+       "destCityName": "Willemstad",
+       "countryCode": "CW",
+       "airline": "UA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 3,
+       "stale": false,
+       "link": "/search/BWI1001CUR16011",
+       "gate": "airline site"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20BWI%20to%20CUR%20on%202027-01-10%20through%202027-01-16"
+    }
    }
   },
   "CY": {
-   "cheapest": {
-    "price": 1296,
-    "depart": "2027-01-14",
-    "return": "2027-01-23",
+   "cheapestTrip": {
+    "price": 1332,
+    "depart": "2027-01-13",
+    "return": "2027-01-22",
     "oneWay": false,
-    "originAirport": "BWI",
+    "originAirport": "IAD",
     "destAirport": "LCA",
     "destCity": "LCA",
     "destCityName": "Larnaca",
@@ -513,45 +968,91 @@
     "airline": "UA",
     "stops": 1,
     "market": "us",
-    "seenDaysAgo": 5,
-    "stale": false,
-    "estimate": false,
-    "link": "/search/BWI1401LCA23011",
-    "gate": "Priceline"
+    "seenDaysAgo": 10,
+    "stale": true,
+    "link": "/search/IAD1301LCA22011",
+    "gate": "Priceline",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 1332,
+       "depart": "2027-01-13",
+       "return": "2027-01-22",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "LCA",
+       "destCity": "LCA",
+       "destCityName": "Larnaca",
+       "countryCode": "CY",
+       "airline": "UA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 10,
+       "stale": true,
+       "link": "/search/IAD1301LCA22011",
+       "gate": "Priceline"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20LCA%20on%202027-01-13%20through%202027-01-22"
+    }
    }
   },
   "CZ": {
-   "cheapest": {
-    "price": 993,
-    "depart": "2027-01-22",
-    "return": "2027-01-29",
-    "oneWay": false,
-    "originAirport": "IAD",
-    "destAirport": "PRG",
-    "destCity": "PRG",
-    "destCityName": "Prague",
-    "countryCode": "CZ",
-    "airline": "UA",
-    "stops": 1,
-    "market": "us",
-    "seenDaysAgo": 4,
-    "stale": false,
-    "estimate": false,
-    "link": "/search/IAD2201PRG29011",
-    "gate": "Trip.com"
-   }
+   "cheapestTrip": null
   },
   "DK": {
-   "cheapest": null
+   "cheapestTrip": {
+    "price": 679,
+    "depart": "2027-01-10",
+    "return": "2027-01-17",
+    "oneWay": false,
+    "originAirport": "IAD",
+    "destAirport": "CPH",
+    "destCity": "CPH",
+    "destCityName": "Copenhagen",
+    "countryCode": "DK",
+    "airline": "SK",
+    "stops": 0,
+    "market": "us",
+    "seenDaysAgo": 10,
+    "stale": true,
+    "link": "/search/IAD1001CPH17011",
+    "gate": "Trip.com",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 679,
+       "depart": "2027-01-10",
+       "return": "2027-01-17",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "CPH",
+       "destCity": "CPH",
+       "destCityName": "Copenhagen",
+       "countryCode": "DK",
+       "airline": "SK",
+       "stops": 0,
+       "market": "us",
+       "seenDaysAgo": 10,
+       "stale": true,
+       "link": "/search/IAD1001CPH17011",
+       "gate": "Trip.com"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20CPH%20on%202027-01-10%20through%202027-01-17"
+    }
+   }
   },
   "DJ": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "DM": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "DO": {
-   "cheapest": {
+   "cheapestTrip": {
     "price": 148,
     "depart": "2027-01-23",
     "return": "2027-01-30",
@@ -566,18 +1067,41 @@
     "market": "us",
     "seenDaysAgo": 1,
     "stale": false,
-    "estimate": false,
     "link": "/search/BWI2301PUJ30011",
-    "gate": "Mytrip"
+    "gate": "Mytrip",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 148,
+       "depart": "2027-01-23",
+       "return": "2027-01-30",
+       "oneWay": false,
+       "originAirport": "BWI",
+       "destAirport": "PUJ",
+       "destCity": "PUJ",
+       "destCityName": "Punta Cana",
+       "countryCode": "DO",
+       "airline": "B6",
+       "stops": 0,
+       "market": "us",
+       "seenDaysAgo": 1,
+       "stale": false,
+       "link": "/search/BWI2301PUJ30011",
+       "gate": "Mytrip"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20BWI%20to%20PUJ%20on%202027-01-23%20through%202027-01-30"
+    }
    }
   },
   "EC": {
-   "cheapest": {
-    "price": 566,
-    "depart": "2027-01-18",
-    "return": "2027-01-26",
+   "cheapestTrip": {
+    "price": 659,
+    "depart": "2027-01-19",
+    "return": "2027-01-27",
     "oneWay": false,
-    "originAirport": "IAD",
+    "originAirport": "DCA",
     "destAirport": "UIO",
     "destCity": "UIO",
     "destCityName": "Quito",
@@ -585,20 +1109,43 @@
     "airline": "UA",
     "stops": 1,
     "market": "us",
-    "seenDaysAgo": 9,
+    "seenDaysAgo": 8,
     "stale": true,
-    "estimate": false,
-    "link": "/search/IAD1801UIO26011",
-    "gate": "Expedia"
+    "link": "/search/DCA1901UIO27011",
+    "gate": "Expedia",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 659,
+       "depart": "2027-01-19",
+       "return": "2027-01-27",
+       "oneWay": false,
+       "originAirport": "DCA",
+       "destAirport": "UIO",
+       "destCity": "UIO",
+       "destCityName": "Quito",
+       "countryCode": "EC",
+       "airline": "UA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 8,
+       "stale": true,
+       "link": "/search/DCA1901UIO27011",
+       "gate": "Expedia"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20DCA%20to%20UIO%20on%202027-01-19%20through%202027-01-27"
+    }
    }
   },
   "EG": {
-   "cheapest": {
-    "price": 1216,
-    "depart": "2027-01-19",
-    "return": "2027-01-28",
+   "cheapestTrip": {
+    "price": 1231,
+    "depart": "2027-01-22",
+    "return": "2027-01-31",
     "oneWay": false,
-    "originAirport": "BWI",
+    "originAirport": "IAD",
     "destAirport": "CAI",
     "destCity": "CAI",
     "destCityName": "Cairo",
@@ -606,20 +1153,43 @@
     "airline": "MS",
     "stops": 0,
     "market": "us",
-    "seenDaysAgo": 1,
+    "seenDaysAgo": 4,
     "stale": false,
-    "estimate": false,
-    "link": "/search/BWI1901CAI28011",
-    "gate": "Expedia"
+    "link": "/search/IAD2201CAI31011",
+    "gate": "Expedia",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 1231,
+       "depart": "2027-01-22",
+       "return": "2027-01-31",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "CAI",
+       "destCity": "CAI",
+       "destCityName": "Cairo",
+       "countryCode": "EG",
+       "airline": "MS",
+       "stops": 0,
+       "market": "us",
+       "seenDaysAgo": 4,
+       "stale": false,
+       "link": "/search/IAD2201CAI31011",
+       "gate": "Expedia"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20CAI%20on%202027-01-22%20through%202027-01-31"
+    }
    }
   },
   "SV": {
-   "cheapest": {
-    "price": 493,
-    "depart": "2027-01-14",
-    "return": "2027-01-20",
+   "cheapestTrip": {
+    "price": 362,
+    "depart": "2027-01-22",
+    "return": "2027-01-28",
     "oneWay": false,
-    "originAirport": "DCA",
+    "originAirport": "IAD",
     "destAirport": "SAL",
     "destCity": "SAL",
     "destCityName": "San Salvador",
@@ -627,48 +1197,53 @@
     "airline": "AV",
     "stops": 0,
     "market": "us",
-    "seenDaysAgo": 8,
+    "seenDaysAgo": 9,
     "stale": true,
-    "estimate": false,
-    "link": "/search/DCA1401SAL20011",
-    "gate": "Priceline"
+    "link": "/search/IAD2201SAL28011",
+    "gate": "Priceline",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 362,
+       "depart": "2027-01-22",
+       "return": "2027-01-28",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "SAL",
+       "destCity": "SAL",
+       "destCityName": "San Salvador",
+       "countryCode": "SV",
+       "airline": "AV",
+       "stops": 0,
+       "market": "us",
+       "seenDaysAgo": 9,
+       "stale": true,
+       "link": "/search/IAD2201SAL28011",
+       "gate": "Priceline"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20SAL%20on%202027-01-22%20through%202027-01-28"
+    }
    }
   },
   "GQ": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "ER": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "EE": {
-   "cheapest": {
-    "price": 862,
-    "depart": "2027-01-14",
-    "return": "2027-01-21",
-    "oneWay": false,
-    "originAirport": "IAD",
-    "destAirport": "TLL",
-    "destCity": "TLL",
-    "destCityName": "Tallinn",
-    "countryCode": "EE",
-    "airline": "AY",
-    "stops": 1,
-    "market": "us",
-    "seenDaysAgo": 2,
-    "stale": false,
-    "estimate": false,
-    "link": "/search/IAD1401TLL21011",
-    "gate": "Mytrip"
-   }
+   "cheapestTrip": null
   },
   "SZ": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "ET": {
-   "cheapest": {
-    "price": 1179,
-    "depart": "2027-01-06",
-    "return": "2027-01-18",
+   "cheapestTrip": {
+    "price": 1585,
+    "depart": "2027-01-15",
+    "return": "2027-01-27",
     "oneWay": false,
     "originAirport": "BWI",
     "destAirport": "ADD",
@@ -678,26 +1253,49 @@
     "airline": "ET",
     "stops": 0,
     "market": "us",
-    "seenDaysAgo": 10,
+    "seenDaysAgo": 9,
     "stale": true,
-    "estimate": false,
-    "link": "/search/BWI0601ADD18011",
-    "gate": "Trip.com"
+    "link": "/search/BWI1501ADD27011",
+    "gate": "Trip.com",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 1585,
+       "depart": "2027-01-15",
+       "return": "2027-01-27",
+       "oneWay": false,
+       "originAirport": "BWI",
+       "destAirport": "ADD",
+       "destCity": "ADD",
+       "destCityName": "Addis Ababa",
+       "countryCode": "ET",
+       "airline": "ET",
+       "stops": 0,
+       "market": "us",
+       "seenDaysAgo": 9,
+       "stale": true,
+       "link": "/search/BWI1501ADD27011",
+       "gate": "Trip.com"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20BWI%20to%20ADD%20on%202027-01-15%20through%202027-01-27"
+    }
    }
   },
   "FK": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "FO": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "FJ": {
-   "cheapest": {
-    "price": 1880,
-    "depart": "2027-01-08",
-    "return": "2027-01-18",
+   "cheapestTrip": {
+    "price": 1388,
+    "depart": "2027-01-16",
+    "return": "2027-01-26",
     "oneWay": false,
-    "originAirport": "IAD",
+    "originAirport": "DCA",
     "destAirport": "NAN",
     "destCity": "NAN",
     "destCityName": "Nadi",
@@ -705,20 +1303,43 @@
     "airline": "FJ",
     "stops": 1,
     "market": "us",
-    "seenDaysAgo": 10,
+    "seenDaysAgo": 9,
     "stale": true,
-    "estimate": false,
-    "link": "/search/IAD0801NAN18011",
-    "gate": "Kiwi.com"
+    "link": "/search/DCA1601NAN26011",
+    "gate": "Kiwi.com",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 1388,
+       "depart": "2027-01-16",
+       "return": "2027-01-26",
+       "oneWay": false,
+       "originAirport": "DCA",
+       "destAirport": "NAN",
+       "destCity": "NAN",
+       "destCityName": "Nadi",
+       "countryCode": "FJ",
+       "airline": "FJ",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 9,
+       "stale": true,
+       "link": "/search/DCA1601NAN26011",
+       "gate": "Kiwi.com"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20DCA%20to%20NAN%20on%202027-01-16%20through%202027-01-26"
+    }
    }
   },
   "FI": {
-   "cheapest": {
-    "price": 693,
-    "depart": "2027-01-08",
-    "return": "2027-01-15",
+   "cheapestTrip": {
+    "price": 782,
+    "depart": "2027-01-17",
+    "return": "2027-01-24",
     "oneWay": false,
-    "originAirport": "DCA",
+    "originAirport": "BWI",
     "destAirport": "HEL",
     "destCity": "HEL",
     "destCityName": "Helsinki",
@@ -726,15 +1347,38 @@
     "airline": "AY",
     "stops": 1,
     "market": "us",
-    "seenDaysAgo": 11,
-    "stale": true,
-    "estimate": false,
-    "link": "/search/DCA0801HEL15011",
-    "gate": "Mytrip"
+    "seenDaysAgo": 4,
+    "stale": false,
+    "link": "/search/BWI1701HEL24011",
+    "gate": "Mytrip",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 782,
+       "depart": "2027-01-17",
+       "return": "2027-01-24",
+       "oneWay": false,
+       "originAirport": "BWI",
+       "destAirport": "HEL",
+       "destCity": "HEL",
+       "destCityName": "Helsinki",
+       "countryCode": "FI",
+       "airline": "AY",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 4,
+       "stale": false,
+       "link": "/search/BWI1701HEL24011",
+       "gate": "Mytrip"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20BWI%20to%20HEL%20on%202027-01-17%20through%202027-01-24"
+    }
    }
   },
   "FR": {
-   "cheapest": {
+   "cheapestTrip": {
     "price": 498,
     "depart": "2027-01-28",
     "return": "2027-02-04",
@@ -749,36 +1393,59 @@
     "market": "us",
     "seenDaysAgo": 2,
     "stale": false,
-    "estimate": false,
     "link": "/search/IAD2801CDG04021",
-    "gate": "Kiwi.com"
+    "gate": "Kiwi.com",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 498,
+       "depart": "2027-01-28",
+       "return": "2027-02-04",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "CDG",
+       "destCity": "PAR",
+       "destCityName": "Paris",
+       "countryCode": "FR",
+       "airline": "AF",
+       "stops": 0,
+       "market": "us",
+       "seenDaysAgo": 2,
+       "stale": false,
+       "link": "/search/IAD2801CDG04021",
+       "gate": "Kiwi.com"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20CDG%20on%202027-01-28%20through%202027-02-04"
+    }
    }
   },
   "GF": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "PF": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "TF": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "GA": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "GM": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "GE": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "DE": {
-   "cheapest": {
-    "price": 756,
-    "depart": "2027-01-17",
-    "return": "2027-01-25",
+   "cheapestTrip": {
+    "price": 596,
+    "depart": "2027-01-06",
+    "return": "2027-01-14",
     "oneWay": false,
-    "originAirport": "BWI",
+    "originAirport": "DCA",
     "destAirport": "FRA",
     "destCity": "FRA",
     "destCityName": "Frankfurt",
@@ -786,68 +1453,55 @@
     "airline": "FI",
     "stops": 1,
     "market": "us",
-    "seenDaysAgo": 10,
+    "seenDaysAgo": 8,
     "stale": true,
-    "estimate": false,
-    "link": "/search/BWI1701FRA25011",
-    "gate": "Priceline"
+    "link": "/search/DCA0601FRA14011",
+    "gate": "Priceline",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 596,
+       "depart": "2027-01-06",
+       "return": "2027-01-14",
+       "oneWay": false,
+       "originAirport": "DCA",
+       "destAirport": "FRA",
+       "destCity": "FRA",
+       "destCityName": "Frankfurt",
+       "countryCode": "DE",
+       "airline": "FI",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 8,
+       "stale": true,
+       "link": "/search/DCA0601FRA14011",
+       "gate": "Priceline"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20DCA%20to%20FRA%20on%202027-01-06%20through%202027-01-14"
+    }
    }
   },
   "GH": {
-   "cheapest": {
-    "price": 1438,
-    "depart": "2027-01-13",
-    "return": "2027-01-25",
-    "oneWay": false,
-    "originAirport": "IAD",
-    "destAirport": "ACC",
-    "destCity": "ACC",
-    "destCityName": "Accra",
-    "countryCode": "GH",
-    "airline": "UA",
-    "stops": 0,
-    "market": "us",
-    "seenDaysAgo": 7,
-    "stale": false,
-    "estimate": false,
-    "link": "/search/IAD1301ACC25011",
-    "gate": "Kiwi.com"
-   }
+   "cheapestTrip": null
   },
   "GI": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "GR": {
-   "cheapest": {
-    "price": 831,
-    "depart": "2027-01-22",
-    "return": "2027-02-01",
-    "oneWay": false,
-    "originAirport": "IAD",
-    "destAirport": "ATH",
-    "destCity": "ATH",
-    "destCityName": "Athens",
-    "countryCode": "GR",
-    "airline": "UA",
-    "stops": 1,
-    "market": "us",
-    "seenDaysAgo": 6,
-    "stale": false,
-    "estimate": false,
-    "link": "/search/IAD2201ATH01021",
-    "gate": "airline site"
-   }
+   "cheapestTrip": null
   },
   "GL": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "GD": {
-   "cheapest": {
-    "price": 684,
-    "depart": "2027-01-11",
-    "return": "2027-01-18",
+   "cheapestTrip": {
+    "price": 887,
+    "depart": "2027-01-10",
+    "return": "2027-01-17",
     "oneWay": false,
-    "originAirport": "DCA",
+    "originAirport": "BWI",
     "destAirport": "GND",
     "destCity": "GND",
     "destCityName": "St. George's",
@@ -855,68 +1509,73 @@
     "airline": "AA",
     "stops": 1,
     "market": "us",
-    "seenDaysAgo": 6,
-    "stale": false,
-    "estimate": false,
-    "link": "/search/DCA1101GND18011",
-    "gate": "Trip.com"
+    "seenDaysAgo": 10,
+    "stale": true,
+    "link": "/search/BWI1001GND17011",
+    "gate": "Trip.com",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 887,
+       "depart": "2027-01-10",
+       "return": "2027-01-17",
+       "oneWay": false,
+       "originAirport": "BWI",
+       "destAirport": "GND",
+       "destCity": "GND",
+       "destCityName": "St. George's",
+       "countryCode": "GD",
+       "airline": "AA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 10,
+       "stale": true,
+       "link": "/search/BWI1001GND17011",
+       "gate": "Trip.com"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20BWI%20to%20GND%20on%202027-01-10%20through%202027-01-17"
+    }
    }
   },
   "GP": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "GU": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "GT": {
-   "cheapest": {
-    "price": 373,
-    "depart": "2027-01-18",
-    "return": "2027-01-25",
-    "oneWay": false,
-    "originAirport": "BWI",
-    "destAirport": "GUA",
-    "destCity": "GUA",
-    "destCityName": "Guatemala City",
-    "countryCode": "GT",
-    "airline": "UA",
-    "stops": 1,
-    "market": "us",
-    "seenDaysAgo": 11,
-    "stale": true,
-    "estimate": false,
-    "link": "/search/BWI1801GUA25011",
-    "gate": "Mytrip"
-   }
+   "cheapestTrip": null
   },
   "GG": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "GN": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "GW": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "GY": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "HT": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "HM": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "VA": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "HN": {
-   "cheapest": {
-    "price": 508,
-    "depart": "2027-01-06",
-    "return": "2027-01-12",
+   "cheapestTrip": {
+    "price": 456,
+    "depart": "2027-01-20",
+    "return": "2027-01-26",
     "oneWay": false,
-    "originAirport": "DCA",
+    "originAirport": "IAD",
     "destAirport": "TGU",
     "destCity": "TGU",
     "destCityName": "Tegucigalpa",
@@ -924,21 +1583,85 @@
     "airline": "UA",
     "stops": 1,
     "market": "us",
-    "seenDaysAgo": 8,
-    "stale": true,
-    "estimate": false,
-    "link": "/search/DCA0601TGU12011",
-    "gate": "Trip.com"
+    "seenDaysAgo": 3,
+    "stale": false,
+    "link": "/search/IAD2001TGU26011",
+    "gate": "Trip.com",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 456,
+       "depart": "2027-01-20",
+       "return": "2027-01-26",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "TGU",
+       "destCity": "TGU",
+       "destCityName": "Tegucigalpa",
+       "countryCode": "HN",
+       "airline": "UA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 3,
+       "stale": false,
+       "link": "/search/IAD2001TGU26011",
+       "gate": "Trip.com"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20TGU%20on%202027-01-20%20through%202027-01-26"
+    }
    }
   },
   "HK": {
-   "cheapest": null
+   "cheapestTrip": {
+    "price": 1739,
+    "depart": "2027-01-15",
+    "return": "2027-01-25",
+    "oneWay": false,
+    "originAirport": "IAD",
+    "destAirport": "HKG",
+    "destCity": "HKG",
+    "destCityName": "Hong Kong",
+    "countryCode": "HK",
+    "airline": "CX",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 11,
+    "stale": true,
+    "link": "/search/IAD1501HKG25011",
+    "gate": "airline site",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 1739,
+       "depart": "2027-01-15",
+       "return": "2027-01-25",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "HKG",
+       "destCity": "HKG",
+       "destCityName": "Hong Kong",
+       "countryCode": "HK",
+       "airline": "CX",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 11,
+       "stale": true,
+       "link": "/search/IAD1501HKG25011",
+       "gate": "airline site"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20HKG%20on%202027-01-15%20through%202027-01-25"
+    }
+   }
   },
   "HU": {
-   "cheapest": {
-    "price": 950,
-    "depart": "2027-01-12",
-    "return": "2027-01-19",
+   "cheapestTrip": {
+    "price": 992,
+    "depart": "2027-01-20",
+    "return": "2027-01-27",
     "oneWay": false,
     "originAirport": "BWI",
     "destAirport": "BUD",
@@ -948,20 +1671,43 @@
     "airline": "UA",
     "stops": 1,
     "market": "us",
-    "seenDaysAgo": 8,
+    "seenDaysAgo": 9,
     "stale": true,
-    "estimate": false,
-    "link": "/search/BWI1201BUD19011",
-    "gate": "Expedia"
+    "link": "/search/BWI2001BUD27011",
+    "gate": "Expedia",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 992,
+       "depart": "2027-01-20",
+       "return": "2027-01-27",
+       "oneWay": false,
+       "originAirport": "BWI",
+       "destAirport": "BUD",
+       "destCity": "BUD",
+       "destCityName": "Budapest",
+       "countryCode": "HU",
+       "airline": "UA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 9,
+       "stale": true,
+       "link": "/search/BWI2001BUD27011",
+       "gate": "Expedia"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20BWI%20to%20BUD%20on%202027-01-20%20through%202027-01-27"
+    }
    }
   },
   "IS": {
-   "cheapest": {
-    "price": 451,
-    "depart": "2027-01-16",
-    "return": "2027-01-23",
+   "cheapestTrip": {
+    "price": 457,
+    "depart": "2027-01-13",
+    "return": "2027-01-20",
     "oneWay": false,
-    "originAirport": "BWI",
+    "originAirport": "IAD",
     "destAirport": "KEF",
     "destCity": "REK",
     "destCityName": "Reykjavik",
@@ -969,27 +1715,132 @@
     "airline": "FI",
     "stops": 0,
     "market": "us",
-    "seenDaysAgo": 10,
-    "stale": true,
-    "estimate": false,
-    "link": "/search/BWI1601KEF23011",
-    "gate": "Trip.com"
+    "seenDaysAgo": 7,
+    "stale": false,
+    "link": "/search/IAD1301KEF20011",
+    "gate": "Trip.com",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 457,
+       "depart": "2027-01-13",
+       "return": "2027-01-20",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "KEF",
+       "destCity": "REK",
+       "destCityName": "Reykjavik",
+       "countryCode": "IS",
+       "airline": "FI",
+       "stops": 0,
+       "market": "us",
+       "seenDaysAgo": 7,
+       "stale": false,
+       "link": "/search/IAD1301KEF20011",
+       "gate": "Trip.com"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20KEF%20on%202027-01-13%20through%202027-01-20"
+    }
    }
   },
   "IN": {
-   "cheapest": null
+   "cheapestTrip": {
+    "price": 1607,
+    "depart": "2027-01-10",
+    "return": "2027-01-24",
+    "oneWay": false,
+    "originAirport": "BWI",
+    "destAirport": "DEL",
+    "destCity": "DEL",
+    "destCityName": "New Delhi",
+    "countryCode": "IN",
+    "airline": "TK",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 2,
+    "stale": false,
+    "link": "/search/BWI1001DEL24011",
+    "gate": "Kiwi.com",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 1607,
+       "depart": "2027-01-10",
+       "return": "2027-01-24",
+       "oneWay": false,
+       "originAirport": "BWI",
+       "destAirport": "DEL",
+       "destCity": "DEL",
+       "destCityName": "New Delhi",
+       "countryCode": "IN",
+       "airline": "TK",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 2,
+       "stale": false,
+       "link": "/search/BWI1001DEL24011",
+       "gate": "Kiwi.com"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20BWI%20to%20DEL%20on%202027-01-10%20through%202027-01-24"
+    }
+   }
   },
   "ID": {
-   "cheapest": null
+   "cheapestTrip": {
+    "price": 1979,
+    "depart": "2027-01-16",
+    "return": "2027-01-30",
+    "oneWay": false,
+    "originAirport": "IAD",
+    "destAirport": "CGK",
+    "destCity": "JKT",
+    "destCityName": "Jakarta",
+    "countryCode": "ID",
+    "airline": "QR",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 4,
+    "stale": false,
+    "link": "/search/IAD1601CGK30011",
+    "gate": "Mytrip",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 1979,
+       "depart": "2027-01-16",
+       "return": "2027-01-30",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "CGK",
+       "destCity": "JKT",
+       "destCityName": "Jakarta",
+       "countryCode": "ID",
+       "airline": "QR",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 4,
+       "stale": false,
+       "link": "/search/IAD1601CGK30011",
+       "gate": "Mytrip"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20CGK%20on%202027-01-16%20through%202027-01-30"
+    }
+   }
   },
   "IR": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "IQ": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "IE": {
-   "cheapest": {
+   "cheapestTrip": {
     "price": 401,
     "depart": "2027-01-17",
     "return": "2027-01-23",
@@ -1004,19 +1855,42 @@
     "market": "us",
     "seenDaysAgo": 9,
     "stale": true,
-    "estimate": false,
     "link": "/search/IAD1701DUB23011",
-    "gate": "Expedia"
+    "gate": "Expedia",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 401,
+       "depart": "2027-01-17",
+       "return": "2027-01-23",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "DUB",
+       "destCity": "DUB",
+       "destCityName": "Dublin",
+       "countryCode": "IE",
+       "airline": "EI",
+       "stops": 0,
+       "market": "us",
+       "seenDaysAgo": 9,
+       "stale": true,
+       "link": "/search/IAD1701DUB23011",
+       "gate": "Expedia"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20DUB%20on%202027-01-17%20through%202027-01-23"
+    }
    }
   },
   "IM": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "IL": {
-   "cheapest": {
-    "price": 1127,
-    "depart": "2027-01-09",
-    "return": "2027-01-18",
+   "cheapestTrip": {
+    "price": 1287,
+    "depart": "2027-01-12",
+    "return": "2027-01-21",
     "oneWay": false,
     "originAirport": "BWI",
     "destAirport": "TLV",
@@ -1026,18 +1900,41 @@
     "airline": "LY",
     "stops": 0,
     "market": "us",
-    "seenDaysAgo": 7,
+    "seenDaysAgo": 0,
     "stale": false,
-    "estimate": false,
-    "link": "/search/BWI0901TLV18011",
-    "gate": "Expedia"
+    "link": "/search/BWI1201TLV21011",
+    "gate": "Expedia",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 1287,
+       "depart": "2027-01-12",
+       "return": "2027-01-21",
+       "oneWay": false,
+       "originAirport": "BWI",
+       "destAirport": "TLV",
+       "destCity": "TLV",
+       "destCityName": "Tel Aviv",
+       "countryCode": "IL",
+       "airline": "LY",
+       "stops": 0,
+       "market": "us",
+       "seenDaysAgo": 0,
+       "stale": false,
+       "link": "/search/BWI1201TLV21011",
+       "gate": "Expedia"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20BWI%20to%20TLV%20on%202027-01-12%20through%202027-01-21"
+    }
    }
   },
   "IT": {
-   "cheapest": {
-    "price": 790,
-    "depart": "2027-01-04",
-    "return": "2027-01-12",
+   "cheapestTrip": {
+    "price": 801,
+    "depart": "2027-01-21",
+    "return": "2027-01-29",
     "oneWay": false,
     "originAirport": "BWI",
     "destAirport": "FCO",
@@ -1047,15 +1944,38 @@
     "airline": "ITA",
     "stops": 0,
     "market": "us",
-    "seenDaysAgo": 7,
+    "seenDaysAgo": 3,
     "stale": false,
-    "estimate": false,
-    "link": "/search/BWI0401FCO12011",
-    "gate": "airline site"
+    "link": "/search/BWI2101FCO29011",
+    "gate": "airline site",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 801,
+       "depart": "2027-01-21",
+       "return": "2027-01-29",
+       "oneWay": false,
+       "originAirport": "BWI",
+       "destAirport": "FCO",
+       "destCity": "ROM",
+       "destCityName": "Rome",
+       "countryCode": "IT",
+       "airline": "ITA",
+       "stops": 0,
+       "market": "us",
+       "seenDaysAgo": 3,
+       "stale": false,
+       "link": "/search/BWI2101FCO29011",
+       "gate": "airline site"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20BWI%20to%20FCO%20on%202027-01-21%20through%202027-01-29"
+    }
    }
   },
   "JM": {
-   "cheapest": {
+   "cheapestTrip": {
     "price": 236,
     "depart": "2027-01-15",
     "return": "2027-01-20",
@@ -1070,13 +1990,36 @@
     "market": "us",
     "seenDaysAgo": 1,
     "stale": false,
-    "estimate": false,
     "link": "/search/BWI1501MBJ20011",
-    "gate": "Trip.com"
+    "gate": "Trip.com",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 236,
+       "depart": "2027-01-15",
+       "return": "2027-01-20",
+       "oneWay": false,
+       "originAirport": "BWI",
+       "destAirport": "MBJ",
+       "destCity": "MBJ",
+       "destCityName": "Montego Bay",
+       "countryCode": "JM",
+       "airline": "WN",
+       "stops": 0,
+       "market": "us",
+       "seenDaysAgo": 1,
+       "stale": false,
+       "link": "/search/BWI1501MBJ20011",
+       "gate": "Trip.com"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20BWI%20to%20MBJ%20on%202027-01-15%20through%202027-01-20"
+    }
    }
   },
   "JP": {
-   "cheapest": {
+   "cheapestTrip": {
     "price": 680,
     "depart": "2027-01-26",
     "return": "2027-02-05",
@@ -1091,24 +2034,90 @@
     "market": "us",
     "seenDaysAgo": 0,
     "stale": false,
-    "estimate": false,
     "rareFind": true,
     "verified": false,
     "link": "/search/IAD2601HND05021",
-    "gate": "Expedia"
+    "gate": "Expedia",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 680,
+       "depart": "2027-01-26",
+       "return": "2027-02-05",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "HND",
+       "destCity": "TYO",
+       "destCityName": "Tokyo",
+       "countryCode": "JP",
+       "airline": "NH",
+       "stops": 0,
+       "market": "us",
+       "seenDaysAgo": 0,
+       "stale": false,
+       "rareFind": true,
+       "verified": false,
+       "link": "/search/IAD2601HND05021",
+       "gate": "Expedia"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20HND%20on%202027-01-26%20through%202027-02-05"
+    }
    }
   },
   "JE": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "JO": {
-   "cheapest": null
+   "cheapestTrip": {
+    "price": 1258,
+    "depart": "2027-01-06",
+    "return": "2027-01-15",
+    "oneWay": false,
+    "originAirport": "DCA",
+    "destAirport": "AMM",
+    "destCity": "AMM",
+    "destCityName": "Amman",
+    "countryCode": "JO",
+    "airline": "RJ",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 8,
+    "stale": true,
+    "link": "/search/DCA0601AMM15011",
+    "gate": "Mytrip",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 1258,
+       "depart": "2027-01-06",
+       "return": "2027-01-15",
+       "oneWay": false,
+       "originAirport": "DCA",
+       "destAirport": "AMM",
+       "destCity": "AMM",
+       "destCityName": "Amman",
+       "countryCode": "JO",
+       "airline": "RJ",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 8,
+       "stale": true,
+       "link": "/search/DCA0601AMM15011",
+       "gate": "Mytrip"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20DCA%20to%20AMM%20on%202027-01-06%20through%202027-01-15"
+    }
+   }
   },
   "KZ": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "KE": {
-   "cheapest": {
+   "cheapestTrip": {
     "price": 1150,
     "depart": "2027-01-29",
     "return": "2027-02-10",
@@ -1123,27 +2132,91 @@
     "market": "us",
     "seenDaysAgo": 3,
     "stale": false,
-    "estimate": false,
     "link": "/search/IAD2901NBO10021",
-    "gate": "Trip.com"
+    "gate": "Trip.com",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 1150,
+       "depart": "2027-01-29",
+       "return": "2027-02-10",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "NBO",
+       "destCity": "NBO",
+       "destCityName": "Nairobi",
+       "countryCode": "KE",
+       "airline": "QR",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 3,
+       "stale": false,
+       "link": "/search/IAD2901NBO10021",
+       "gate": "Trip.com"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20NBO%20on%202027-01-29%20through%202027-02-10"
+    }
    }
   },
   "KI": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "KP": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "KR": {
-   "cheapest": null
+   "cheapestTrip": {
+    "price": 1125,
+    "depart": "2027-01-19",
+    "return": "2027-01-29",
+    "oneWay": false,
+    "originAirport": "DCA",
+    "destAirport": "ICN",
+    "destCity": "SEL",
+    "destCityName": "Seoul",
+    "countryCode": "KR",
+    "airline": "KE",
+    "stops": 0,
+    "market": "us",
+    "seenDaysAgo": 5,
+    "stale": false,
+    "link": "/search/DCA1901ICN29011",
+    "gate": "Trip.com",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 1125,
+       "depart": "2027-01-19",
+       "return": "2027-01-29",
+       "oneWay": false,
+       "originAirport": "DCA",
+       "destAirport": "ICN",
+       "destCity": "SEL",
+       "destCityName": "Seoul",
+       "countryCode": "KR",
+       "airline": "KE",
+       "stops": 0,
+       "market": "us",
+       "seenDaysAgo": 5,
+       "stale": false,
+       "link": "/search/DCA1901ICN29011",
+       "gate": "Trip.com"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20DCA%20to%20ICN%20on%202027-01-19%20through%202027-01-29"
+    }
+   }
   },
   "KW": {
-   "cheapest": {
-    "price": 1825,
-    "depart": "2027-01-17",
-    "return": "2027-01-26",
+   "cheapestTrip": {
+    "price": 1792,
+    "depart": "2027-01-19",
+    "return": "2027-01-28",
     "oneWay": false,
-    "originAirport": "BWI",
+    "originAirport": "DCA",
     "destAirport": "KWI",
     "destCity": "KWI",
     "destCityName": "Kuwait City",
@@ -1153,63 +2226,150 @@
     "market": "us",
     "seenDaysAgo": 10,
     "stale": true,
-    "estimate": false,
-    "link": "/search/BWI1701KWI26011",
-    "gate": "Mytrip"
+    "link": "/search/DCA1901KWI28011",
+    "gate": "Mytrip",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 1792,
+       "depart": "2027-01-19",
+       "return": "2027-01-28",
+       "oneWay": false,
+       "originAirport": "DCA",
+       "destAirport": "KWI",
+       "destCity": "KWI",
+       "destCityName": "Kuwait City",
+       "countryCode": "KW",
+       "airline": "QR",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 10,
+       "stale": true,
+       "link": "/search/DCA1901KWI28011",
+       "gate": "Mytrip"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20DCA%20to%20KWI%20on%202027-01-19%20through%202027-01-28"
+    }
    }
   },
   "KG": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "LA": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "LV": {
-   "cheapest": null
-  },
-  "LB": {
-   "cheapest": {
-    "price": 1628,
-    "depart": "2027-01-05",
-    "return": "2027-01-14",
-    "oneWay": false,
-    "originAirport": "BWI",
-    "destAirport": "BEY",
-    "destCity": "BEY",
-    "destCityName": "Beirut",
-    "countryCode": "LB",
-    "airline": "TK",
-    "stops": 1,
-    "market": "us",
-    "seenDaysAgo": 8,
-    "stale": true,
-    "estimate": false,
-    "link": "/search/BWI0501BEY14011",
-    "gate": "airline site"
-   }
-  },
-  "LS": {
-   "cheapest": null
-  },
-  "LR": {
-   "cheapest": null
-  },
-  "LY": {
-   "cheapest": null
-  },
-  "LI": {
-   "cheapest": null
-  },
-  "LT": {
-   "cheapest": null
-  },
-  "LU": {
-   "cheapest": {
-    "price": 825,
-    "depart": "2027-01-10",
-    "return": "2027-01-16",
+   "cheapestTrip": {
+    "price": 1084,
+    "depart": "2027-01-20",
+    "return": "2027-01-27",
     "oneWay": false,
     "originAirport": "DCA",
+    "destAirport": "RIX",
+    "destCity": "RIX",
+    "destCityName": "Riga",
+    "countryCode": "LV",
+    "airline": "AY",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 0,
+    "stale": false,
+    "link": "/search/DCA2001RIX27011",
+    "gate": "Expedia",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 1084,
+       "depart": "2027-01-20",
+       "return": "2027-01-27",
+       "oneWay": false,
+       "originAirport": "DCA",
+       "destAirport": "RIX",
+       "destCity": "RIX",
+       "destCityName": "Riga",
+       "countryCode": "LV",
+       "airline": "AY",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 0,
+       "stale": false,
+       "link": "/search/DCA2001RIX27011",
+       "gate": "Expedia"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20DCA%20to%20RIX%20on%202027-01-20%20through%202027-01-27"
+    }
+   }
+  },
+  "LB": {
+   "cheapestTrip": null
+  },
+  "LS": {
+   "cheapestTrip": null
+  },
+  "LR": {
+   "cheapestTrip": null
+  },
+  "LY": {
+   "cheapestTrip": null
+  },
+  "LI": {
+   "cheapestTrip": null
+  },
+  "LT": {
+   "cheapestTrip": {
+    "price": 873,
+    "depart": "2027-01-09",
+    "return": "2027-01-16",
+    "oneWay": false,
+    "originAirport": "BWI",
+    "destAirport": "VNO",
+    "destCity": "VNO",
+    "destCityName": "Vilnius",
+    "countryCode": "LT",
+    "airline": "LO",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 7,
+    "stale": false,
+    "link": "/search/BWI0901VNO16011",
+    "gate": "Priceline",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 873,
+       "depart": "2027-01-09",
+       "return": "2027-01-16",
+       "oneWay": false,
+       "originAirport": "BWI",
+       "destAirport": "VNO",
+       "destCity": "VNO",
+       "destCityName": "Vilnius",
+       "countryCode": "LT",
+       "airline": "LO",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 7,
+       "stale": false,
+       "link": "/search/BWI0901VNO16011",
+       "gate": "Priceline"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20BWI%20to%20VNO%20on%202027-01-09%20through%202027-01-16"
+    }
+   }
+  },
+  "LU": {
+   "cheapestTrip": {
+    "price": 1108,
+    "depart": "2027-01-16",
+    "return": "2027-01-22",
+    "oneWay": false,
+    "originAirport": "IAD",
     "destAirport": "LUX",
     "destCity": "LUX",
     "destCityName": "Luxembourg",
@@ -1217,27 +2377,50 @@
     "airline": "UA",
     "stops": 1,
     "market": "us",
-    "seenDaysAgo": 9,
+    "seenDaysAgo": 10,
     "stale": true,
-    "estimate": false,
-    "link": "/search/DCA1001LUX16011",
-    "gate": "Expedia"
+    "link": "/search/IAD1601LUX22011",
+    "gate": "Expedia",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 1108,
+       "depart": "2027-01-16",
+       "return": "2027-01-22",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "LUX",
+       "destCity": "LUX",
+       "destCityName": "Luxembourg",
+       "countryCode": "LU",
+       "airline": "UA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 10,
+       "stale": true,
+       "link": "/search/IAD1601LUX22011",
+       "gate": "Expedia"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20LUX%20on%202027-01-16%20through%202027-01-22"
+    }
    }
   },
   "MO": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "MG": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "MW": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "MY": {
-   "cheapest": {
-    "price": 1238,
-    "depart": "2027-01-22",
-    "return": "2027-02-05",
+   "cheapestTrip": {
+    "price": 1425,
+    "depart": "2027-01-06",
+    "return": "2027-01-20",
     "oneWay": false,
     "originAirport": "IAD",
     "destAirport": "KUL",
@@ -1247,15 +2430,38 @@
     "airline": "QR",
     "stops": 1,
     "market": "us",
-    "seenDaysAgo": 11,
-    "stale": true,
-    "estimate": false,
-    "link": "/search/IAD2201KUL05021",
-    "gate": "Trip.com"
+    "seenDaysAgo": 5,
+    "stale": false,
+    "link": "/search/IAD0601KUL20011",
+    "gate": "Trip.com",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 1425,
+       "depart": "2027-01-06",
+       "return": "2027-01-20",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "KUL",
+       "destCity": "KUL",
+       "destCityName": "Kuala Lumpur",
+       "countryCode": "MY",
+       "airline": "QR",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 5,
+       "stale": false,
+       "link": "/search/IAD0601KUL20011",
+       "gate": "Trip.com"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20KUL%20on%202027-01-06%20through%202027-01-20"
+    }
    }
   },
   "MV": {
-   "cheapest": {
+   "cheapestTrip": {
     "price": 1450,
     "depart": "2027-01-22",
     "return": "2027-02-01",
@@ -1270,21 +2476,44 @@
     "market": "us",
     "seenDaysAgo": 2,
     "stale": false,
-    "estimate": false,
     "link": "/search/IAD2201MLE01021",
-    "gate": "Expedia"
+    "gate": "Expedia",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 1450,
+       "depart": "2027-01-22",
+       "return": "2027-02-01",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "MLE",
+       "destCity": "MLE",
+       "destCityName": "Malé",
+       "countryCode": "MV",
+       "airline": "EK",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 2,
+       "stale": false,
+       "link": "/search/IAD2201MLE01021",
+       "gate": "Expedia"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20MLE%20on%202027-01-22%20through%202027-02-01"
+    }
    }
   },
   "ML": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "MT": {
-   "cheapest": {
-    "price": 1038,
-    "depart": "2027-01-09",
-    "return": "2027-01-17",
+   "cheapestTrip": {
+    "price": 1217,
+    "depart": "2027-01-19",
+    "return": "2027-01-27",
     "oneWay": false,
-    "originAirport": "DCA",
+    "originAirport": "BWI",
     "destAirport": "MLA",
     "destCity": "MLA",
     "destCityName": "Malta",
@@ -1292,89 +2521,136 @@
     "airline": "UA",
     "stops": 1,
     "market": "us",
-    "seenDaysAgo": 11,
-    "stale": true,
-    "estimate": false,
-    "link": "/search/DCA0901MLA17011",
-    "gate": "Mytrip"
+    "seenDaysAgo": 6,
+    "stale": false,
+    "link": "/search/BWI1901MLA27011",
+    "gate": "Mytrip",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 1217,
+       "depart": "2027-01-19",
+       "return": "2027-01-27",
+       "oneWay": false,
+       "originAirport": "BWI",
+       "destAirport": "MLA",
+       "destCity": "MLA",
+       "destCityName": "Malta",
+       "countryCode": "MT",
+       "airline": "UA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 6,
+       "stale": false,
+       "link": "/search/BWI1901MLA27011",
+       "gate": "Mytrip"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20BWI%20to%20MLA%20on%202027-01-19%20through%202027-01-27"
+    }
    }
   },
   "MH": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "MQ": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "MR": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "MU": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "YT": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "MX": {
-   "cheapest": {
-    "price": 317,
-    "depart": "2027-01-10",
-    "return": "2027-01-16",
-    "oneWay": false,
-    "originAirport": "IAD",
-    "destAirport": "MEX",
-    "destCity": "MEX",
-    "destCityName": "Mexico City",
-    "countryCode": "MX",
-    "airline": "AM",
-    "stops": 0,
-    "market": "us",
-    "seenDaysAgo": 2,
-    "stale": false,
-    "estimate": false,
-    "link": "/search/IAD1001MEX16011",
-    "gate": "Priceline"
-   }
+   "cheapestTrip": null
   },
   "FM": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "MD": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "MC": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "MN": {
-   "cheapest": null
+   "cheapestTrip": null,
+   "noWayHome": true
   },
   "ME": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "MS": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "MA": {
-   "cheapest": null
+   "cheapestTrip": {
+    "price": 1101,
+    "depart": "2027-01-05",
+    "return": "2027-01-15",
+    "oneWay": false,
+    "originAirport": "BWI",
+    "destAirport": "CMN",
+    "destCity": "CMN",
+    "destCityName": "Casablanca",
+    "countryCode": "MA",
+    "airline": "TP",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 8,
+    "stale": true,
+    "link": "/search/BWI0501CMN15011",
+    "gate": "Trip.com",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 1101,
+       "depart": "2027-01-05",
+       "return": "2027-01-15",
+       "oneWay": false,
+       "originAirport": "BWI",
+       "destAirport": "CMN",
+       "destCity": "CMN",
+       "destCityName": "Casablanca",
+       "countryCode": "MA",
+       "airline": "TP",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 8,
+       "stale": true,
+       "link": "/search/BWI0501CMN15011",
+       "gate": "Trip.com"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20BWI%20to%20CMN%20on%202027-01-05%20through%202027-01-15"
+    }
+   }
   },
   "MZ": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "MM": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "NA": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "NR": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "NP": {
-   "cheapest": {
-    "price": 1654,
-    "depart": "2027-01-21",
-    "return": "2027-02-04",
+   "cheapestTrip": {
+    "price": 1639,
+    "depart": "2027-01-22",
+    "return": "2027-02-05",
     "oneWay": false,
-    "originAirport": "DCA",
+    "originAirport": "IAD",
     "destAirport": "KTM",
     "destCity": "KTM",
     "destCityName": "Kathmandu",
@@ -1382,20 +2658,43 @@
     "airline": "QR",
     "stops": 1,
     "market": "us",
-    "seenDaysAgo": 10,
-    "stale": true,
-    "estimate": false,
-    "link": "/search/DCA2101KTM04021",
-    "gate": "Expedia"
+    "seenDaysAgo": 4,
+    "stale": false,
+    "link": "/search/IAD2201KTM05021",
+    "gate": "Expedia",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 1639,
+       "depart": "2027-01-22",
+       "return": "2027-02-05",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "KTM",
+       "destCity": "KTM",
+       "destCityName": "Kathmandu",
+       "countryCode": "NP",
+       "airline": "QR",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 4,
+       "stale": false,
+       "link": "/search/IAD2201KTM05021",
+       "gate": "Expedia"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20KTM%20on%202027-01-22%20through%202027-02-05"
+    }
    }
   },
   "NL": {
-   "cheapest": {
-    "price": 739,
-    "depart": "2027-01-09",
-    "return": "2027-01-16",
+   "cheapestTrip": {
+    "price": 787,
+    "depart": "2027-01-19",
+    "return": "2027-01-26",
     "oneWay": false,
-    "originAirport": "BWI",
+    "originAirport": "DCA",
     "destAirport": "AMS",
     "destCity": "AMS",
     "destCityName": "Amsterdam",
@@ -1403,65 +2702,111 @@
     "airline": "KL",
     "stops": 0,
     "market": "us",
-    "seenDaysAgo": 9,
-    "stale": true,
-    "estimate": false,
-    "link": "/search/BWI0901AMS16011",
-    "gate": "Mytrip"
+    "seenDaysAgo": 0,
+    "stale": false,
+    "link": "/search/DCA1901AMS26011",
+    "gate": "Mytrip",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 787,
+       "depart": "2027-01-19",
+       "return": "2027-01-26",
+       "oneWay": false,
+       "originAirport": "DCA",
+       "destAirport": "AMS",
+       "destCity": "AMS",
+       "destCityName": "Amsterdam",
+       "countryCode": "NL",
+       "airline": "KL",
+       "stops": 0,
+       "market": "us",
+       "seenDaysAgo": 0,
+       "stale": false,
+       "link": "/search/DCA1901AMS26011",
+       "gate": "Mytrip"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20DCA%20to%20AMS%20on%202027-01-19%20through%202027-01-26"
+    }
    }
   },
   "NC": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "NZ": {
-   "cheapest": null
-  },
-  "NI": {
-   "cheapest": {
-    "price": 593,
-    "depart": "2027-01-15",
-    "return": "2027-01-22",
+   "cheapestTrip": {
+    "price": 1231,
+    "depart": "2027-01-22",
+    "return": "2027-02-05",
     "oneWay": false,
     "originAirport": "IAD",
-    "destAirport": "MGA",
-    "destCity": "MGA",
-    "destCityName": "Managua",
-    "countryCode": "NI",
-    "airline": "AA",
+    "destAirport": "AKL",
+    "destCity": "AKL",
+    "destCityName": "Auckland",
+    "countryCode": "NZ",
+    "airline": "NZ",
     "stops": 1,
     "market": "us",
-    "seenDaysAgo": 0,
-    "stale": false,
-    "estimate": false,
-    "link": "/search/IAD1501MGA22011",
-    "gate": "Mytrip"
+    "seenDaysAgo": 8,
+    "stale": true,
+    "link": "/search/IAD2201AKL05021",
+    "gate": "Priceline",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 1231,
+       "depart": "2027-01-22",
+       "return": "2027-02-05",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "AKL",
+       "destCity": "AKL",
+       "destCityName": "Auckland",
+       "countryCode": "NZ",
+       "airline": "NZ",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 8,
+       "stale": true,
+       "link": "/search/IAD2201AKL05021",
+       "gate": "Priceline"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20AKL%20on%202027-01-22%20through%202027-02-05"
+    }
    }
   },
+  "NI": {
+   "cheapestTrip": null
+  },
   "NE": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "NG": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "NU": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "NF": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "MK": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "MP": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "NO": {
-   "cheapest": {
-    "price": 640,
-    "depart": "2027-01-09",
-    "return": "2027-01-16",
+   "cheapestTrip": {
+    "price": 922,
+    "depart": "2027-01-14",
+    "return": "2027-01-21",
     "oneWay": false,
-    "originAirport": "BWI",
+    "originAirport": "DCA",
     "destAirport": "OSL",
     "destCity": "OSL",
     "destCityName": "Oslo",
@@ -1469,15 +2814,38 @@
     "airline": "SK",
     "stops": 1,
     "market": "us",
-    "seenDaysAgo": 0,
+    "seenDaysAgo": 6,
     "stale": false,
-    "estimate": false,
-    "link": "/search/BWI0901OSL16011",
-    "gate": "airline site"
+    "link": "/search/DCA1401OSL21011",
+    "gate": "airline site",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 922,
+       "depart": "2027-01-14",
+       "return": "2027-01-21",
+       "oneWay": false,
+       "originAirport": "DCA",
+       "destAirport": "OSL",
+       "destCity": "OSL",
+       "destCityName": "Oslo",
+       "countryCode": "NO",
+       "airline": "SK",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 6,
+       "stale": false,
+       "link": "/search/DCA1401OSL21011",
+       "gate": "airline site"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20DCA%20to%20OSL%20on%202027-01-14%20through%202027-01-21"
+    }
    }
   },
   "OM": {
-   "cheapest": {
+   "cheapestTrip": {
     "price": 1075,
     "depart": "2027-01-27",
     "return": "2027-02-06",
@@ -1492,22 +2860,45 @@
     "market": "us",
     "seenDaysAgo": 3,
     "stale": false,
-    "estimate": false,
     "link": "/search/IAD2701MCT06021",
-    "gate": "airline site"
+    "gate": "airline site",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 1075,
+       "depart": "2027-01-27",
+       "return": "2027-02-06",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "MCT",
+       "destCity": "MCT",
+       "destCityName": "Muscat",
+       "countryCode": "OM",
+       "airline": "QR",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 3,
+       "stale": false,
+       "link": "/search/IAD2701MCT06021",
+       "gate": "airline site"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20MCT%20on%202027-01-27%20through%202027-02-06"
+    }
    }
   },
   "PK": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "PW": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "PS": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "PA": {
-   "cheapest": {
+   "cheapestTrip": {
     "price": 311,
     "depart": "2027-01-30",
     "return": "2027-02-05",
@@ -1522,24 +2913,88 @@
     "market": "us",
     "seenDaysAgo": 1,
     "stale": false,
-    "estimate": false,
     "link": "/search/IAD3001PTY05021",
-    "gate": "Trip.com"
+    "gate": "Trip.com",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 311,
+       "depart": "2027-01-30",
+       "return": "2027-02-05",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "PTY",
+       "destCity": "PTY",
+       "destCityName": "Panama City",
+       "countryCode": "PA",
+       "airline": "CM",
+       "stops": 0,
+       "market": "us",
+       "seenDaysAgo": 1,
+       "stale": false,
+       "link": "/search/IAD3001PTY05021",
+       "gate": "Trip.com"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20PTY%20on%202027-01-30%20through%202027-02-05"
+    }
    }
   },
   "PG": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "PY": {
-   "cheapest": null
-  },
-  "PE": {
-   "cheapest": {
-    "price": 600,
-    "depart": "2027-01-18",
-    "return": "2027-01-26",
+   "cheapestTrip": {
+    "price": 1113,
+    "depart": "2027-01-07",
+    "return": "2027-01-17",
     "oneWay": false,
     "originAirport": "BWI",
+    "destAirport": "ASU",
+    "destCity": "ASU",
+    "destCityName": "Asunción",
+    "countryCode": "PY",
+    "airline": "CM",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 0,
+    "stale": false,
+    "link": "/search/BWI0701ASU17011",
+    "gate": "Kiwi.com",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 1113,
+       "depart": "2027-01-07",
+       "return": "2027-01-17",
+       "oneWay": false,
+       "originAirport": "BWI",
+       "destAirport": "ASU",
+       "destCity": "ASU",
+       "destCityName": "Asunción",
+       "countryCode": "PY",
+       "airline": "CM",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 0,
+       "stale": false,
+       "link": "/search/BWI0701ASU17011",
+       "gate": "Kiwi.com"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20BWI%20to%20ASU%20on%202027-01-07%20through%202027-01-17"
+    }
+   }
+  },
+  "PE": {
+   "cheapestTrip": {
+    "price": 619,
+    "depart": "2027-01-21",
+    "return": "2027-01-29",
+    "oneWay": false,
+    "originAirport": "DCA",
     "destAirport": "LIM",
     "destCity": "LIM",
     "destCityName": "Lima",
@@ -1547,15 +3002,38 @@
     "airline": "LA",
     "stops": 0,
     "market": "us",
-    "seenDaysAgo": 5,
-    "stale": false,
-    "estimate": false,
-    "link": "/search/BWI1801LIM26011",
-    "gate": "Priceline"
+    "seenDaysAgo": 10,
+    "stale": true,
+    "link": "/search/DCA2101LIM29011",
+    "gate": "Priceline",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 619,
+       "depart": "2027-01-21",
+       "return": "2027-01-29",
+       "oneWay": false,
+       "originAirport": "DCA",
+       "destAirport": "LIM",
+       "destCity": "LIM",
+       "destCityName": "Lima",
+       "countryCode": "PE",
+       "airline": "LA",
+       "stops": 0,
+       "market": "us",
+       "seenDaysAgo": 10,
+       "stale": true,
+       "link": "/search/DCA2101LIM29011",
+       "gate": "Priceline"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20DCA%20to%20LIM%20on%202027-01-21%20through%202027-01-29"
+    }
    }
   },
   "PH": {
-   "cheapest": {
+   "cheapestTrip": {
     "price": 1199,
     "depart": "2027-01-31",
     "return": "2027-02-12",
@@ -1570,21 +3048,44 @@
     "market": "us",
     "seenDaysAgo": 15,
     "stale": true,
-    "estimate": false,
     "link": "/search/IAD3101MNL12021",
-    "gate": "Priceline"
+    "gate": "Priceline",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 1199,
+       "depart": "2027-01-31",
+       "return": "2027-02-12",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "MNL",
+       "destCity": "MNL",
+       "destCityName": "Manila",
+       "countryCode": "PH",
+       "airline": "PR",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 15,
+       "stale": true,
+       "link": "/search/IAD3101MNL12021",
+       "gate": "Priceline"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20MNL%20on%202027-01-31%20through%202027-02-12"
+    }
    }
   },
   "PN": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "PL": {
-   "cheapest": {
-    "price": 703,
-    "depart": "2027-01-21",
-    "return": "2027-01-29",
+   "cheapestTrip": {
+    "price": 925,
+    "depart": "2027-01-15",
+    "return": "2027-01-23",
     "oneWay": false,
-    "originAirport": "BWI",
+    "originAirport": "IAD",
     "destAirport": "WAW",
     "destCity": "WAW",
     "destCityName": "Warsaw",
@@ -1592,20 +3093,43 @@
     "airline": "LO",
     "stops": 1,
     "market": "us",
-    "seenDaysAgo": 10,
+    "seenDaysAgo": 8,
     "stale": true,
-    "estimate": false,
-    "link": "/search/BWI2101WAW29011",
-    "gate": "Kiwi.com"
+    "link": "/search/IAD1501WAW23011",
+    "gate": "Kiwi.com",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 925,
+       "depart": "2027-01-15",
+       "return": "2027-01-23",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "WAW",
+       "destCity": "WAW",
+       "destCityName": "Warsaw",
+       "countryCode": "PL",
+       "airline": "LO",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 8,
+       "stale": true,
+       "link": "/search/IAD1501WAW23011",
+       "gate": "Kiwi.com"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20WAW%20on%202027-01-15%20through%202027-01-23"
+    }
    }
   },
   "PT": {
-   "cheapest": {
-    "price": 456,
-    "depart": "2027-01-07",
-    "return": "2027-01-14",
+   "cheapestTrip": {
+    "price": 498,
+    "depart": "2027-01-05",
+    "return": "2027-01-12",
     "oneWay": false,
-    "originAirport": "BWI",
+    "originAirport": "DCA",
     "destAirport": "LIS",
     "destCity": "LIS",
     "destCityName": "Lisbon",
@@ -1613,27 +3137,91 @@
     "airline": "TP",
     "stops": 0,
     "market": "us",
-    "seenDaysAgo": 6,
-    "stale": false,
-    "estimate": false,
-    "link": "/search/BWI0701LIS14011",
-    "gate": "Priceline"
+    "seenDaysAgo": 9,
+    "stale": true,
+    "link": "/search/DCA0501LIS12011",
+    "gate": "Priceline",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 498,
+       "depart": "2027-01-05",
+       "return": "2027-01-12",
+       "oneWay": false,
+       "originAirport": "DCA",
+       "destAirport": "LIS",
+       "destCity": "LIS",
+       "destCityName": "Lisbon",
+       "countryCode": "PT",
+       "airline": "TP",
+       "stops": 0,
+       "market": "us",
+       "seenDaysAgo": 9,
+       "stale": true,
+       "link": "/search/DCA0501LIS12011",
+       "gate": "Priceline"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20DCA%20to%20LIS%20on%202027-01-05%20through%202027-01-12"
+    }
    }
   },
   "PR": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "QA": {
-   "cheapest": null
+   "cheapestTrip": {
+    "price": 1161,
+    "depart": "2027-01-03",
+    "return": "2027-01-11",
+    "oneWay": false,
+    "originAirport": "BWI",
+    "destAirport": "DOH",
+    "destCity": "DOH",
+    "destCityName": "Doha",
+    "countryCode": "QA",
+    "airline": "QR",
+    "stops": 0,
+    "market": "us",
+    "seenDaysAgo": 0,
+    "stale": false,
+    "link": "/search/BWI0301DOH11011",
+    "gate": "Expedia",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 1161,
+       "depart": "2027-01-03",
+       "return": "2027-01-11",
+       "oneWay": false,
+       "originAirport": "BWI",
+       "destAirport": "DOH",
+       "destCity": "DOH",
+       "destCityName": "Doha",
+       "countryCode": "QA",
+       "airline": "QR",
+       "stops": 0,
+       "market": "us",
+       "seenDaysAgo": 0,
+       "stale": false,
+       "link": "/search/BWI0301DOH11011",
+       "gate": "Expedia"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20BWI%20to%20DOH%20on%202027-01-03%20through%202027-01-11"
+    }
+   }
   },
   "RE": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "RO": {
-   "cheapest": {
-    "price": 933,
-    "depart": "2027-01-04",
-    "return": "2027-01-12",
+   "cheapestTrip": {
+    "price": 845,
+    "depart": "2027-01-09",
+    "return": "2027-01-17",
     "oneWay": false,
     "originAirport": "BWI",
     "destAirport": "OTP",
@@ -1643,54 +3231,77 @@
     "airline": "LO",
     "stops": 1,
     "market": "us",
-    "seenDaysAgo": 1,
+    "seenDaysAgo": 0,
     "stale": false,
-    "estimate": false,
-    "link": "/search/BWI0401OTP12011",
-    "gate": "Priceline"
+    "link": "/search/BWI0901OTP17011",
+    "gate": "Priceline",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 845,
+       "depart": "2027-01-09",
+       "return": "2027-01-17",
+       "oneWay": false,
+       "originAirport": "BWI",
+       "destAirport": "OTP",
+       "destCity": "BUH",
+       "destCityName": "Bucharest",
+       "countryCode": "RO",
+       "airline": "LO",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 0,
+       "stale": false,
+       "link": "/search/BWI0901OTP17011",
+       "gate": "Priceline"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20BWI%20to%20OTP%20on%202027-01-09%20through%202027-01-17"
+    }
    }
   },
   "RU": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "RW": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "BL": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "SH": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "KN": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "LC": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "MF": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "PM": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "VC": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "WS": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "SM": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "ST": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "SA": {
-   "cheapest": {
-    "price": 1560,
-    "depart": "2027-01-20",
-    "return": "2027-01-29",
+   "cheapestTrip": {
+    "price": 1337,
+    "depart": "2027-01-18",
+    "return": "2027-01-27",
     "oneWay": false,
     "originAirport": "BWI",
     "destAirport": "RUH",
@@ -1700,23 +3311,46 @@
     "airline": "SV",
     "stops": 1,
     "market": "us",
-    "seenDaysAgo": 1,
+    "seenDaysAgo": 5,
     "stale": false,
-    "estimate": false,
-    "link": "/search/BWI2001RUH29011",
-    "gate": "Mytrip"
+    "link": "/search/BWI1801RUH27011",
+    "gate": "Mytrip",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 1337,
+       "depart": "2027-01-18",
+       "return": "2027-01-27",
+       "oneWay": false,
+       "originAirport": "BWI",
+       "destAirport": "RUH",
+       "destCity": "RUH",
+       "destCityName": "Riyadh",
+       "countryCode": "SA",
+       "airline": "SV",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 5,
+       "stale": false,
+       "link": "/search/BWI1801RUH27011",
+       "gate": "Mytrip"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20BWI%20to%20RUH%20on%202027-01-18%20through%202027-01-27"
+    }
    }
   },
   "SN": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "RS": {
-   "cheapest": {
-    "price": 1216,
-    "depart": "2027-01-06",
-    "return": "2027-01-14",
+   "cheapestTrip": {
+    "price": 868,
+    "depart": "2027-01-21",
+    "return": "2027-01-29",
     "oneWay": false,
-    "originAirport": "DCA",
+    "originAirport": "BWI",
     "destAirport": "BEG",
     "destCity": "BEG",
     "destCityName": "Belgrade",
@@ -1726,33 +3360,97 @@
     "market": "us",
     "seenDaysAgo": 10,
     "stale": true,
-    "estimate": false,
-    "link": "/search/DCA0601BEG14011",
-    "gate": "airline site"
+    "link": "/search/BWI2101BEG29011",
+    "gate": "airline site",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 868,
+       "depart": "2027-01-21",
+       "return": "2027-01-29",
+       "oneWay": false,
+       "originAirport": "BWI",
+       "destAirport": "BEG",
+       "destCity": "BEG",
+       "destCityName": "Belgrade",
+       "countryCode": "RS",
+       "airline": "TK",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 10,
+       "stale": true,
+       "link": "/search/BWI2101BEG29011",
+       "gate": "airline site"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20BWI%20to%20BEG%20on%202027-01-21%20through%202027-01-29"
+    }
    }
   },
   "SC": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "SL": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "SG": {
-   "cheapest": null
+   "cheapestTrip": {
+    "price": 2013,
+    "depart": "2027-01-03",
+    "return": "2027-01-13",
+    "oneWay": false,
+    "originAirport": "IAD",
+    "destAirport": "SIN",
+    "destCity": "SIN",
+    "destCityName": "Singapore",
+    "countryCode": "SG",
+    "airline": "SQ",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 8,
+    "stale": true,
+    "link": "/search/IAD0301SIN13011",
+    "gate": "airline site",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 2013,
+       "depart": "2027-01-03",
+       "return": "2027-01-13",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "SIN",
+       "destCity": "SIN",
+       "destCityName": "Singapore",
+       "countryCode": "SG",
+       "airline": "SQ",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 8,
+       "stale": true,
+       "link": "/search/IAD0301SIN13011",
+       "gate": "airline site"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20SIN%20on%202027-01-03%20through%202027-01-13"
+    }
+   }
   },
   "SX": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "SK": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "SI": {
-   "cheapest": {
-    "price": 969,
-    "depart": "2027-01-22",
-    "return": "2027-01-29",
+   "cheapestTrip": {
+    "price": 1260,
+    "depart": "2027-01-05",
+    "return": "2027-01-12",
     "oneWay": false,
-    "originAirport": "BWI",
+    "originAirport": "DCA",
     "destAirport": "LJU",
     "destCity": "LJU",
     "destCityName": "Ljubljana",
@@ -1762,31 +3460,54 @@
     "market": "us",
     "seenDaysAgo": 3,
     "stale": false,
-    "estimate": false,
-    "link": "/search/BWI2201LJU29011",
-    "gate": "airline site"
+    "link": "/search/DCA0501LJU12011",
+    "gate": "airline site",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 1260,
+       "depart": "2027-01-05",
+       "return": "2027-01-12",
+       "oneWay": false,
+       "originAirport": "DCA",
+       "destAirport": "LJU",
+       "destCity": "LJU",
+       "destCityName": "Ljubljana",
+       "countryCode": "SI",
+       "airline": "UA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 3,
+       "stale": false,
+       "link": "/search/DCA0501LJU12011",
+       "gate": "airline site"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20DCA%20to%20LJU%20on%202027-01-05%20through%202027-01-12"
+    }
    }
   },
   "SB": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "SO": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "ZA": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "GS": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "SS": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "ES": {
-   "cheapest": {
-    "price": 549,
-    "depart": "2027-01-16",
-    "return": "2027-01-25",
+   "cheapestTrip": {
+    "price": 525,
+    "depart": "2027-01-11",
+    "return": "2027-01-20",
     "oneWay": false,
     "originAirport": "IAD",
     "destAirport": "MAD",
@@ -1796,120 +3517,353 @@
     "airline": "IB",
     "stops": 0,
     "market": "us",
-    "seenDaysAgo": 7,
+    "seenDaysAgo": 3,
     "stale": false,
-    "estimate": false,
-    "link": "/search/IAD1601MAD25011",
-    "gate": "Trip.com"
+    "link": "/search/IAD1101MAD20011",
+    "gate": "Trip.com",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 525,
+       "depart": "2027-01-11",
+       "return": "2027-01-20",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "MAD",
+       "destCity": "MAD",
+       "destCityName": "Madrid",
+       "countryCode": "ES",
+       "airline": "IB",
+       "stops": 0,
+       "market": "us",
+       "seenDaysAgo": 3,
+       "stale": false,
+       "link": "/search/IAD1101MAD20011",
+       "gate": "Trip.com"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20MAD%20on%202027-01-11%20through%202027-01-20"
+    }
    }
   },
   "LK": {
-   "cheapest": null
-  },
-  "SD": {
-   "cheapest": null
-  },
-  "SR": {
-   "cheapest": null
-  },
-  "SJ": {
-   "cheapest": null
-  },
-  "SE": {
-   "cheapest": {
-    "price": 717,
-    "depart": "2027-01-11",
-    "return": "2027-01-18",
+   "cheapestTrip": {
+    "price": 1799,
+    "depart": "2027-01-20",
+    "return": "2027-02-03",
     "oneWay": false,
     "originAirport": "BWI",
-    "destAirport": "ARN",
-    "destCity": "STO",
-    "destCityName": "Stockholm",
-    "countryCode": "SE",
-    "airline": "FI",
+    "destAirport": "CMB",
+    "destCity": "CMB",
+    "destCityName": "Colombo",
+    "countryCode": "LK",
+    "airline": "QR",
     "stops": 1,
     "market": "us",
-    "seenDaysAgo": 5,
+    "seenDaysAgo": 1,
     "stale": false,
-    "estimate": false,
-    "link": "/search/BWI1101ARN18011",
-    "gate": "airline site"
+    "link": "/search/BWI2001CMB03021",
+    "gate": "Trip.com",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 1799,
+       "depart": "2027-01-20",
+       "return": "2027-02-03",
+       "oneWay": false,
+       "originAirport": "BWI",
+       "destAirport": "CMB",
+       "destCity": "CMB",
+       "destCityName": "Colombo",
+       "countryCode": "LK",
+       "airline": "QR",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 1,
+       "stale": false,
+       "link": "/search/BWI2001CMB03021",
+       "gate": "Trip.com"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20BWI%20to%20CMB%20on%202027-01-20%20through%202027-02-03"
+    }
    }
   },
+  "SD": {
+   "cheapestTrip": null
+  },
+  "SR": {
+   "cheapestTrip": null
+  },
+  "SJ": {
+   "cheapestTrip": null
+  },
+  "SE": {
+   "cheapestTrip": null
+  },
   "CH": {
-   "cheapest": null
+   "cheapestTrip": {
+    "price": 951,
+    "depart": "2027-01-06",
+    "return": "2027-01-13",
+    "oneWay": false,
+    "originAirport": "DCA",
+    "destAirport": "ZRH",
+    "destCity": "ZRH",
+    "destCityName": "Zurich",
+    "countryCode": "CH",
+    "airline": "LX",
+    "stops": 0,
+    "market": "us",
+    "seenDaysAgo": 10,
+    "stale": true,
+    "link": "/search/DCA0601ZRH13011",
+    "gate": "Kiwi.com",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 951,
+       "depart": "2027-01-06",
+       "return": "2027-01-13",
+       "oneWay": false,
+       "originAirport": "DCA",
+       "destAirport": "ZRH",
+       "destCity": "ZRH",
+       "destCityName": "Zurich",
+       "countryCode": "CH",
+       "airline": "LX",
+       "stops": 0,
+       "market": "us",
+       "seenDaysAgo": 10,
+       "stale": true,
+       "link": "/search/DCA0601ZRH13011",
+       "gate": "Kiwi.com"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20DCA%20to%20ZRH%20on%202027-01-06%20through%202027-01-13"
+    }
+   }
   },
   "SY": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "TW": {
-   "cheapest": null
-  },
-  "TJ": {
-   "cheapest": null
-  },
-  "TZ": {
-   "cheapest": null
-  },
-  "TH": {
-   "cheapest": {
-    "price": 1788,
-    "depart": "2027-01-04",
-    "return": "2027-01-18",
+   "cheapestTrip": {
+    "price": 1170,
+    "depart": "2027-01-13",
+    "return": "2027-01-25",
     "oneWay": false,
     "originAirport": "IAD",
-    "destAirport": "BKK",
-    "destCity": "BKK",
-    "destCityName": "Bangkok",
-    "countryCode": "TH",
-    "airline": "QR",
+    "destAirport": "TPE",
+    "destCity": "TPE",
+    "destCityName": "Taipei",
+    "countryCode": "TW",
+    "airline": "BR",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 11,
+    "stale": true,
+    "link": "/search/IAD1301TPE25011",
+    "gate": "Priceline",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 1170,
+       "depart": "2027-01-13",
+       "return": "2027-01-25",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "TPE",
+       "destCity": "TPE",
+       "destCityName": "Taipei",
+       "countryCode": "TW",
+       "airline": "BR",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 11,
+       "stale": true,
+       "link": "/search/IAD1301TPE25011",
+       "gate": "Priceline"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20TPE%20on%202027-01-13%20through%202027-01-25"
+    }
+   }
+  },
+  "TJ": {
+   "cheapestTrip": null
+  },
+  "TZ": {
+   "cheapestTrip": {
+    "price": 1580,
+    "depart": "2027-01-07",
+    "return": "2027-01-21",
+    "oneWay": false,
+    "originAirport": "IAD",
+    "destAirport": "DAR",
+    "destCity": "DAR",
+    "destCityName": "Dar es Salaam",
+    "countryCode": "TZ",
+    "airline": "ET",
     "stops": 1,
     "market": "us",
     "seenDaysAgo": 9,
     "stale": true,
-    "estimate": false,
-    "link": "/search/IAD0401BKK18011",
-    "gate": "Priceline"
+    "link": "/search/IAD0701DAR21011",
+    "gate": "Kiwi.com",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 1580,
+       "depart": "2027-01-07",
+       "return": "2027-01-21",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "DAR",
+       "destCity": "DAR",
+       "destCityName": "Dar es Salaam",
+       "countryCode": "TZ",
+       "airline": "ET",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 9,
+       "stale": true,
+       "link": "/search/IAD0701DAR21011",
+       "gate": "Kiwi.com"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20DAR%20on%202027-01-07%20through%202027-01-21"
+    }
    }
   },
+  "TH": {
+   "cheapestTrip": null
+  },
   "TL": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "TG": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "TK": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "TO": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "TT": {
-   "cheapest": null
+   "cheapestTrip": {
+    "price": 562,
+    "depart": "2027-01-14",
+    "return": "2027-01-21",
+    "oneWay": false,
+    "originAirport": "BWI",
+    "destAirport": "POS",
+    "destCity": "POS",
+    "destCityName": "Port of Spain",
+    "countryCode": "TT",
+    "airline": "UA",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 0,
+    "stale": false,
+    "link": "/search/BWI1401POS21011",
+    "gate": "Trip.com",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 562,
+       "depart": "2027-01-14",
+       "return": "2027-01-21",
+       "oneWay": false,
+       "originAirport": "BWI",
+       "destAirport": "POS",
+       "destCity": "POS",
+       "destCityName": "Port of Spain",
+       "countryCode": "TT",
+       "airline": "UA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 0,
+       "stale": false,
+       "link": "/search/BWI1401POS21011",
+       "gate": "Trip.com"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20BWI%20to%20POS%20on%202027-01-14%20through%202027-01-21"
+    }
+   }
   },
   "TN": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "TR": {
-   "cheapest": null
+   "cheapestTrip": {
+    "price": 726,
+    "depart": "2027-01-11",
+    "return": "2027-01-20",
+    "oneWay": false,
+    "originAirport": "BWI",
+    "destAirport": "IST",
+    "destCity": "IST",
+    "destCityName": "Istanbul",
+    "countryCode": "TR",
+    "airline": "TK",
+    "stops": 0,
+    "market": "us",
+    "seenDaysAgo": 5,
+    "stale": false,
+    "link": "/search/BWI1101IST20011",
+    "gate": "Trip.com",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 726,
+       "depart": "2027-01-11",
+       "return": "2027-01-20",
+       "oneWay": false,
+       "originAirport": "BWI",
+       "destAirport": "IST",
+       "destCity": "IST",
+       "destCityName": "Istanbul",
+       "countryCode": "TR",
+       "airline": "TK",
+       "stops": 0,
+       "market": "us",
+       "seenDaysAgo": 5,
+       "stale": false,
+       "link": "/search/BWI1101IST20011",
+       "gate": "Trip.com"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20BWI%20to%20IST%20on%202027-01-11%20through%202027-01-20"
+    }
+   }
   },
   "TM": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "TC": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "TV": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "UG": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "UA": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "AE": {
-   "cheapest": {
+   "cheapestTrip": {
     "price": 902,
     "depart": "2027-01-20",
     "return": "2027-01-29",
@@ -1924,91 +3878,78 @@
     "market": "us",
     "seenDaysAgo": 2,
     "stale": false,
-    "estimate": false,
     "link": "/search/IAD2001DXB29011",
-    "gate": "Expedia"
+    "gate": "Expedia",
+    "trip": {
+     "kind": "round-trip",
+     "pieces": [
+      {
+       "price": 902,
+       "depart": "2027-01-20",
+       "return": "2027-01-29",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "DXB",
+       "destCity": "DXB",
+       "destCityName": "Dubai",
+       "countryCode": "AE",
+       "airline": "EK",
+       "stops": 0,
+       "market": "us",
+       "seenDaysAgo": 2,
+       "stale": false,
+       "link": "/search/IAD2001DXB29011",
+       "gate": "Expedia"
+      }
+     ],
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20DXB%20on%202027-01-20%20through%202027-01-29"
+    }
    }
   },
   "GB": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "US": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "UM": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "UY": {
-   "cheapest": {
-    "price": 1122,
-    "depart": "2027-01-17",
-    "return": "2027-01-27",
-    "oneWay": false,
-    "originAirport": "IAD",
-    "destAirport": "MVD",
-    "destCity": "MVD",
-    "destCityName": "Montevideo",
-    "countryCode": "UY",
-    "airline": "UA",
-    "stops": 1,
-    "market": "us",
-    "seenDaysAgo": 7,
-    "stale": false,
-    "estimate": false,
-    "link": "/search/IAD1701MVD27011",
-    "gate": "Trip.com"
-   }
+   "cheapestTrip": null
   },
   "UZ": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "VU": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "VE": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "VN": {
-   "cheapest": {
-    "price": 1706,
-    "depart": "2027-01-19",
-    "return": "2027-02-02",
-    "oneWay": false,
-    "originAirport": "IAD",
-    "destAirport": "SGN",
-    "destCity": "SGN",
-    "destCityName": "Ho Chi Minh City",
-    "countryCode": "VN",
-    "airline": "EK",
-    "stops": 1,
-    "market": "us",
-    "seenDaysAgo": 5,
-    "stale": false,
-    "estimate": false,
-    "link": "/search/IAD1901SGN02021",
-    "gate": "airline site"
-   }
+   "cheapestTrip": null
   },
   "VG": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "VI": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "WF": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "EH": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "YE": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "ZM": {
-   "cheapest": null
+   "cheapestTrip": null
   },
   "ZW": {
-   "cheapest": null
+   "cheapestTrip": null
   }
  }
 }

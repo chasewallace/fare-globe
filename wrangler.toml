@@ -15,4 +15,4 @@ database_id = "REPLACE_ME"
 # Crons (UTC). Pulls: every 15 min 06:00-11:45 = 24 invocations x <=40 requests >= the 900/day cap.
 # Nightly join: 12:30 (must match NIGHTLY_CRON in src/worker.ts). Token: `wrangler secret put TRAVELPAYOUTS_TOKEN`.
 [triggers]
-crons = ["*/15 6-11 * * *", "30 12 * * *"]
+crons = ["*/15 6-11 * * *"] # pull only; the old nightly estimate join is removed

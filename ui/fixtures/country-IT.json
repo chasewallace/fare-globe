@@ -20,9 +20,32 @@
    "market": "us",
    "seenDaysAgo": 1,
    "stale": false,
-   "estimate": false,
    "link": "/search/IAD0203FCO10031",
    "gate": "airline site",
+   "trip": {
+    "kind": "round-trip",
+    "pieces": [
+     {
+      "price": 540,
+      "depart": "2027-03-02",
+      "return": "2027-03-10",
+      "oneWay": false,
+      "originAirport": "IAD",
+      "destAirport": "FCO",
+      "destCity": "ROM",
+      "destCityName": "Rome",
+      "countryCode": "IT",
+      "airline": "ITA",
+      "stops": 0,
+      "market": "us",
+      "seenDaysAgo": 1,
+      "stale": false,
+      "link": "/search/IAD0203FCO10031",
+      "gate": "airline site"
+     }
+    ],
+    "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20FCO%20on%202027-03-02%20through%202027-03-10"
+   },
    "options": [
     {
      "structure": "round-trip",
@@ -44,18 +67,39 @@
        "market": "us",
        "seenDaysAgo": 1,
        "stale": false,
-       "estimate": false,
        "link": "/search/IAD0203FCO10031",
-       "gate": "airline site"
+       "gate": "airline site",
+       "trip": {
+        "kind": "round-trip",
+        "pieces": [
+         {
+          "price": 540,
+          "depart": "2027-03-02",
+          "return": "2027-03-10",
+          "oneWay": false,
+          "originAirport": "IAD",
+          "destAirport": "FCO",
+          "destCity": "ROM",
+          "destCityName": "Rome",
+          "countryCode": "IT",
+          "airline": "ITA",
+          "stops": 0,
+          "market": "us",
+          "seenDaysAgo": 1,
+          "stale": false,
+          "link": "/search/IAD0203FCO10031",
+          "gate": "airline site"
+         }
+        ],
+        "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20FCO%20on%202027-03-02%20through%202027-03-10"
+       }
       }
      ],
-     "estimate": false,
-     "missingLeg": false,
      "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20FCO%20on%202027-03-02%20through%202027-03-10"
     },
     {
      "structure": "two-one-ways",
-     "label": "est., two one-ways",
+     "label": "2 tickets",
      "total": 590,
      "legs": [
       {
@@ -73,7 +117,6 @@
        "market": "us",
        "seenDaysAgo": 2,
        "stale": false,
-       "estimate": false,
        "link": "/search/IAD0203FCO1",
        "gate": "airline site"
       },
@@ -92,13 +135,10 @@
        "market": "us",
        "seenDaysAgo": 3,
        "stale": false,
-       "estimate": false,
        "link": "/search/IAD1003IAD1",
        "gate": "Priceline"
       }
      ],
-     "estimate": true,
-     "missingLeg": false,
      "googleFlightsUrl": "https://www.google.com/travel/flights?q=Multi-city%20flights%20IAD%20to%20FCO%20on%202027-03-02%20and%20FCO%20to%20IAD%20on%202027-03-10"
     }
    ]
