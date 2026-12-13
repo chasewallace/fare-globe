@@ -8,6 +8,7 @@
 //   "round trip" label, so a one-way-only country (Argentina in the Dec 13 nightly snapshot) never
 //   disappears from the default round-trip list.
 import { NOT_A_DESTINATION } from "./countries";
+import { cheapestMatches, rowToFare, type DateFilter, type DatesFile } from "./dates";
 import { dedupeByCountry } from "./rules";
 import { shownMap, type Shown, type TripType } from "./triptype";
 import type { Fare, GlobeResponse } from "./types";
@@ -29,6 +30,21 @@ export function homeList(shown: Map<string, Shown>): HomeList {
     (s.otherType ? other : own).push(f);
   }
   return { ranked: dedupeByCountry(own), otherType: dedupeByCountry(other) };
+}
+
+/**
+ * With a date filter: each country's cheapest matching fare from the loaded date files (`monthsFor(f)`);
+ * a country with fares but none in the window is grey (fare null).
+ */
+export function datedShown(globe: GlobeResponse | null, files: (DatesFile | null)[], f: DateFilter, trip: TripType): Map<string, Shown> {
+  const names = Object.assign({}, ...files.map((x) => x?.names ?? {}));
+  const found = cheapestMatches(files, f, trip);
+  const out = new Map<string, Shown>();
+  for (const cc of Object.keys(globe?.countries ?? {})) {
+    const m = found.get(cc);
+    out.set(cc, m ? { fare: rowToFare(m.row, cc, names), otherType: m.otherType } : { fare: null, otherType: false });
+  }
+  return out;
 }
 
 /** Default filters (no dates): the globe's shown map and the home list for a trip type. */

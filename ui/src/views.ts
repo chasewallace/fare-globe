@@ -297,8 +297,10 @@ function countryIndex(shown: Map<string, Shown>, trip: TripType, coverage?: Cove
 }
 
 /**
- * Dates sheet: two native date fields (iOS shows its own picker) and Exact / ±3 days / Whole month.
- * Return only shows for round trips (and not for a whole month, which takes any return).
+ * Dates sheet: two native date fields (iOS shows its own picker) and Exact / ±3 days / Whole month / Window.
+ * Return only shows for round trips (and not for a whole month, which takes any return). In Window the two
+ * fields are From / To (any fare departing on or after From and back by To; one-way: departing inside),
+ * shown for both trip types.
  */
 function dateSheet(f: DateFilter | null, pendingFlex: Flex, trip: TripType): string {
   const today = new Date();
@@ -308,11 +310,19 @@ function dateSheet(f: DateFilter | null, pendingFlex: Flex, trip: TripType): str
   const flex = f?.flex ?? pendingFlex;
   const field = (key: "d" | "r", label: string, value: string, lo: string) =>
     `<label class="df"><span class="df-label">${label}</span><input type="date" class="df-input" data-date="${key}" value="${esc(value)}" min="${lo}" max="${max}"></label>`;
-  const showReturn = trip === "rt" && flex !== "month";
+  const win = flex === "window";
+  const showReturn = win || (trip === "rt" && flex !== "month");
   const item = (v: Flex, label: string) =>
     `<button type="button" role="radio" aria-checked="${flex === v}" class="seg-item${flex === v ? " on" : ""}" data-action="flex" data-flex="${v}">${label}</button>`;
-  return `<div class="date-sheet"><div class="df-row">${field("d", "Depart", f?.d ?? "", min)}${showReturn ? field("r", "Return", f?.r ?? "", f?.d ?? min) : ""}</div>
-    <div class="seg seg-flex" role="radiogroup" aria-label="Date flexibility" data-flex="${flex}"><span class="seg-thumb"></span>${item(0, "Exact")}${item(3, "±3 days")}${item("month", "Whole month")}</div></div>`;
+  return `<div class="date-sheet"><div class="df-row">${field("d", win ? "From" : "Depart", f?.d ?? "", min)}${
+    showReturn ? field("r", win ? "To" : "Return", f?.r ?? "", f?.d ?? min) : ""
+  }</div>
+    <div class="seg seg-flex" role="radiogroup" aria-label="Date flexibility" data-flex="${flex}"><span class="seg-thumb"></span>${item(0, "Exact")}${item(3, "±3 days")}${item(
+      "month",
+      "Month",
+    )}${item("window", "Window")}</div>${
+      win ? `<div class="footnote muted">${trip === "rt" ? "Leaving on or after From, back by To." : "Leaving between From and To."}</div>` : ""
+    }</div>`;
 }
 
 // ---- country card -----------------------------------------------------------------------------

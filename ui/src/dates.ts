@@ -1,15 +1,18 @@
 // Date input: matching on stored data only (public/api/dates/YYYY-MM.json); the browser never calls a fare API.
 //
-// Filter: depart date d, optional return date r, flex = 0 (exact), 3 (plus/minus 3 days) or "month" (whole month).
+// Filter: depart date d, optional return date r, flex = 0 (exact), 3 (plus/minus 3 days), "month" (whole
+// month) or "window" (d..r is a from/to window).
 //   - a fare matches when its depart date is in the window around d;
 //   - round trip: its return date must also be in the window around r (when r is set);
-//   - whole month: any depart in d's month, with any return.
+//   - whole month: any depart in d's month, with any return;
+//   - window: depart on or after From (d) and, for a round trip, back on or before To (r); a one-way must
+//     depart inside the window. With no To yet, the window is the From day alone.
 // Lives in the URL (?d=2027-01-12&r=2027-01-19&flex=3) so it survives a PWA restart. No d = no filter, and
 // everything works as before.
 import type { TripType } from "./triptype";
 import type { Fare, GlobeResponse } from "./types";
 
-export type Flex = 0 | 3 | "month";
+export type Flex = 0 | 3 | "month" | "window";
 export interface DateFilter {
   d: string; // YYYY-MM-DD
   r: string | null;
@@ -46,8 +49,12 @@ export function parseFilter(params: URLSearchParams): DateFilter | null {
   if (!isDay(d)) return null;
   const r = params.get("r");
   const f = params.get("flex");
-  const flex: Flex = f === "month" ? "month" : f === "0" ? 0 : f === "3" ? 3 : DEFAULT_FLEX;
-  return { d, r: isDay(r) && r >= d ? r : null, flex };
+  return { d, r: isDay(r) && r >= d ? r : null, flex: parseFlex(f) };
+}
+
+/** "0" | "3" | "month" | "window" (URL and the segmented control); anything else is the default. */
+export function parseFlex(v: string | null | undefined): Flex {
+  return v === "month" ? "month" : v === "window" ? "window" : v === "0" ? 0 : v === "3" ? 3 : DEFAULT_FLEX;
 }
 
 /** Writes d / r / flex into the params (or removes them for null). */
@@ -70,14 +77,31 @@ const within = (date: string, center: string, days: number) => Math.abs(dayNum(d
 /** Does a stored fare row fall in the window? `trip` = the trip type being matched (decides whether r applies). */
 export function matches(row: Pick<DateRow, "depart" | "return">, f: DateFilter, trip: TripType): boolean {
   if (f.flex === "month") return row.depart.slice(0, 7) === f.d.slice(0, 7);
+  if (f.flex === "window") {
+    const to = f.r ?? f.d;
+    if (row.depart < f.d || row.depart > to) return false;
+    if (trip === "ow") return true;
+    return !!row.return && row.return <= to;
+  }
   if (!within(row.depart, f.d, f.flex)) return false;
   if (trip === "ow" || !f.r) return true;
   return !!row.return && within(row.return, f.r, f.flex);
 }
 
+const addMonth = (ym: string) => {
+  const [y, m] = ym.split("-").map(Number);
+  return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
+};
+
 /** Departure months whose files can hold a match. */
 export function monthsFor(f: DateFilter): string[] {
   if (f.flex === "month") return [f.d.slice(0, 7)];
+  if (f.flex === "window") {
+    const out = [f.d.slice(0, 7)];
+    const last = (f.r ?? f.d).slice(0, 7);
+    while (out[out.length - 1] < last && out.length < 13) out.push(addMonth(out[out.length - 1]));
+    return out;
+  }
   const lo = new Date((dayNum(f.d) - f.flex) * DAY_MS).toISOString().slice(0, 7);
   const hi = new Date((dayNum(f.d) + f.flex) * DAY_MS).toISOString().slice(0, 7);
   return lo === hi ? [lo] : [lo, hi];
@@ -146,9 +170,14 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 const MONTHS_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const md = (d: string) => `${MONTHS[+d.slice(5, 7) - 1]} ${+d.slice(8, 10)}`;
 
-/** "Jan 12–19, ±3d", "Jan 30–Feb 4, exact", "Jan 12, ±3d", "January 2027, whole month". */
+/** "Jan 12–19, ±3d", "Jan 30–Feb 4, exact", "Jan 12, ±3d", "January 2027, whole month", "Mar 20–Apr 5, window". */
 export function chipText(f: DateFilter, trip: TripType): string {
   if (f.flex === "month") return `${MONTHS_LONG[+f.d.slice(5, 7) - 1]} ${f.d.slice(0, 4)}, whole month`;
+  if (f.flex === "window") {
+    const to = f.r ?? f.d;
+    const span = to === f.d ? md(f.d) : to.slice(0, 7) === f.d.slice(0, 7) ? `${md(f.d)}–${+to.slice(8, 10)}` : `${md(f.d)}–${md(to)}`;
+    return `${span}, window`;
+  }
   let dates = md(f.d);
   if (trip === "rt" && f.r) dates += f.r.slice(0, 7) === f.d.slice(0, 7) ? `–${+f.r.slice(8, 10)}` : `–${md(f.r)}`;
   return `${dates}, ${f.flex === 0 ? "exact" : `±${f.flex}d`}`;

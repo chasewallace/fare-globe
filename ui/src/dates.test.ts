@@ -59,6 +59,48 @@ describe("date matching", () => {
   });
 });
 
+describe("window (From / To)", () => {
+  const win = f("2027-03-20", "2027-04-05", "window");
+
+  it("round trip: departs on or after From and returns on or before To", () => {
+    expect(matches(row("2027-03-20", "2027-04-05", 600), win, "rt")).toBe(true); // both ends inclusive
+    expect(matches(row("2027-03-25", "2027-03-30", 600), win, "rt")).toBe(true);
+    expect(matches(row("2027-03-19", "2027-03-30", 600), win, "rt")).toBe(false); // leaves a day early
+    expect(matches(row("2027-03-25", "2027-04-06", 600), win, "rt")).toBe(false); // back a day late
+    expect(matches(row("2027-04-06", "2027-04-10", 600), win, "rt")).toBe(false);
+    expect(matches(row("2027-03-25", null, 300), win, "rt")).toBe(false); // RT needs a return
+  });
+
+  it("one-way: departs inside the window", () => {
+    expect(matches(row("2027-04-05", null, 300), win, "ow")).toBe(true);
+    expect(matches(row("2027-04-06", null, 300), win, "ow")).toBe(false);
+    expect(matches(row("2027-03-19", null, 300), win, "ow")).toBe(false);
+  });
+
+  it("months to load span the window; no To = the From day alone", () => {
+    expect(monthsFor(win)).toEqual(["2027-03", "2027-04"]);
+    expect(monthsFor(f("2027-11-20", "2028-01-10", "window"))).toEqual(["2027-11", "2027-12", "2028-01"]);
+    expect(matches(row("2027-03-20", null, 300), f("2027-03-20", null, "window"), "ow")).toBe(true);
+    expect(matches(row("2027-03-21", null, 300), f("2027-03-20", null, "window"), "ow")).toBe(false);
+  });
+
+  it("the ±3-day wiggle still works for dates inside the same span", () => {
+    const wiggle = f("2027-03-24", "2027-04-02", 3);
+    expect(matches(row("2027-03-21", "2027-04-05", 600), wiggle, "rt")).toBe(true);
+    expect(matches(row("2027-03-20", "2027-04-02", 600), wiggle, "rt")).toBe(false);
+    expect(monthsFor(wiggle)).toEqual(["2027-03"]);
+  });
+
+  it("URL keeps flex=window and To; chip text", () => {
+    const p = writeFilter(new URLSearchParams(), win);
+    expect(p.toString()).toBe("d=2027-03-20&r=2027-04-05&flex=window");
+    expect(parseFilter(p)).toEqual(win);
+    expect(chipText(win, "rt")).toBe("Mar 20–Apr 5, window");
+    expect(chipText(win, "ow")).toBe("Mar 20–Apr 5, window");
+    expect(chipText(f("2027-03-20", "2027-03-28", "window"), "rt")).toBe("Mar 20–28, window");
+  });
+});
+
 describe("URL and display", () => {
   it("round-trips ?d=&r=&flex= and ignores junk", () => {
     const p = writeFilter(new URLSearchParams("trip=ow"), f("2027-01-12", "2027-01-19", 3));

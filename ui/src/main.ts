@@ -9,11 +9,11 @@ import { countryAt, loadPlaces, loadWorld, nearestCountry, ORIGIN, placeSync, ty
 import { GlobeView, type GlobeViewOptions, type Pill, type RouteDraw } from "./globe";
 import { createPainter, type CountryStyle, type Painter } from "./paint";
 import { isRareFind } from "./rules";
-import { homeList } from "./selection";
+import { datedShown, homeList } from "./selection";
 import { cheapCutoff, colorFor, GLOBE_OLD_FARE_DAYS, isDeal, withAlpha } from "./scale";
 import { Sheet } from "./sheet";
 import { buildRoute, groundCombos } from "./trip";
-import { cheapestMatches, chipText, DEFAULT_FLEX, matches, monthsFor, nothingText, parseFilter, rowToFare, undatedCheapest, writeFilter, type DateFilter, type DatesFile, type Flex } from "./dates";
+import { chipText, DEFAULT_FLEX, matches, monthsFor, nothingText, parseFilter, parseFlex, undatedCheapest, writeFilter, type DateFilter, type DatesFile, type Flex } from "./dates";
 import { otherTypeLabel, shownMap, type Shown, type TripType } from "./triptype";
 import type { Combo, Fare, GlobeResponse, Stitched, Structure } from "./types";
 import {
@@ -193,15 +193,7 @@ function shown(): Map<string, Shown> {
   const f = state.dates;
   if (!f) return shownMap(state.globe, state.trip);
   // Dated: each country's cheapest matching fare; a country with fares but none in the window is grey.
-  const files = monthsFor(f).map((m) => state.dateFiles.get(m) ?? null);
-  const names = Object.assign({}, ...files.map((x) => x?.names ?? {}));
-  const found = cheapestMatches(files, f, state.trip);
-  const out = new Map<string, Shown>();
-  for (const cc of Object.keys(state.globe?.countries ?? {})) {
-    const m = found.get(cc);
-    out.set(cc, m ? { fare: rowToFare(m.row, cc, names), otherType: m.otherType } : { fare: null, otherType: false });
-  }
-  return out;
+  return datedShown(state.globe, monthsFor(f).map((m) => state.dateFiles.get(m) ?? null), f, state.trip);
 }
 
 /** Fetch the month files the filter needs (once each), then redraw. */
@@ -680,8 +672,7 @@ bodyEl.addEventListener("click", (e) => {
       loadHome();
       break;
     case "flex": {
-      const v = t.dataset.flex;
-      const flex: Flex = v === "month" ? "month" : v === "0" ? 0 : 3;
+      const flex: Flex = parseFlex(t.dataset.flex);
       state.flex = flex;
       if (state.dates) setDates({ ...state.dates, flex, r: flex === "month" ? null : state.dates.r });
       else render();

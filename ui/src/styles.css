@@ -1380,6 +1380,13 @@ body.card-open .legend {
 .seg.seg-flex {
   height: 28px;
   margin: 10px -4px 4px;
+  grid-template-columns: repeat(4, 1fr);
+}
+.seg.seg-flex .seg-thumb {
+  width: calc((100% - 4px) / 4);
+}
+.seg.seg-flex[data-flex="window"] .seg-thumb {
+  transform: translateX(300%);
 }
 .seg.seg-flex .seg-item {
   font-size: 12px;
