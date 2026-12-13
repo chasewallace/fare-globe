@@ -1,0 +1,12 @@
+A DXB [ 149, 144 ] DPS [ 276, 216 ] pin [ 241, 280 ] km 3566 IAD view {
+  x: -0.30358362438891534,
+  y: 0.31379835227869607,
+  z: -0.8996485853432247
+}
+B Montréal 19233 | Reykjavik 15537 | Istanbul 11652 | Dubai 8683 | Singapore 4478 | Bali 3566 | Adelaide 3169 end y 806
+C PER [ 213, 176 ] pin [ 161, 212 ] Adelaide 3169 | Bali 3566 | Melbourne 3622
+D chip [ 329, 333 ] ang 23 {
+  x: 0.3288997666416762,
+  y: -0.14250506783973227,
+  z: -0.933550881925053
+}
