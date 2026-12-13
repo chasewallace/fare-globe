@@ -19,14 +19,30 @@ function fakeClock() {
 }
 
 describe("buildUrl", () => {
-  it("always includes currency=usd and market=us", () => {
+  it("always includes currency=usd, and market=us when none is given", () => {
     const u = new URL(buildUrl("/aviasales/v3/prices_for_dates", { origin: "WAS" }));
     expect(u.searchParams.get("currency")).toBe("usd");
     expect(u.searchParams.get("market")).toBe("us");
   });
-  it("rejects a conflicting currency or market", () => {
+  it("keeps an explicit non-ru market (inbound legs) and still forces currency=usd", () => {
+    for (const m of ["gb", "cl", "ar", "mx", "US"]) {
+      const u = new URL(buildUrl("/x", { market: m, destination: "WAS" }));
+      expect(u.searchParams.get("market")).toBe(m.toLowerCase());
+      expect(u.searchParams.get("currency")).toBe("usd");
+    }
+  });
+  it("market param is present on every URL (never omitted)", () => {
+    for (const p of [{}, { market: undefined }, { market: "gb" }]) {
+      expect(new URL(buildUrl("/x", p)).searchParams.has("market")).toBe(true);
+    }
+  });
+  it("rejects a conflicting currency, market ru, or a malformed market", () => {
     expect(() => buildUrl("/x", { currency: "rub" })).toThrow();
+    expect(() => buildUrl("/x", { currency: "eur" })).toThrow();
     expect(() => buildUrl("/x", { market: "ru" })).toThrow();
+    expect(() => buildUrl("/x", { market: "RU" })).toThrow();
+    expect(() => buildUrl("/x", { market: "" })).toThrow();
+    expect(() => buildUrl("/x", { market: "usa" })).toThrow();
   });
   it("refuses a token query param", () => {
     expect(() => buildUrl("/x", { token: "t" })).toThrow();
@@ -121,5 +137,28 @@ describe("client", () => {
     expect(() => assertNotRub({ data: [{ market: "ru" }] })).toThrow();
     expect(() => assertNotRub({ data: { "2027-01-01": { currency: "RUB" } } })).toThrow();
     expect(() => assertNotRub({ currency: "usd", data: [{ price: 1 }] })).not.toThrow();
+    // GraphQL shape: data -> alias -> rows
+    expect(() => assertNotRub({ data: { a1: [{ currency: "rub" }] } })).toThrow();
+    expect(() => assertNotRub({ data: { a1: [{ value: 1 }] } })).not.toThrow();
+  });
+
+  it("market=ru response from a gb-market request still throws", async () => {
+    const clock = fakeClock();
+    const m = mockFetch(() => ({ body: { success: true, data: [{ price: 5, market: "ru" }] } }));
+    const c = createClient({ token: FAKE_TOKEN, fetchImpl: m.fn, log: () => {}, ...clock });
+    await expect(c.get("/x", { market: "gb" })).rejects.toThrow(/market ru/);
+  });
+
+  it("every call (GET and POST, any market) carries currency=usd and an explicit market", async () => {
+    const clock = fakeClock();
+    const m = mockFetch(() => ({ body: { data: [] } }));
+    const c = createClient({ token: FAKE_TOKEN, fetchImpl: m.fn, log: () => {}, ...clock });
+    await c.get("/v2/prices/latest", { destination: "WAS", market: "gb" });
+    await c.get("/v2/prices/latest", { destination: "WAS" });
+    await c.post("/graphql/v1/query", { market: "cl" }, { query: "{ x }" });
+    expect(m.calls.map((x) => new URL(x.url).searchParams.get("market"))).toEqual(["gb", "us", "cl"]);
+    for (const call of m.calls) expect(new URL(call.url).searchParams.get("currency")).toBe("usd");
+    await expect(c.get("/x", { market: "ru" })).rejects.toThrow();
+    expect(m.calls.length).toBe(3); // the ru call was never sent
   });
 });

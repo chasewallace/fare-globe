@@ -1,12 +1,14 @@
 // Shared Travelpayouts fetch helper.
 // - Token only ever goes in the X-Access-Token header. Never in URLs, logs, errors or files.
-// - Every request carries currency=usd and market=us.
+// - Every request carries currency=usd and an explicit market (default "us", never "ru").
+//   The API falls back to ru-market data when market is omitted, so it is never omitted.
 // - Retries HTTP 429 with exponential backoff.
 // - Throttles to at most 5 request starts per rolling second.
 // - Counts every outbound request (retries included) and aborts before reaching maxRequests.
 
 export const BASE_URL = "https://api.travelpayouts.com";
-export const REQUIRED_PARAMS = { currency: "usd", market: "us" } as const;
+export const CURRENCY = "usd";
+export const DEFAULT_MARKET = "us";
 
 export type Params = Record<string, string | number | boolean | undefined>;
 
@@ -24,13 +26,19 @@ export interface ClientOptions {
 
 export class RequestCapError extends Error {}
 
+/** Market code: 2 lower-case letters, never "ru". Missing -> DEFAULT_MARKET (always written to the URL). */
+export function normalizeMarket(m: unknown): string {
+  const v = String(m ?? DEFAULT_MARKET).toLowerCase();
+  if (!/^[a-z]{2}$/.test(v)) throw new Error(`market must be a 2-letter code, got ${m}`);
+  if (v === "ru") throw new Error("market ru is not allowed");
+  return v;
+}
+
 export function buildUrl(path: string, params: Params): string {
-  for (const [k, v] of Object.entries(REQUIRED_PARAMS)) {
-    const given = params[k];
-    if (given !== undefined && String(given).toLowerCase() !== v) {
-      throw new Error(`param ${k} must be ${v}, got ${given}`);
-    }
+  if (params.currency !== undefined && String(params.currency).toLowerCase() !== CURRENCY) {
+    throw new Error(`param currency must be ${CURRENCY}, got ${params.currency}`);
   }
+  const market = normalizeMarket(params.market);
   for (const k of Object.keys(params)) {
     if (/token/i.test(k)) throw new Error("token must not be passed as a query param");
   }
@@ -38,7 +46,8 @@ export function buildUrl(path: string, params: Params): string {
   for (const [k, v] of Object.entries(params)) {
     if (v !== undefined) url.searchParams.set(k, String(v));
   }
-  for (const [k, v] of Object.entries(REQUIRED_PARAMS)) url.searchParams.set(k, v);
+  url.searchParams.set("currency", CURRENCY);
+  url.searchParams.set("market", market);
   return url.toString();
 }
 
@@ -49,11 +58,16 @@ export function assertNotRub(body: unknown): void {
     ((typeof o.currency === "string" && o.currency.toLowerCase() === "rub") ||
       (typeof o.market === "string" && o.market.toLowerCase() === "ru"));
   if (bad(body)) throw new Error("response has currency RUB or market ru");
-  const data = (body as any)?.data;
-  const items = Array.isArray(data) ? data : data && typeof data === "object" ? Object.values(data) : [];
-  for (const it of items) if (bad(it)) throw new Error("response item has currency RUB or market ru");
-  const prices = (body as any)?.prices;
-  if (Array.isArray(prices)) for (const it of prices) if (bad(it)) throw new Error("response item has currency RUB or market ru");
+  // Walk data/prices up to 3 levels deep (REST arrays, date-keyed maps, GraphQL alias -> rows).
+  const walk = (node: unknown, depth: number) => {
+    if (depth > 3 || !node || typeof node !== "object") return;
+    for (const it of Array.isArray(node) ? node : Object.values(node)) {
+      if (bad(it)) throw new Error("response item has currency RUB or market ru");
+      walk(it, depth + 1);
+    }
+  };
+  walk((body as any)?.data, 0);
+  walk((body as any)?.prices, 0);
 }
 
 export function createClient(opts: ClientOptions) {
@@ -86,8 +100,20 @@ export function createClient(opts: ClientOptions) {
   }
 
   async function get(path: string, params: Params): Promise<any> {
+    return (await request(path, params)).body;
+  }
+
+  /** POST a JSON body (GraphQL). currency/market still go on the URL so every call carries them. */
+  async function post(path: string, params: Params, json: unknown): Promise<{ body: any; headers: Headers }> {
+    return request(path, params, json);
+  }
+
+  async function request(path: string, params: Params, json?: unknown): Promise<{ body: any; headers: Headers }> {
     const url = buildUrl(path, params);
     if (url.includes(token)) throw new Error("refusing to send: URL contains token");
+    const method = json === undefined ? "GET" : "POST";
+    const payload = json === undefined ? undefined : JSON.stringify(json);
+    if (payload?.includes(token)) throw new Error("refusing to send: body contains token");
     for (let attempt = 0; ; attempt++) {
       if (count + 1 >= maxRequests) {
         throw new RequestCapError(`request cap reached (${count} sent, cap ${maxRequests})`);
@@ -95,10 +121,12 @@ export function createClient(opts: ClientOptions) {
       await throttle();
       count++;
       loggedUrls.push(redact(url));
-      log(`#${count} GET ${url}`);
+      log(`#${count} ${method} ${url}`);
       let res: Response;
       try {
-        res = await fetchImpl(url, { headers: { "X-Access-Token": token, "Accept-Encoding": "gzip" } });
+        const headers: Record<string, string> = { "X-Access-Token": token, "Accept-Encoding": "gzip" };
+        if (payload !== undefined) headers["Content-Type"] = "application/json";
+        res = await fetchImpl(url, { method, headers, body: payload });
       } catch (e) {
         throw new Error(redact(`network error for ${url}: ${(e as Error).message}`));
       }
@@ -117,7 +145,7 @@ export function createClient(opts: ClientOptions) {
         throw new Error(redact(`non-JSON response for ${url}: ${text.slice(0, 200)}`));
       }
       assertNotRub(body);
-      return body;
+      return { body, headers: res.headers };
     }
   }
 
@@ -137,6 +165,8 @@ export function createClient(opts: ClientOptions) {
 
   return {
     get,
+    post,
+    request,
     paginate,
     redact,
     get count() {
