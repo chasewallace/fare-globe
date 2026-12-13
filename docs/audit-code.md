@@ -1,6 +1,6 @@
 # Code audit: failed runs, main and open PRs (Dec 13, 2026)
 
-Audited `main` at `4c44580` and the open PR branches as of 15:50 UTC. Read-only. No live Travelpayouts calls. Tests were not run locally (packages not installed); the trip-builder branches were typechecked. CI facts come from the GitHub Actions logs.
+Audited `main` at `4c44580` and the open PR branches as of 15:50 UTC. Read-only. No live Travelpayouts calls. Tests, typecheck and build were run on every branch at 18:30 UTC (section 5). CI facts come from the GitHub Actions logs.
 
 ## 1. Failed GitHub Actions runs
 
@@ -12,11 +12,13 @@ Every failed run is the `e2e-iphone` workflow on PR #17 (`duet/iphone-qa`). `nig
 | [49127836084](https://github.com/chasewallace/fare-globe/actions/runs/49127836084) | f2fbde4 | Same set, plus the new "No-estimates guard" step | As above | Tests + app + data |
 | [49128847499](https://github.com/chasewallace/fare-globe/actions/runs/49128847499) | a263962 | Sheet drag (3 of 4 projects); no-estimates guard | See A and B | App + data |
 | [49129844959](https://github.com/chasewallace/fare-globe/actions/runs/49129844959) | a41111d | Sheet drag (3 of 4 projects) | See A | App |
+| [49131041281](https://github.com/chasewallace/fare-globe/actions/runs/49131041281) | 99c92ef | No-estimates guard only (sheet drag now passes, 58 passed) | See B | Data |
 
 None of the failures come from a missing secret or the runner environment.
 
 **A. Sheet drag from full to half fails (app bug, mouse path only).** `tests/e2e/sheet.spec.ts` first drags up by `vh*0.5`, which ends the pointer about 60 px above the viewport on iPhone 15 Safari, SE Safari and SE home screen. On iPhone 15 home screen it stays inside, and that's the only project that passes. The next drag's log in run 49129844959 shows `mousedown` then a single `mousemove` and nothing more, so the page stops getting mouse events mid-drag. That fits WebKit starting a native text drag: `ui/src/sheet.ts:39-41` never calls `preventDefault()` on `mousedown`, and `.sheet` has no `user-select: none`. Real iPhones use the touch path and aren't affected, but desktop mouse users are.
 Fix: `e.preventDefault();` in the mousedown handler right after the `closest("button, a, input, label")` return. Optionally clamp `dragSheet` targets in `tests/e2e/fixtures.ts` to `[1, vh-1]`.
+Update: 99c92ef clears the text selection in the test helper before each drag, and the sheet test now passes on all four projects. That confirms the cause, but the fix is in the test, so a desktop mouse user can still hit it. The app fix above is still worth making.
 
 **B. No-estimates guard fails (correct failure, data on main).** `tests/e2e/no-estimates.spec.ts` finds 1,084 estimate paths in main's `public/api` (for example `combos/BE.json .combos[0].options[0] estimate: true, structure rt-b-ground-start`) and "Estimate"/"~$" on the MX, CA, CO, SV, DO, BZ, GT and BS cards. Re-running the same walk on `duet/complete-trips` data gives 0.
 Fix: none to the guard. Merge #24 (complete-trips) first. The `pull_request` run tests the merge with main, so the guard clears by itself. Don't add `continue-on-error`.
@@ -112,9 +114,46 @@ Fix: none to the guard. Merge #24 (complete-trips) first. The `pull_request` run
 - No `.only` tests. The only skips are fixture-based `skipIf`s, plus finding 20.
 - Typecheck is clean on #25, #26, #27 and #28, alone and with #25 merged in.
 
+### Added after running the tests
+
+33. **`test/search.test.ts:99` and `test/ground.test.ts:104` run close to vitest's 5 s default timeout.** Each takes about 1.7 s alone. With four branches testing in parallel, they timed out at 5.0-5.8 s on 7 branches and passed on a serial rerun. A slow GitHub runner could fail the nightly's test step the same way, and finding 3 means that stops the export.
+    Fix: give both tests an explicit timeout (for example `, 20_000`) or set `testTimeout` in `vitest.config.ts`.
+
 ## 4. Suggested merge order
 
 1. Merge #24 complete-trips.
 2. Rebase everything on it, onto one flags registry.
 3. Fix findings 1, 3, 4 and 5 before the next nightly that includes them.
 4. Merge #17 once the sheet fix is in.
+
+## 5. Test, typecheck and build results (Dec 13, 18:30 UTC)
+
+`npm ci` from each branch's own lockfile (linked to main's packages when the lockfile matches), then `vitest run`, `npm run typecheck` and `npm run build`, with no Travelpayouts token set. Every branch passes all three. Docs-only branches (#13, #15, #32, #33) are left out.
+
+| PR | Branch @ commit | Tests | Typecheck | Build |
+|---|---|---|---|---|
+| main | 4c44580 | 195 passed, 9 skipped | pass | pass |
+| #1 | ui @ 3727253 | 103 passed, 1 skipped | pass | pass |
+| #2 | twists @ 0b25498 | 213 passed, 9 skipped | pass | pass |
+| #14 | rare-find @ f6695de | 221 passed, 9 skipped* | pass | pass |
+| #16 | price-history @ 33f1854 | 207 passed, 9 skipped | pass | pass |
+| #17 | iphone-qa @ 99c92ef | 199 passed, 9 skipped | pass | pass |
+| #18 | offline @ 69ddbd4 | 211 passed, 9 skipped | pass | pass |
+| #19 | leaderboard @ 821a2b1 | 215 passed, 9 skipped | pass | pass |
+| #20 | coverage @ 15f071f | 203 passed, 9 skipped | pass | pass |
+| #21 | surface-routes @ 76936c0 | 205 passed, 13 skipped | pass | pass |
+| #22 | nondc-prices @ f0446e7 | 205 passed, 9 skipped | pass | pass |
+| #23 | us-states @ 532ce72 | 212 passed, 9 skipped* | pass | pass |
+| #24 | complete-trips @ 4a8259d | 164 passed, 7 skipped | pass | pass |
+| #25 | tb-engine @ c6c5ead | 212 passed, 9 skipped | pass | pass |
+| #26 | tb-watches @ 5d4efe9 | 238 passed, 9 skipped* | pass | pass |
+| #27 | tb-ui @ 212c5ad | 249 passed, 9 skipped* | pass | pass |
+| #28 | tb-airports @ f700b57 | 223 passed, 9 skipped* | pass | pass |
+| #29 | integration @ 670e0e1 | 471 passed, 7 skipped | pass | pass |
+| #30 | antipode-progress @ 03a8cb8 | 215 passed, 9 skipped* | pass | pass |
+| #31 | date-heatmap @ 2e679ef | 216 passed, 9 skipped* | pass | pass |
+| #34 | dates-anywhere @ 817e6f1 | 494 passed, 7 skipped | pass | pass |
+
+\* Failed 1-2 tests on the parallel run (timeouts, finding 33) and passed on a serial rerun.
+
+Green unit tests don't clear the findings above. Most are rule or merge-order problems that no current test covers, and several (findings 6, 9, 13) only show up once #24 is merged under the branch.
