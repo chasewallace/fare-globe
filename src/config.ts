@@ -83,3 +83,42 @@ export const HUBS = [
   "DXB", "DOH", "AUH", "TLV", "AMM", "CAI", "CMN", "RAK", "ADD", "NBO", "JNB", "CPT", "LOS", "ACC", "DKR",
   "DEL", "BOM", "SYD", "MEL", "AKL",
 ];
+
+/**
+ * Non-DC origins (docs/nondc-prices.md, src/nondc.ts). Real cached Travelpayouts fares that START outside DC
+ * (e.g. HNL -> Tokyo), pulled so the trip builder can price whole trips that start and end in DC from real
+ * fares only. A non-DC fare is never shown on its own: the globe, country, combo and date exports ignore
+ * every fare without DC at one end (test/nondc.test.ts checks this).
+ *
+ * Budget: at most `nightlyMax` calls a night, taken out of the outbound fill (lowest yield: 29 of 689 cells
+ * returned fares on Dec 13). The phase runs after phase 1 and before the fill, inside BUDGET.dailyScheduled.
+ * - sweep origins: 12 monthly `prices_for_dates` sweeps (no destination, unique=false: every cached date to
+ *   every destination), near months daily, far months twice a week, plus a year catch-all daily.
+ * - catchall origins: the year catch-all only (`/v2/prices/latest`, one row per destination), daily.
+ * - routes: per-route calls (no departure_at = every cached date), re-asked after 3 days with rows, 10 empty.
+ * One-ways only: every leg the trip builder chains is its own ticket, and a non-DC round trip would also be
+ * picked up by the stitched rungs on the country cards (src/stitched.ts), which is a display change.
+ */
+export const NONDC = {
+  enabled: true,
+  nightlyMax: 60,
+  origins: [
+    { city: "HNL", mode: "sweep" }, // Honolulu: the trip builder's Hawaii -> Asia case
+    { city: "OGG", mode: "catchall" }, // Maui
+    { city: "KOA", mode: "catchall" }, // Kona
+    { city: "LIH", mode: "catchall" }, // Lihue
+    { city: "LAX", mode: "catchall" }, // via-hub fallback for Hawaii -> Asia (trip-builder spec §6.2)
+    { city: "SFO", mode: "catchall" },
+    { city: "SEA", mode: "catchall" },
+  ],
+  /** Targeted routes, for pairs the sweeps may miss: Honolulu to the "Japan or nearby" region cities. */
+  routes: [{ from: "HNL", to: ["TYO", "OSA", "SEL", "TPE", "MNL", "SGN", "HAN"] }],
+  /** a daily cell counts as due this long before a full day has passed (the nightly start time drifts) */
+  dueSlackHours: 3,
+} as const satisfies {
+  enabled: boolean;
+  nightlyMax: number;
+  origins: readonly { city: string; mode: "sweep" | "catchall" }[];
+  routes: readonly { from: string; to: readonly string[] }[];
+  dueSlackHours: number;
+};

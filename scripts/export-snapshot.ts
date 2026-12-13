@@ -2,7 +2,7 @@
 // SQLite file (same SQL and migrations as D1, via scripts/lib/sqlite-d1.ts), then writes the JSON
 // documents of docs/api-contract.md into public/api/.
 //
-//   npx tsx scripts/export-snapshot.ts [--db data/antipode.sqlite] [--out public/api] [--max-calls N] [--no-pull]
+//   npx tsx scripts/export-snapshot.ts [--db data/antipode.sqlite] [--out public/api] [--max-calls N] [--no-pull] [--no-nondc]
 //   (--max-calls 0 = --no-pull: offline, export from the existing SQLite only)
 //
 // - Pulls run in two phases (docs/search-plan.md). Phase 1 is the planner queue exactly as the Worker crons
@@ -31,6 +31,8 @@ import { rejectReason } from "../src/rejects";
 import { fillTargets, loadCells, loadCountryChecks, planFill, rankCities, runFill, saveCountryStatus } from "../src/search";
 import { createClient } from "./lib/tp";
 import { sqliteD1 } from "./lib/sqlite-d1";
+import { NONDC } from "../src/config";
+import { runNonDc, type NonDcResult } from "../src/nondc";
 
 export const RETENTION_DAYS = 120;
 const DAY_MS = 86_400_000;
@@ -46,6 +48,11 @@ export interface ExportOptions {
   fetchImpl?: typeof fetch;
   now?: () => number;
   log?: (line: string) => void;
+  /**
+   * Pull fares from origins outside DC (src/nondc.ts, at most NONDC.nightlyMax calls, between phase 1 and the
+   * fill). The CLI passes NONDC.enabled (off with --no-nondc); direct callers opt in.
+   */
+  nondc?: boolean;
   /** test hook: fake clock for the HTTP client's throttle/backoff */
   clientClock?: { now: () => number; sleep: (ms: number) => Promise<void> };
 }
@@ -58,6 +65,8 @@ export interface ExportReport {
   ledgerBefore: number;
   fill: { planned: number; cells: number; withRows: number; countries: number; targets: number; fares: number };
   coverage?: Coverage;
+  /** non-DC origins phase (src/nondc.ts); absent when it did not run. Its calls are part of `calls`. */
+  nondc?: Omit<NonDcResult, "errors"> & { budget: number };
   invocations: number;
   routesPulled: number;
   faresPulled: number;
@@ -115,6 +124,23 @@ export async function runExport(o: ExportOptions): Promise<ExportReport> {
         if (res.pulledFares?.length) await recordHistory(d, utcDay(t), res.pulledFares);
         log(`invocation ${report.invocations}: ${res.requests} calls, ${res.pulled} routes, ${res.fares} fares, cursor ${res.cursor}/${res.queueLength}${res.errors.length ? `, ${res.errors.length} errors` : ""}`);
         if (res.done || (res.requests === 0 && res.cursor >= res.queueLength)) break;
+      }
+      // Non-DC origins (docs/nondc-prices.md): real fares that start outside DC, only ever pieces of whole DC
+      // trips. Capped at NONDC.nightlyMax; what it spends comes out of the fill below (ledger + report.calls).
+      if (o.nondc) {
+        const tn = now();
+        const nb = Math.max(0, Math.min(NONDC.nightlyMax, maxCalls - report.calls, scheduledRemaining(await getLedger(d, utcDay(tn)))));
+        if (nb > 0) {
+          const { errors, ...nr } = await runNonDc(d, geo, tn, nb, (maxRequests) =>
+            createClient({ token, fetchImpl: o.fetchImpl, maxRequests, maxRetries: 2, log: () => {}, ...o.clientClock }), log);
+          report.calls += nr.requests;
+          report.faresPulled += nr.fares;
+          report.routesPulled += nr.cells;
+          report.errors += errors.length;
+          for (const e of errors) if (firstErrors.length < 5) firstErrors.push(e);
+          report.nondc = { ...nr, budget: nb };
+          log(`non-DC: ${nr.requests} calls (budget ${nb}), ${nr.withRows}/${nr.cells} cells with fares, ${nr.fares} fares, origins with fares: ${nr.originsWithFares.join(" ") || "none"}`);
+        }
       }
 
       // Phase 2: fill, with what is left of --max-calls and of today's budget.
@@ -236,6 +262,7 @@ export function parseArgs(argv: string[]) {
     maxCalls,
     // --max-calls 0 is the same as --no-pull: offline export from the existing SQLite.
     pull: !argv.includes("--no-pull") && maxCalls !== 0,
+    nondc: NONDC.enabled && !argv.includes("--no-nondc"),
   };
 }
 
