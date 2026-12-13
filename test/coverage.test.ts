@@ -40,9 +40,11 @@ describe("weak price rule", () => {
     expect(ke.weak).toBe(false);
   });
 
-  it("expensive but seen on two days of price history is not weak", () => {
+  it("re-reading the same cached quote on later nights is not a new observation", () => {
     const history = new Map([["WAS-NBO-rt", [{ day: "2026-12-12", price: 2097 }, { day: "2026-12-13", price: 2097 }]]]);
-    expect(status([...neighbours, ...kenya], history).get("KE")!.rt!.weak).toBe(false);
+    const ke = status([...neighbours, ...kenya], history).get("KE")!.rt!;
+    expect(ke.historyDays).toBe(2);
+    expect(ke.weak).toBe(true);
   });
 
   it("needs at least 3 neighbouring countries with a fare of the same trip type", () => {

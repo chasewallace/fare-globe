@@ -87,8 +87,9 @@ Compare: the per-cell grid with months would be 4,868 x 12 = 58,000 cells, about
 `weak: true` on a country's best fare of a trip type only when BOTH hold (Duet's rule):
 
 1. **single observation**: every fare seen for that country and trip type is one itinerary (one
-   depart/return date pair; WAS and BWI quoting the same dates count once) and the best route's price
-   history has at most one day; and
+   depart/return date pair; WAS and BWI quoting the same dates count once). Nights of price history do
+   not count: the sweep re-reads the same cached quote every night, and the first real fill showed
+   per-destination calls returning the very quote the sweep already had; and
 2. it is **>= 40% above the median** of the same-trip best fares of the **5 nearest countries** with a fare
    (distance between the best fares' destination airports; needs at least 3 such countries).
 

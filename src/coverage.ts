@@ -3,8 +3,10 @@
 //
 // Weak (Duet's rule): a country's best fare of a trip type is weak only when BOTH hold:
 //   1. it comes from a single observation: every fare seen for that country and trip type is the same
-//      itinerary (one depart/return date pair; WAS and BWI quoting the same dates count once), and the best
-//      route's price history has at most one day; and
+//      itinerary (one depart/return date pair; WAS and BWI quoting the same dates count once). Price-history
+//      days do not count as extra observations: the nightly sweep re-reads the same cached quote every
+//      night, which is not a new sighting (first real run: per-destination calls returned the very quote the
+//      sweep already had); and
 //   2. it is >= 40% above the median of the same-trip best fares of the 5 nearest countries with a fare
 //      (distance between the best fares' destination airports; needs >= 3 neighbours).
 // A single observation alone is not weak. Weak fares are never hidden; the UI shows "limited data".
@@ -62,7 +64,7 @@ export function countryStatus(byCountry: Map<string, Fare[]>, geo: Geo, history?
       for (const f of fares) if (betterFare(f, best)) best = f;
       const itineraries = new Set(fares.map((f) => `${f.departDate}|${f.returnDate ?? ""}`)).size;
       const historyDays = history?.get(historyKey(best!))?.length ?? 0;
-      s[trip] = { fare: best!, itineraries, historyDays, single: itineraries <= 1 && historyDays <= 1, neighborMedian: null, weak: false };
+      s[trip] = { fare: best!, itineraries, historyDays, single: itineraries <= 1, neighborMedian: null, weak: false };
     }
     status.set(cc, s);
   }
