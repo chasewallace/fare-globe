@@ -155,5 +155,58 @@ Far months stay thin whatever we do: the cache had 230 round-trip quotes for Dec
 4. Whether to raise the self-imposed 850 a night: Travelpayouts only documents per-minute limits.
 5. Turn on `monthPicker` and `liveCheck` in `src/flags.ts` once the data looks right.
 
+## 7. A live check when you tap a trip (deeper pass, Dec 13)
+
+A nightly sweep needs hundreds of calls; checking one trip when Chase taps it needs one or two. That opens up
+free tiers that are far too small for the sweep. Checked Dec 13, 2026:
+
+| Option | Free quota | Live, with dates? | Open to sign-up? | Verdict |
+|---|---|---|---|---|
+| [SerpApi Google Flights](https://serpapi.com/google-flights-api) ([pricing](https://serpapi.com/pricing), [terms](https://serpapi.com/legal)) | 250 successful searches a month, 50 an hour; failed and cached searches are free; repeats of the same query within an hour come from its cache at no cost | Yes: a fresh Google Flights search, round trip (`type=1`), one-way (`type=2`), multi-city (`type=3`), USD | Yes, self-serve | **Best fit.** Terms don't limit free plans to non-commercial use. Its "Legal Shield" is not on the free plan |
+| FlightPowers (Google Flights data, via RapidAPI) ([guide](https://flightpowers.com/guides/google-flights-api)) | 50 searches a month, hard cap, no card (its own page also says 10 in one place) | Yes, round trip in one request | Yes | Backup; a fifth of SerpApi's quota |
+| [SearchApi](https://www.searchapi.io/pricing) | 100 free searches at sign-up, no card; the page doesn't say they renew | Has a Google Flights engine | Yes | Likely one-time; not enough to rely on |
+| [FlightAPI.io](https://www.flightapi.io/) | 20 free calls, no card | Round trip supported | Yes | One-time trial |
+| Aviasales real-time search ([docs](https://support.travelpayouts.com/hc/en-us/articles/30565016140434)) | Free | Yes | Only with 50,000 monthly users | Out of reach |
+| Duffel ([excess search](https://help.duffel.com/hc/en-gb/articles/4412912264466-What-is-Excess-Search)) | Free searches = bookings × 1,500 | Yes (test mode is fake data) | Yes | With no bookings every live search looks chargeable at about $0.005: paid |
+| Amadeus Self-Service | n/a | n/a | Shut down July 17, 2026 | Gone |
+| Kiwi Tequila | n/a | n/a | Invite-only | Out |
+| Skyscanner | n/a | n/a | Partners only | Out |
+
+Scraping Google Flights or Aviasales ourselves stays ruled out. SerpApi and FlightPowers are third-party
+services that collect Google Flights results themselves; using their API is covered by their terms, not by
+anything we run against Google.
+
+### What it allows
+
+One round-trip check = 1 search. A "2 tickets" trip = 2 one-way searches. 250 a month is about 8 round-trip
+checks a day, or 4 "2 tickets" checks. A second tap on the same trip within the hour is free (SerpApi's cache).
+
+### What Chase would sign up for
+
+1. A free SerpApi account (no card was mentioned on the pricing page).
+2. In Vercel, an environment variable `SERPAPI_KEY` with that key, set by Chase; it never goes in the repo.
+3. A second variable `VERIFY_PASSCODE`, so the public site can't spend his 250 searches: the button only works
+   on a device where he has entered the passcode once.
+
+### "Verify live" flow (sketch, not built)
+
+1. On a trip's card, Chase taps **Verify live**.
+2. The page calls a Vercel serverless function `/api/verify` with the trip's airports and dates, plus the
+   passcode from his device. The function checks the passcode and the inputs (IATA codes, real dates, a return
+   date for a round trip) and keeps a monthly count, refusing at 240 so the free tier is never exceeded.
+3. It makes one SerpApi `google_flights` search (`type=1`, `currency=USD`) for the same airports and dates, or
+   two one-way searches for "2 tickets", and takes the cheapest result.
+4. The card shows one of three answers:
+   - **Still there:** "Live $612 · checked 2:14 PM" (the confirmed price and the time).
+   - **Changed:** "Now $780 live · checked 2:14 PM", next to the cached $612 and its age.
+   - **Gone:** "No flights found for these dates now."
+5. "Check live" (Google Flights) stays as the free fallback when the month's searches are used up.
+
+The live answer is a real price from a fresh search, so it fits "no estimates". Nothing is shown that the
+search didn't return.
+
+Before building: confirm in SerpApi's playground that a round-trip search's price is the whole round trip
+(its example labels each result "Round trip", which suggests it is).
+
 Not done here: `grouped_prices` (cheapest per day for a route) could give a full calendar per call, but its
 response shape is untested with our token; worth a one-call probe before relying on it.
