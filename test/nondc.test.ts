@@ -192,7 +192,10 @@ describe("export with the non-DC phase (synthetic API)", () => {
     expect(r.nondc!.requests).toBe(desiredNonDcCells(NONDC, NOW).length); // first night: every cell fits in the cap
     expect(r.calls).toBe(api.urls.length);
     expect(r.calls).toBe(850);
-    expect(r.callsByPhase.sweep + r.callsByPhase.legs + r.nondc!.requests + r.callsByPhase.fill).toBe(r.calls);
+    // every phase (whatever phases the fill side has) + non-DC adds up to the night's calls
+    const phases = Object.values(r.callsByPhase as Record<string, number>).reduce((x, y) => x + y, 0);
+    expect(phases + r.nondc!.requests).toBe(r.calls);
+    expect(r.callsByPhase.fill).toBeGreaterThan(0);
     const raw = sqliteD1(db).raw;
     expect((raw.prepare("SELECT scheduled FROM call_ledger WHERE day = '2026-12-13'").get() as any).scheduled).toBe(850);
     raw.close();
