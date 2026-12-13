@@ -5,6 +5,17 @@ export type Detent = "collapsed" | "half" | "full";
 
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+/**
+ * The half detent never takes more than this share of the viewport, so a short screen (iPhone SE, or any
+ * iPhone in a Safari tab with its toolbars) keeps a band of globe above a 400/496 px card. 0.625 leaves
+ * the iPhone 15 home-screen app as designed (496 + 34 = 530 <= 532).
+ */
+export const HALF_MAX_FRACTION = 0.625;
+
+export function halfDetentHeight(viewportH: number, fullH: number, halfH: number, sab: number): number {
+  return Math.min(fullH, halfH + sab, Math.floor(viewportH * HALF_MAX_FRACTION));
+}
+
 export class Sheet {
   private y = 0; // translateY in px (0 = full height visible)
   private target = 0;
@@ -56,7 +67,7 @@ export class Sheet {
     const full = this.fullHeight();
     if (d === "full") return full;
     if (d === "collapsed") return Math.min(full, 98 + this.safe("--sab"));
-    return Math.min(full, this.halfHeight + this.safe("--sab"));
+    return halfDetentHeight(window.innerHeight, full, this.halfHeight, this.safe("--sab"));
   }
 
   /** Half-detent height (without the home-indicator inset): ~400 home, ~496 cards. */

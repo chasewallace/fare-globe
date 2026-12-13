@@ -12,6 +12,7 @@ import { isRareFind } from "./rules";
 import { datedShown, homeList } from "./selection";
 import { cheapCutoff, colorFor, GLOBE_OLD_FARE_DAYS, isDeal, withAlpha } from "./scale";
 import { Sheet } from "./sheet";
+import { textureWidthFor } from "./texture";
 import { buildRoute, groundCombos } from "./trip";
 import { chipText, DEFAULT_FLEX, matches, monthsFor, nothingText, parseFilter, parseFlex, undatedCheapest, writeFilter, type DateFilter, type DatesFile, type Flex } from "./dates";
 import { otherTypeLabel, shownMap, type Shown, type TripType } from "./triptype";
@@ -162,8 +163,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
 
 function textureWidth(): number {
   const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
-  if (mem && mem < 3) return 2048;
-  return (window.devicePixelRatio || 1) >= 2 ? 4096 : 2048;
+  return textureWidthFor({ userAgent: navigator.userAgent, devicePixelRatio: window.devicePixelRatio, deviceMemory: mem });
 }
 
 let paintQueued = false;
