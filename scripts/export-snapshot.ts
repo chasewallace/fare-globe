@@ -1,0 +1,202 @@
+// Nightly static export (replaces the Worker for v1). Runs the pull pipeline in Node against a local
+// SQLite file (same SQL and migrations as D1, via scripts/lib/sqlite-d1.ts), then writes the JSON
+// documents of docs/api-contract.md into public/api/.
+//
+//   npx tsx scripts/export-snapshot.ts [--db data/antipode.sqlite] [--out public/api] [--max-calls N] [--no-pull]
+//
+// - Pulls go through the planner exactly as the Worker crons would: today's queue, <= 40 requests per
+//   invocation (invocations are looped in this process), never past the daily scheduled budget (900) and
+//   never past --max-calls. The token is read from TRAVELPAYOUTS_TOKEN and only ever sent as a header.
+// - Fails (non-zero exit, nothing written) when one_way=false seeds return no RT rows, when the DB holds
+//   no RT fares at all, when every pull errored, or when the export has zero countries with a fare.
+// - Prunes fares/history/ledger older than 120 days (and past departures), then VACUUMs, so the SQLite
+//   file committed by the nightly workflow stays small.
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { BUDGET } from "../src/config";
+import { loadFares } from "../src/db";
+import { buildSnapshot, type SnapshotStats } from "../src/export";
+import { createGeo } from "../src/geo";
+import { loadHistory, recordHistory } from "../src/history";
+import { runPullInvocation, utcDay } from "../src/pipeline";
+import { createClient } from "./lib/tp";
+import { sqliteD1 } from "./lib/sqlite-d1";
+
+export const RETENTION_DAYS = 120;
+const DAY_MS = 86_400_000;
+const MAX_INVOCATIONS = 60; // 60 x 40 > 900: enough for a full day's queue
+const TOP_COMBOS_FOR_PLANNER = 600;
+
+export interface ExportOptions {
+  dbPath: string;
+  outDir: string;
+  maxCalls: number;
+  pull: boolean;
+  token?: string;
+  fetchImpl?: typeof fetch;
+  now?: () => number;
+  log?: (line: string) => void;
+  /** test hook: fake clock for the HTTP client's throttle/backoff */
+  clientClock?: { now: () => number; sleep: (ms: number) => Promise<void> };
+}
+
+export interface ExportReport {
+  calls: number;
+  invocations: number;
+  routesPulled: number;
+  faresPulled: number;
+  errors: number;
+  rtSeeds: { pulled: number; rows: number };
+  stats: SnapshotStats;
+  files: number;
+  dbBytesBefore?: number;
+}
+
+export class ExportError extends Error {}
+
+export async function runExport(o: ExportOptions): Promise<ExportReport> {
+  const now = o.now ?? (() => Date.now());
+  const log = o.log ?? ((l: string) => console.log(l));
+  if (o.dbPath !== ":memory:") mkdirSync(dirname(o.dbPath), { recursive: true });
+  const d = sqliteD1(o.dbPath);
+  const geo = createGeo();
+  const report: ExportReport = {
+    calls: 0, invocations: 0, routesPulled: 0, faresPulled: 0, errors: 0, rtSeeds: { pulled: 0, rows: 0 },
+    stats: undefined as unknown as SnapshotStats, files: 0,
+  };
+  const firstErrors: string[] = [];
+
+  try {
+    if (o.pull) {
+      if (!o.token) throw new ExportError("TRAVELPAYOUTS_TOKEN is not set");
+      const token = o.token;
+      const maxCalls = Math.min(o.maxCalls, BUDGET.dailyScheduled);
+      for (let i = 0; i < MAX_INVOCATIONS && report.calls < maxCalls; i++) {
+        const left = maxCalls - report.calls;
+        const t = now();
+        const res = await runPullInvocation(d, geo, t, (maxRequests) =>
+          createClient({ token, fetchImpl: o.fetchImpl, maxRequests: Math.min(maxRequests, left + 1), maxRetries: 2, log: () => {}, ...o.clientClock }),
+        );
+        report.invocations++;
+        report.calls += res.requests;
+        report.routesPulled += res.pulled;
+        report.faresPulled += res.fares;
+        report.errors += res.errors.filter((e) => !e.startsWith("cap:")).length;
+        report.rtSeeds.pulled += res.rtSeeds.pulled;
+        report.rtSeeds.rows += res.rtSeeds.rows;
+        for (const e of res.errors) if (firstErrors.length < 5 && !e.startsWith("cap:")) firstErrors.push(e);
+        if (res.pulledFares?.length) await recordHistory(d, utcDay(t), res.pulledFares);
+        log(`invocation ${report.invocations}: ${res.requests} calls, ${res.pulled} routes, ${res.fares} fares, cursor ${res.cursor}/${res.queueLength}${res.errors.length ? `, ${res.errors.length} errors` : ""}`);
+        if (res.done || (res.requests === 0 && res.cursor >= res.queueLength)) break;
+      }
+      for (const e of firstErrors) log(`  error: ${e}`); // tp.ts redacts the token from every message
+      if (report.routesPulled === 0 && report.errors > 0) throw new ExportError(`every pull failed (${report.errors} errors)`);
+      if (report.rtSeeds.pulled > 0 && report.rtSeeds.rows === 0) {
+        throw new ExportError(`one_way=false returned no RT rows (${report.rtSeeds.pulled} RT seed calls)`);
+      }
+    }
+
+    const t = now();
+    prune(d.raw, t);
+    const today = utcDay(t);
+    const rt = d.raw.prepare("SELECT count(*) n FROM fares WHERE return_date != '' AND depart_date >= ?").get(today) as { n: number };
+    if (rt.n === 0) throw new ExportError("no RT fares in the database (one_way=false data missing)");
+
+    const fares = await loadFares(d, today, new Date(t - RETENTION_DAYS * DAY_MS).toISOString());
+    const snap = buildSnapshot({ fares, geo, now: t, history: await loadHistory(d) });
+    report.stats = snap.stats;
+    if (snap.stats.countriesWithFare === 0) throw new ExportError("export produced zero countries with a fare");
+
+    saveTopCombos(d.raw, snap.files, new Date(t).toISOString());
+
+    rmSync(o.outDir, { recursive: true, force: true });
+    for (const [rel, doc] of snap.files) {
+      const file = join(o.outDir, rel);
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, JSON.stringify(doc) + "\n");
+    }
+    report.files = snap.files.size;
+    d.raw.exec("VACUUM");
+    return report;
+  } finally {
+    d.raw.close();
+  }
+}
+
+/** Drop fares/history/ledger older than RETENTION_DAYS and past departures; collapse duplicate fare rows. */
+export function prune(raw: ReturnType<typeof sqliteD1>["raw"], now: number): void {
+  const today = utcDay(now);
+  const cutoff = new Date(now - RETENTION_DAYS * DAY_MS).toISOString();
+  const cutoffDay = cutoff.slice(0, 10);
+  raw.exec("BEGIN");
+  try {
+    raw.prepare("DELETE FROM fares WHERE found_at < ? OR depart_date < ?").run(cutoff, today);
+    // Same route + dates seen with several airlines/stops: keep the cheapest (then freshest) row only.
+    raw.exec(`DELETE FROM fares WHERE rowid IN (SELECT rowid FROM (SELECT rowid, ROW_NUMBER() OVER (
+      PARTITION BY origin_city, dest_city, depart_date, return_date, market ORDER BY price_usd, found_at DESC) rn FROM fares) WHERE rn > 1)`);
+    raw.prepare("DELETE FROM price_history WHERE day < ?").run(cutoffDay);
+    raw.prepare("DELETE FROM call_ledger WHERE day < ?").run(cutoffDay);
+    raw.prepare("DELETE FROM pull_cursor WHERE day < ?").run(today);
+    raw.exec("DELETE FROM city_pairs"); // rebuilt from fares on every run; not needed between runs
+    raw.exec("COMMIT");
+  } catch (e) {
+    raw.exec("ROLLBACK");
+    throw e;
+  }
+}
+
+/** The planner pulls outbound calendars for the A cities of the best combos: keep a short list in `combos`. */
+function saveTopCombos(raw: ReturnType<typeof sqliteD1>["raw"], files: Map<string, unknown>, nowIso: string): void {
+  const seen = new Map<string, { a: string; b: string; total: number; label: string; structure: string; km: number }>();
+  for (const [rel, doc] of files) {
+    if (!rel.startsWith("combos/")) continue;
+    for (const c of (doc as { combos: any[] }).combos) {
+      if (!c.headline) continue;
+      seen.set(`${c.cityA}|${c.cityB}`, { a: c.cityA, b: c.cityB, total: c.headline.total, label: c.headline.label, structure: c.headline.structure, km: c.groundKm });
+    }
+  }
+  const top = [...seen.values()].sort((x, y) => x.total - y.total).slice(0, TOP_COMBOS_FOR_PLANNER);
+  raw.exec("BEGIN");
+  try {
+    raw.exec("DELETE FROM combos");
+    const ins = raw.prepare(`INSERT INTO combos (a_city, b_city, month, kind, total_usd, flexible_dates, estimate, stale, label, km, computed_at)
+      VALUES (?, ?, '', ?, ?, 0, ?, 0, ?, ?, ?)`);
+    for (const c of top) ins.run(c.a, c.b, c.structure === "two-one-ways" ? "real" : "estimate", c.total, c.structure === "two-one-ways" ? 0 : 1, c.label, c.km, nowIso);
+    raw.exec("COMMIT");
+  } catch (e) {
+    raw.exec("ROLLBACK");
+    throw e;
+  }
+}
+
+function parseArgs(argv: string[]) {
+  const get = (name: string) => {
+    const i = argv.indexOf(name);
+    return i >= 0 ? argv[i + 1] : undefined;
+  };
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  return {
+    dbPath: resolve(root, get("--db") ?? "data/antipode.sqlite"),
+    outDir: resolve(root, get("--out") ?? "public/api"),
+    maxCalls: Number(get("--max-calls") ?? BUDGET.dailyScheduled),
+    pull: !argv.includes("--no-pull"),
+  };
+}
+
+const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) {
+  const args = parseArgs(process.argv.slice(2));
+  if (!Number.isFinite(args.maxCalls) || args.maxCalls < 0) {
+    console.error("--max-calls must be a non-negative number");
+    process.exit(2);
+  }
+  runExport({ ...args, token: process.env.TRAVELPAYOUTS_TOKEN })
+    .then((r) => {
+      console.log(JSON.stringify({ ok: true, ...r }, null, 2));
+    })
+    .catch((e) => {
+      console.error(`EXPORT FAILED: ${(e as Error).message}`);
+      process.exit(1);
+    });
+}

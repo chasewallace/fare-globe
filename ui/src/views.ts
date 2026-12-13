@@ -336,7 +336,7 @@ export function countryHtml(m: CountryModel): string {
     const band = bandFor(fare.price);
     html += `<div class="price-row"><div class="pr-left"><div class="dates">${esc(formatDateRange(fare.depart, fare.return, true))}</div><div class="nights">${esc(
       fare.oneWay ? "One way" : nightsLabel(n),
-    )} · ${esc(fare.airline)}${fare.stops ? ` · ${fare.stops} stop${fare.stops > 1 ? "s" : ""}` : " · nonstop"}</div></div>
+    )}${fare.airline ? ` · ${esc(fare.airline)}` : ""}${fare.stops < 0 ? "" : fare.stops ? ` · ${fare.stops} stop${fare.stops > 1 ? "s" : ""}` : " · nonstop"}</div></div>
       <div class="pr-right"><div class="hero-price">${esc(formatPrice(fare.price, fare.estimate))}</div><div class="band">${dot(fare.price)}${esc(
         band?.label ?? "",
       )}</div></div></div>`;

@@ -11,8 +11,12 @@
     "analyze": "tsx scripts/analyze.ts",
     "test": "vitest run",
     "secret-scan": "tsx scripts/secret-scan.ts",
+    "export": "tsx scripts/export-snapshot.ts",
     "typecheck": "tsc --noEmit && tsc --noEmit -p ui/tsconfig.json",
     "fixtures": "node ui/scripts/make-fixtures.mjs"
+  },
+  "engines": {
+    "node": ">=22.13"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261210.1",

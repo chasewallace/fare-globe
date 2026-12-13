@@ -1,0 +1,60 @@
+# Nightly static snapshot: pull fares (planner budget, <=40 calls per invocation), run the join in Node
+# against data/antipode.sqlite, write public/api/*.json, and commit both back to main (one bot commit,
+# skipped when nothing changed). Vercel redeploys from the push.
+name: nightly-export
+
+on:
+  schedule:
+    - cron: "0 9 * * *" # 09:00 UTC daily
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nightly-export
+  cancel-in-progress: false
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Tests
+        run: npm test
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      # Fails (non-zero) on: missing token, every pull erroring, one_way=false returning no RT rows,
+      # or zero countries with a fare. Nothing is committed in that case.
+      - name: Export snapshot
+        env:
+          TRAVELPAYOUTS_TOKEN: ${{ secrets.TRAVELPAYOUTS_TOKEN }}
+        run: npm run export
+
+      - name: Build (sanity check that the site builds with the new snapshot)
+        run: npm run build
+
+      - name: Commit snapshot
+        run: |
+          git config user.name "antipode-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A data/antipode.sqlite public/api
+          if git diff --cached --quiet; then
+            echo "Snapshot unchanged, nothing to commit."
+            exit 0
+          fi
+          git commit -m "Nightly snapshot $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push origin HEAD:main

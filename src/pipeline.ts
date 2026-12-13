@@ -43,6 +43,10 @@ export interface InvocationResult {
   pulled: number;
   fares: number;
   errors: string[];
+  /** Round-trip seeds (one_way=false) pulled in this invocation and the rows they returned. */
+  rtSeeds: { pulled: number; rows: number };
+  /** Fares pulled in this invocation (for price history). */
+  pulledFares?: Fare[];
   cursor: number;
   queueLength: number;
   done: boolean;
@@ -66,7 +70,7 @@ export async function runPullInvocation(
     await db.setCursor(d, day, state.queue, 0);
   }
   const batch = nextBatch(state.queue, state.cursor, ledger);
-  const res: InvocationResult = { day, requests: 0, pulled: 0, fares: 0, errors: [], cursor: state.cursor, queueLength: state.queue.length, done: batch.done };
+  const res: InvocationResult = { day, requests: 0, pulled: 0, fares: 0, errors: [], rtSeeds: { pulled: 0, rows: 0 }, cursor: state.cursor, queueLength: state.queue.length, done: batch.done };
   if (!batch.keys.length) return res;
 
   // Hard cap in the HTTP client itself (retries included): never more than this batch, never past today's budget.
@@ -85,6 +89,10 @@ export async function runPullInvocation(
       try {
         const p = await pullRoute(client, r, { pulledAt, cityCode: geo.cityCode });
         fares.push(...p.fares);
+        if (r.kind === "out_seed" && r.oneWay === false) {
+          res.rtSeeds.pulled++;
+          res.rtSeeds.rows += p.fares.filter((f) => f.returnDate !== null).length;
+        }
         const minPrice = p.fares.length ? Math.min(...p.fares.map((f) => f.priceUsd)) : null;
         updated.push(applyResult(r, { rows: p.fares.length, minPrice }, now));
         res.pulled++;
@@ -107,6 +115,7 @@ export async function runPullInvocation(
     await db.setCursor(d, day, state.queue, state.cursor + processed);
   }
   res.fares = fares.length;
+  res.pulledFares = fares;
   res.cursor = state.cursor + processed;
   res.done = res.cursor >= state.queue.length || scheduledRemaining({ scheduled: ledger.scheduled + client.count, reserve: 0 }) <= 0;
   return res;

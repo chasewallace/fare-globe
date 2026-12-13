@@ -67,7 +67,7 @@ function ageLabel(age: number, stale: boolean) {
 }
 
 /** Cheapest (out, in) with in.departDate after out arrival and stay within [minStay, maxStay]. */
-function bestPair(outs: Fare[], ins: Fare[], minStay: number, maxStay: number): [Fare, Fare] | null {
+export function bestPair(outs: Fare[], ins: Fare[], minStay: number, maxStay: number): [Fare, Fare] | null {
   let best: [Fare, Fare] | null = null;
   for (const o of outs) {
     if (best && o.priceUsd + ins[0].priceUsd >= best[0].priceUsd + best[1].priceUsd) break; // both lists are price-sorted

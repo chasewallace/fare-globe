@@ -1,0 +1,46 @@
+// Synthetic Travelpayouts API for exporter tests (runs on a fresh clone; no probe fixtures needed).
+// Outbound seeds (WAS, 2027-01): one-ways to BUE and SCL, round trips to BUE, SCL, MVD. Inbound seed:
+// one-ways SCL->WAS and BUE->WAS. Everything else is an empty result.
+import { createClient } from "../../scripts/lib/tp";
+
+export const pfd = (o: string, d: string, depart: string, ret: string | null, price: number, extra: Record<string, unknown> = {}) => ({
+  origin: o, destination: d, origin_airport: o === "WAS" ? "IAD" : extra.origin_airport ?? o, destination_airport: d === "WAS" ? "IAD" : extra.destination_airport ?? d,
+  price, airline: "AA", flight_number: "1", departure_at: `${depart}T10:00:00-05:00`, return_at: ret ? `${ret}T10:00:00-03:00` : undefined,
+  transfers: 1, return_transfers: ret ? 1 : undefined, duration_to: 660, link: `/search/${o}${depart.slice(8, 10)}${depart.slice(5, 7)}${d}${ret ? ret.slice(8, 10) + ret.slice(5, 7) : ""}1?t=XX`, ...extra,
+});
+
+export const latest = (o: string, d: string, depart: string, price: number, foundAt: string) => ({
+  origin: o, destination: d, value: price, depart_date: depart, return_date: null, number_of_changes: 1, found_at: foundAt, duration: 660,
+});
+
+export interface SyntheticOpts {
+  noRt?: boolean; // one_way=false returns no rows
+  unauthorized?: boolean;
+  foundAt?: string;
+}
+
+export function syntheticApi(opts: SyntheticOpts = {}) {
+  const urls: URL[] = [];
+  const foundAt = opts.foundAt ?? "2026-12-12T12:00:00Z";
+  const fetchImpl = (async (url: string) => {
+    const u = new URL(url);
+    urls.push(u);
+    if (opts.unauthorized) return new Response("unauthorized", { status: 401 });
+    const q = (k: string) => u.searchParams.get(k);
+    let data: unknown[] = [];
+    if (u.pathname === "/aviasales/v3/prices_for_dates" && q("origin") === "WAS" && !q("destination") && q("departure_at") === "2027-01") {
+      data = q("one_way") === "true"
+        ? [pfd("WAS", "BUE", "2027-01-10", null, 420, { destination_airport: "EZE" }), pfd("WAS", "SCL", "2027-01-11", null, 480)]
+        : opts.noRt
+          ? []
+          : [pfd("WAS", "BUE", "2027-01-10", "2027-01-24", 760, { destination_airport: "EZE" }), pfd("WAS", "SCL", "2027-01-10", "2027-01-24", 820), pfd("WAS", "MVD", "2027-01-12", "2027-01-22", 900)];
+    } else if (u.pathname === "/aviasales/v3/get_latest_prices" && q("destination") === "WAS" && q("beginning_of_period") === "2027-01-01") {
+      data = [latest("SCL", "WAS", "2027-01-22", 390, foundAt), latest("BUE", "WAS", "2027-01-25", 410, foundAt)];
+    }
+    return new Response(JSON.stringify({ success: true, currency: "usd", data }), { headers: { "content-type": "application/json" } });
+  }) as unknown as typeof fetch;
+  let t = 0;
+  const clientClock = { now: () => t, sleep: async (ms: number) => void (t += ms) };
+  const makeClient = (maxRequests: number) => createClient({ token: "FAKE_test_token_not_real_zzz", fetchImpl, maxRequests, log: () => {}, ...clientClock });
+  return { urls, fetchImpl, clientClock, makeClient };
+}

@@ -26,13 +26,20 @@ if (token) {
   console.log("FAIL  TRAVELPAYOUTS_TOKEN not set, cannot compare against history");
 }
 
+// The nightly snapshot (fare data: Aviasales link tokens can contain long hex-like runs) is exempt from the
+// hex heuristic; instead every tracked file, snapshot included, must not contain the token value itself.
+const SNAPSHOT = /^(public\/api\/|data\/antipode\.sqlite$)/;
 const hexHits: string[] = [];
+const tokenHits: string[] = [];
 for (const f of git("ls-files").split("\n").filter(Boolean)) {
   const content = git("show", `HEAD:${f}`);
+  if (token && content.includes(token)) tokenHits.push(f);
+  if (SNAPSHOT.test(f)) continue;
   const n = (content.match(/(?<![0-9a-fA-F])[0-9a-fA-F]{32}(?![0-9a-fA-F])/g) ?? []).length;
   if (n) hexHits.push(`${f} x${n}`);
 }
-report("32-char hex strings in tracked files", hexHits);
+report("32-char hex strings in tracked files (snapshot excluded)", hexHits);
+if (token) report("TRAVELPAYOUTS_TOKEN value in any tracked file (snapshot + binary SQLite included)", tokenHits);
 
 // Belt and braces: spike-output must never be tracked.
 report("spike-output/ files tracked in any commit", git("log", "--all", "--name-only", "--format=").split("\n").filter((l) => l.startsWith("spike-output/")));
