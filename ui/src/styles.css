@@ -1367,3 +1367,11 @@ body.card-open .legend {
   font-size: 13px;
   text-decoration: none;
 }
+
+/* Verify live (FLAGS.verifyLive, ui/src/verify-live.ts) */
+.verify-row { display: flex; align-items: center; gap: 8px; margin: 6px 0 2px; font-size: 13px; }
+.verify-row .verify { padding: 0; }
+.verify-row.live span { color: var(--good, #1f9d55); font-weight: 600; }
+.verify-row.live.changed span { color: var(--warn, #c77700); }
+.verify-row.gone span { color: var(--bad, #c0392b); font-weight: 600; }
+.verify-row.muted span { opacity: 0.7; }

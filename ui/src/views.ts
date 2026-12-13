@@ -35,6 +35,7 @@ import type { CountryResponse, Coverage, Fare, GlobeResponse, Option, Structure 
 import { isVisited } from "./visited";
 import { US_STATES, usStateName } from "../../src/us-states";
 import { activeMonth, monthChipsHtml, rowLiveHtml, type MonthChip } from "./when";
+import { verifyHtml, type VerifyLive } from "./verify-live";
 
 // The one flags list lives in src/flags.ts; re-exported here so existing imports keep working.
 export { FLAGS };
@@ -96,6 +97,12 @@ export function ageLine(
     "link checklive",
   )}${extLink(opts.compare, "Compare", "link compare")}</div>`;
 }
+
+/** Verify live (FLAGS.verifyLive): the device's checker, set by main.ts once the function says it is set up. */
+let liveVerifier: Pick<VerifyLive, "ready" | "state"> | null = null;
+export const setLiveVerifier = (v: Pick<VerifyLive, "ready" | "state"> | null) => {
+  liveVerifier = v;
+};
 
 /** Check live + Compare links for one fare, as ageLine options. */
 export const fareLinks = (f: Fare) => {
@@ -363,6 +370,7 @@ export function countryHtml(m: CountryModel): string {
         band?.label ?? "",
       )}</div></div></div>`;
     html += ageLine(asOf, fare.seenDaysAgo, fareLinks(fare));
+    html += verifyHtml(fare, liveVerifier, FLAGS.verifyLive); // FLAGS.verifyLive only; "" until it is set up
     const km = kmLine(fare);
     html += `<div class="prov">${weakTag(fare)}${esc(provenanceText(fare))}${km ? ` · <span class="kmgo">${esc(km)}</span>` : ""}</div>`;
     if (fare.unusual) html += `<div class="soft-flag">Unusually cheap, check live before you plan around it</div>`;
