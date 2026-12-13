@@ -1,0 +1,275 @@
+# Fare Globe: build spec (Apple Maps globe, Flighty-grade cards)
+
+**Base map: Standard (Apple Maps vector look, dark). Satellite is an option** in the layers button (Chase, Dec 12). Renders 1–3 are Standard; the old satellite renders are kept as `*-satellite.png`; render 4 shows the layers popover.
+
+Renders: `fare-globe-apple-1-home.png`, `-2-country.png`, `-3-combo.png` (Standard base) and `fare-globe-apple-4-layers.png` (layers popover open), all 393×852 @3x, in this folder. Satellite reference: `fare-globe-apple-1-home-satellite.png`, `-2-country-satellite.png`, `-3-combo-satellite.png`. Reproducible via `bash make.sh` (build.mjs + Chrome). The renders are the visual source of truth; this doc is the numbers behind them.
+Fonts: SF Pro via `-apple-system`. The renders use **Inter as a stand-in** (SF Pro is not installed on the render box); expect SF to look slightly narrower, so nothing in the layouts is width-tight.
+All prices and dates in the renders are example placeholders.
+
+---
+
+## 0. Reference: Flighty + Apple Maps
+
+Apple Maps gives us the globe, sheets and controls. Flighty gives us the way data is shown. Chase's words: "Data dense, but simple. I want the information but it doesn't need to scream dashboard."
+
+1. **Near-black UI, SF Pro, tabular figures.** Every fare, total, distance, date and "as of" time uses `font-variant-numeric: tabular-nums`.
+2. **Quiet density.** Show all the data, but build hierarchy from type size and weight, not containers. Fewer boxes and dividers. No KPI tiles, no chart walls, no cards inside cards. The only boxed things are native-looking controls (segmented control, buttons).
+3. **Secondary detail is one tap away.** Extra facts, leg specifics and fare history live behind "More facts" / "Leg details" or in the sheet's full detent. Default detents show the Flighty-card level: route, dates, airport codes, price, price age.
+4. **Color means something.** Fare scale (green cheap → red pricey), grey = no data, blue = selected, purple = deal. Nothing is colored for decoration. Color goes on fills and dots; text stays white or grey (exceptions: blue links, purple "DEAL" micro-label).
+5. **Real-app polish.** Native-feeling sheets with springs, 44pt hit targets, thin atmosphere edge is the only glow, no gratuitous shadows.
+6. **AA contrast everywhere**, including labels over the base map (dark pills, §5.3). Re-checked on the Standard base: white pill text on the dark pill measures 13:1–17:1 over land and ocean.
+7. **Indicative, always.** Every price has "Indicative" and an "as of" age nearby (§8). No booking CTAs anywhere; it's a browsing toy.
+
+---
+
+## 1. Color tokens (dark only)
+
+| Token | Hex | Use |
+|---|---|---|
+| bg.space | #000000 | behind globe, page bg, splash |
+| material.sheet | rgba(28,28,30,.86) + backdrop-blur 30px saturate 1.4 | bottom sheet (the only blurred surface) |
+| material.pill | rgba(28,28,30,.88), no blur | globe pills, round map buttons (.82) |
+| fill.control | rgba(118,118,128,.24) | segmented track, close button, search field |
+| fill.controlSelected | #636366 | segmented thumb |
+| label.primary | #FFFFFF | |
+| label.secondary | rgba(235,235,245,.62) | ≈6.4:1 on sheet |
+| label.tertiary | rgba(235,235,245,.50) | rank numerals, decorative only |
+| sep | rgba(255,255,255,.14) 0.5pt | sheet top edge only (no list dividers) |
+| accent.selected | #0A84FF | selected-country outline (2px), links, range-picker fill, origin dot |
+| accent.selectedFill | #0A66E8 | selected pill fill (white text, 5.1:1) |
+| accent.deal | #BF5AF2 | "DEAL" micro-label text, deal marks (4.8:1 on sheet) |
+| accent.dealFill | #7A3FC9 | deal pill fill (white text, 6.2:1) |
+| fare.0 | #30D158 | ≤ $300 (cheapest band) |
+| fare.1 | #A4D63C | $301–500 |
+| fare.2 | #FFD60A | $501–800 |
+| fare.3 | #FF9F0A | $801–1,100 |
+| fare.4 | #FF453A | > $1,100 |
+| fare.none | #8E8E93 | no current fare (also: United States, as origin) |
+
+**Choropleth.** Standard base: band color at **alpha .58** (country card state .52); no-data #8E8E93 at alpha .40; borders rgba(255,255,255,.34) 0.5px; coastline drawn separately as a 0.7px rgba(0,0,0,.42) line (Natural Earth 50m land outline) so coasts stay crisp. Satellite base: band color at **alpha .44** (imagery must stay visible); no-data alpha .34; borders rgba(255,255,255,.30) 0.5px; no separate coastline. The Standard base is flat and dark, so the higher alpha still reads as a map and the fare bands separate more clearly than on satellite. Selected country: alpha .82 + 2px #0A84FF outline. When a card or combo is open, other countries drop to alpha .20 (combo) or .44 (country card), highlighted countries .62.
+Band thresholds are tokens, not constants; the 5 bands are a starting point. Open question: should bands be fixed dollars or percentile-based per view? (Product.)
+Color-blind note: green/red alone is not enough. Every banded color is paired with a text value (price, "Under $500"), and the legend shows endpoints in dollars.
+
+## 2. Type scale (SF Pro; all with tabular-nums)
+
+| Role | Size/line | Weight | Used for |
+|---|---|---|---|
+| Hero price | 34/40 | 700 | country card price, combo total |
+| Hero code | 34/40 | 600 | IAD / LIS airport codes |
+| Sheet title | 28/34 | 700, -0.01em | "Portugal" |
+| App title | 20/24 | 600 | "Fare Globe" over the globe |
+| List price | 20/24 | 600 | ranked-list right column |
+| Headline | 17/22 | 600 | list country names, dates, timeline cities |
+| Body | 15/20 | 400/500/600 | facts, blurb (blurb 15/21), meta row |
+| Footnote | 13/18 | 400/500 | list sub-lines, "Indicative · as of 2h ago", segmented labels |
+| Pill | 12/16 name 500, price 600 | | globe pills (deal 13/14, selected 13/14) |
+| Caption | 11/14 | 500 | legend caption, "DEAL" (600, +0.04em) |
+| Micro | 10/12 | 500 | legend axis |
+
+Timestamps ("as of 2h ago") use footnote + tabular-nums. SF Mono is optional for the absolute time shown on tap ("Fetched 2:14 PM ET").
+
+## 3. Spacing, radii, layout (8pt grid, with 4pt allowed for icon/label gaps)
+
+- Page padding 20 (sheet content) / 16 (segmented control, buttons). Row height 56 (list), 36 (timeline rows), control height 32 (segmented) / 36 (month-style chips if ever reused) / 44 (round buttons).
+- Radii: sheet top 12, segmented 9 (thumb 7), pills full, round buttons full.
+- Globe zone = viewport minus top safe area (59) minus sheet top. Globe center y = zone center; radius R = min(zone width, zone height)/2 − 20, default 165 at 393×852 (half detent).
+- Sheet detents (from bottom, includes 34 home-indicator inset): **collapsed 132, half ~400 (home list) / ~496 (cards), full = viewport − 59 − 8**. Home half detent top is y=452 in the render; country card y=356; combo card y=384.
+
+## 4. Safe areas and standalone PWA
+
+- `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">`
+- `<meta name="apple-mobile-web-app-capable" content="yes">`, `apple-mobile-web-app-status-bar-style = black-translucent`, manifest `display: standalone`, `background_color/theme_color #000000`.
+- The globe canvas is full-bleed (position: fixed; inset: 0) and runs behind the status bar and Dynamic Island. Add a top scrim (black .55 → 0, 150px) so title/status text stays legible over bright imagery (visible in render 3).
+- Floating round buttons: `top: max(env(safe-area-inset-top), 20px) + 4px`, right 16, 44×44, 8pt gap (layers, then locate-origin/recenter).
+- Sheet: `padding-bottom: env(safe-area-inset-bottom)`; last list row may scroll under the home indicator (the sheet material continues behind it). Collapsed detent height = 98 + env(safe-area-inset-bottom).
+- Left/right: honor `env(safe-area-inset-left/right)` in landscape (portrait is the supported orientation; lock via manifest `orientation: portrait`).
+- `overscroll-behavior: none`, `touch-action: none` on the globe, `-webkit-touch-callout: none`, `user-select: none` on map chrome; sheet scroller uses `overscroll-behavior: contain`.
+
+## 5. Globe
+
+### 5.0 Base maps (Standard default, Satellite option)
+
+| Token | Standard (default) | Satellite (option) |
+|---|---|---|
+| Ocean | deep blue-grey **#182434** (relief-modulated ±8%) | Blue Marble ocean, graded toward Apple satellite blue rgb(16,52,114) |
+| Land, neutral | soft neutral **#5C605E** | imagery |
+| Land, vegetated | subtle green tint **#4E6854**, blended by a vegetation factor from Blue Marble (green > red) | imagery |
+| Land, ice (Greenland, Antarctica) | pale blue-grey **#969CA0** | imagery |
+| Relief | Natural Earth **Gray Earth 50m shaded relief with ocean bottom** (public domain), centered on the land median, ±22% brightness on land, ±8% on ocean; effectively ~20% opacity | none (in the imagery) |
+| Coastline | 0.7px rgba(0,0,0,.42) | none |
+| Country borders | 0.5px rgba(255,255,255,.34) | 0.5px rgba(255,255,255,.30) |
+| Shading | nearly flat: `k = 0.92 + 0.08·(n·L)`, limb `k *= 0.88 + 0.12·nz^0.6`, rim `pow(1−nz, 3.0)·0.30` | `k = 0.70 + 0.42·(n·L)^0.9`, limb `k *= 0.80 + 0.20·nz^0.45`, rim `pow(1−nz, 2.6)·0.55` |
+| Atmosphere edge | same thin halo in both (the only glow) | same |
+| Choropleth alpha | .58 | .44 |
+| Default pill edge | 0.5px inset rgba(255,255,255,.18) hairline so dark pills separate from dark land | none |
+
+Standard is baked offline into one equirect texture: `standard-4096.jpg` (4096×2048; 2048×1024 fallback), built from the Natural Earth 50m land mask, the relief raster and Blue Marble only as the vegetation/ice classifier. Source files in this folder: `relief-4096.jpg`, `land-mask-4096.png`; generator `mask.mjs`. Calm and flat-ish, not photographic. Both modes share the choropleth, pills, arcs and UI; only the base texture, its shading constants, the choropleth alpha and the pill hairline change.
+
+### 5.1 Imagery and shading (Satellite mode)
+- Texture: **NASA Blue Marble Next Generation (2002), public domain** (Wikimedia Commons "Blue_Marble_2002.png", resampled to 4096×2048 JPEG q≈.9; 2048×1024 fallback). Files here: `bluemarble-4096.jpg`, `bluemarble-2048.jpg`.
+- Render: WebGL sphere (≈64×32 segments), equirect texture, orthographic-looking perspective (fov ≈ 12°–20°, camera far enough that it reads as orthographic). The renders use an equivalent CPU reprojection; match the look, not the code.
+- Shading (all numbers from the render): light vector view-space (-0.42, -0.50, 0.76). `k = 0.70 + 0.42·pow(max(0,n·L), 0.9)`; limb darkening `k *= 0.8 + 0.2·pow(nz, 0.45)`; atmosphere rim inside the disc: `rim = pow(1 − nz, 2.6)·0.55`, mixed toward rgb(90,140,235).
+- Ocean grade: the source ocean is flat navy. In the shader, where `blue − max(r,g) > 18` and `r+g < 110`, remap toward rgb(16,52,114) with a gentle brightness response (see build.mjs, "ocean grade"). Tuneable; the goal is Apple Maps' satellite blue.
+- Atmosphere: one thin edge halo only: radial gradient from R·0.985 to R·1.045, rgba(120,170,255,.50) → .20 at 35% → 0. Nothing else glows. Space is pure #000, no stars.
+
+### 5.2 Choropleth layer
+- Bake countries into a second equirect texture (2048×1024, RGBA) from Natural Earth 50m (world-atlas `countries-50m`): fill by band color at the alphas in §1, borders as 1px lines. Blend over imagery in the same fragment shader. Re-bake (or cross-fade two textures, 250ms) when data or view changes.
+- Also bake an **ID texture** (2048×1024, country index in R/G, nearest filter) for hit-testing: tap → ray-sphere → lon/lat → read ID. No polygon tests at runtime.
+- Every country in the dataset is drawn: with fare → band color; without → grey. United States is neutral (origin).
+- **Legend** (home views only; hidden when a card is open): top-left under the title. Caption "Cheapest fare · Indicative" (11/14), 5 bars 18×6 r3 gap 2 in band colors (alpha .9), axis "$100" … "$1,100+", then a grey swatch "No fare". No box around it.
+
+### 5.3 Price pills (countries, not only cities)
+- Show the cheapest N≈7 countries currently on screen (never more than 8). Anchor = a hand-tuned or pole-of-inaccessibility point per country (not the centroid; e.g. Canada ≈ 80°W 51°N, UK ≈ 2°W 53°N), computed once.
+- Pill: 24pt tall, radius 12, material.pill, padding 0 9 0 7. Content: 8pt dot in band color, country name (12/16, 500), price (12/16, 600). Short names for crowded ones ("UK"). The anchor is the pill center.
+- **Deal pill** (the country whose fare is notably under its own norm; rule is product's): 30pt tall, fill accent.dealFill, white text, 13/14, white dot. **Selected pill**: 28pt, fill accent.selectedFill, white dot.
+- Collision: greedy placement ordered by price; if overlapped, nudge (dx,dy) within ±16pt, else drop the dearer pill. Pills hidden when the anchor is within 12° of the limb. Selected and deal pills always win.
+- Pills must sit on dark material (contrast ≥ 11:1 worst case over white clouds in Satellite; on Standard the base is darker still). Default pills get the 0.5px hairline in Standard mode (§5.0).
+- **Anchors:** pills are centered on a per-country anchor, but a pill may be offset from its anchor when the anchor is near the limb or under UI. **Iceland's pill is offset up and to the right of Iceland's center** (home: dx +24, dy −40; country card: dx +56, dy −40) so it sits over the sea north of Iceland, never over Greenland, and stays clear of the round buttons. Add a short stem if the offset exceeds 24pt (not needed in the current renders). Keep every pill ≥ 8pt inside the screen edges (Mexico's pill is nudged right by 38pt on home for this). No pill on a flat transparent background.
+- Pill appear/disappear: 150ms fade. Pills re-evaluate on rotate end, not per frame.
+
+### 5.4 Arcs (secondary: only in selected states)
+- **Home / Anywhere: no arcs.** Choropleth + pills carry the data.
+- **Country selected:** one flight arc from the origin dot to the country anchor. 1.6px white, 4.2px rgba(0,0,0,.45) under-stroke for contrast on land. Lifted: `k = 1 + 0.16·d·sin(πt)` (d = angular distance in radians) about the globe center, plus a screen-space bulge of 0.2·chord toward screen-up so a through-center arc still reads as an arc. 72 samples.
+- Origin dot: 11pt #0A84FF, 2pt white ring, 9pt-radius soft #0A84FF .25 halo ring (Apple "you are here").
+- **Combo routes (§7):** flight leg 1 solid 2px white; flight leg 2 **dashed** 2px white (7 on, 6 off); ground leg **dotted along the surface**, no lift: round dots 3.6px, one every 9px (`stroke-dasharray: 0 9; linecap: round`) with a 6px black .5 under-dot. Node dots: 12pt white, 2pt rgba(0,0,0,.55) ring. Arc bulge for leg 1 is −0.07·chord, leg 2 +0.07·chord so they separate.
+- Arcs are drawn in an SVG/Canvas 2D overlay above the WebGL canvas, projected each frame with the same camera (≤ 3 paths, trivial cost).
+
+## 6. Sheet and views
+
+### 6.1 Sheet behavior
+- Three detents: collapsed / half / full. Grabber 36×5 r3 rgba(235,235,245,.3), top 6.
+- Spring: response 0.35s, damping ratio 0.85 (≈ stiffness 321, damping 30.5, mass 1); velocity-aware; rubber-band 0.55 beyond bounds. Dismiss-to-collapsed on flick down from half when a card is open returns to the home list (not closed).
+- Content scrolls only when the sheet is at full detent, or at half when content overflows and the gesture is inside the list (standard iOS nested-scroll handoff).
+- The globe zone re-centers over the visible area (above the sheet) when the detent changes (see fly-to).
+
+### 6.2 Home sheet (render 1)
+Top to bottom, no dividers:
+1. **View switcher**: segmented control, 32pt, labels **Anywhere · Country · Dates** (13/18, selected 600).
+2. **Meta row** (20pt): left "From DCA · IAD · BWI ⌄" (15/20, 600). Tapping opens a native-style menu to filter to one airport or "All". Right "Indicative · as of 2h ago" (13/18, secondary).
+3. **Ranked list**, rows 56pt: rank (15, tertiary) · name (17/22 600) over sub-line (13/18 secondary: "IAD · Jan 9–14", plus purple "DEAL" micro-label before it when deal) · right column fixed 78pt: band dot left, price (20/24 600) right.
+   - Sorted ascending by price in Anywhere. Product decides the sort for Dates. Tap row = same as tapping the country (fly-to + card).
+
+### 6.3 The three views (segmented control)
+| View | Globe | List | Notes |
+|---|---|---|---|
+| **Anywhere** | choropleth by each country's cheapest fare overall | cheapest countries, ranked | default |
+| **Country** | prompts "Tap a country" caption in sheet; once a country is tapped the sheet switches to the country card (§6.4) | none until selection; then the card | also reachable by tapping any country in any view |
+| **Dates** | same choropleth, recolored for the chosen range | ranked for that range | range picker below |
+
+- Switching views: choropleth **cross-fades 250ms**, list cross-fades 200ms, pills cross-fade 150ms; the globe does not move.
+- **Date range picker** (Dates view): under the meta row a single row "Mar 6 – Mar 20 ⌄" (17/22 600). Tapping expands the sheet to full detent and shows an inline iOS-style month grid (vertical scroll, 7 columns, 44pt cells). Selected range: start/end circles #0A84FF, in-between days fill rgba(10,132,255,.24); today ring. Footer text "Cheapest in range" does not change; a "Done" text button (blue, 17/22) collapses back to half. Min/max range lengths and the horizon are open questions (below).
+- Home render shows Anywhere. Country and Dates states are the same layout with the control switched.
+
+### 6.4 Country card (render 2) — Flighty-card hierarchy
+Replaces the list in the same sheet (half detent, ~496 tall). Close (×) returns to the list and restores the previous camera.
+1. Title: country (28/34 700), region beneath (13/18 secondary). Close button 30pt on the right.
+2. **Route line**: `IAD ———✈——— LIS` codes at 34/40 600, hairline rgba(235,235,245,.3) with a small plane glyph centered; airport names under each in footnote (secondary). The departure airport is the cheapest of DCA/IAD/BWI for that country.
+3. **Dates + price row**: left "Mar 6 – 13" (17/22 600), "7 nights" (13), then "Indicative · as of 2h ago" (13, secondary). Right: price 34/40 700 and under it a band dot + band label ("Under $500", 13).
+4. **About [Country]**: caption (13/18 600 secondary), blurb 2 lines max (15/21, rgba(235,235,245,.82)).
+5. **Facts** as 4 plain rows, 24pt tall, label column 96pt (secondary) / value (white): **Capital, Currency, Languages, Population**. No boxes.
+6. **More facts ›** (blue, 15/20): expands the sheet to full detent and reveals extras (e.g. area, time zone, driving side, plug type, best months; product picks), same plain row style. This is where fare history or the full list of airports/dates for that country can live later.
+Never a booking button. If a price is missing for the tapped country: title + region + "No current fare" (17/22) + "Last seen …" if known, then the About/Facts blocks unchanged (empty state, §9).
+
+### 6.5 Combo (open-jaw) card (render 3)
+Open-jaw = fly into one city, home from another. The two cities can be in the same country (São Paulo in / Rio out) or in different countries (Buenos Aires in / Santiago out; Buenos Aires in / Colonia out). The two flights are priced. **The ground leg between the two cities is unpriced** and shown with a mode icon (bus, train or ferry) plus distance (km).
+Layout (half detent, ~472):
+1. Title: "Argentina + Chile" (or "São Paulo + Rio" if domestic), subtitle "Open-jaw · 2 flights" (13/18 secondary), close ×.
+2. **Vertical timeline**, 36pt rows, left rail 2px rgba(235,235,245,.55):
+   - Node rows (hollow 14pt white-ringed dot): city + code (17/22 600) ... date (13/18 secondary, right).
+   - Flight rows (solid rail): "Flight 1" (15/20 secondary) ... price (17/22 600 right).
+   - Ground row (**dotted rail**): mode icon + "Bus · 1,140 km" (15/20 secondary) ... "Unpriced" (13/18 secondary, right). Mode strings: Bus / Train / Ferry. Never a price here.
+3. **Total of 2 flights** (15/20 secondary left, "Indicative · as of 2h ago" below at 12/16) with the total right at 34/40 700. The total sums the two flights only; the ground leg is explicitly excluded.
+4. **Leg details ›** (blue): reveals per-leg times, airlines, durations, and (later) ground-leg duration. Hidden by default (quiet rule).
+- Combos appear in the ranked list as a normal row with a second line "Open-jaw · EZE → SCL" and the combined total; tapping opens this card. A small "⇄" glyph before the name marks a combo.
+
+**Globe framing for combos (fly-to rules):**
+- *Normal case* (ground leg ≥ 72pt on screen at R_max): fly to the ground leg midpoint, choose R so the ground leg is ≥ 72pt and ≤ 60% of the visible width; origin (DC) is allowed to leave the frame. Both flight arcs rise off the top edge. Pin an edge chip "↑ Washington · IAD" (pill, 12/16) at top center; tapping it zooms out until all three points fit.
+- *Render 3* uses exactly this: R=500, ground leg ≈ 90pt, DC off the top.
+- *Close-pair case* (ground leg shorter than ~950 km, which at R_max=480 is under 72pt; e.g. São Paulo–Rio ≈ 430 km, Buenos Aires–Montevideo ≈ 205 km, Buenos Aires–Colonia ≈ 50 km): zoom to R_max, still draw the real dotted ground line, and enforce readability by moving *labels*, not points: city pills 24pt from their nodes with a 16pt stem, ground chip centered below the line. If the two nodes would be closer than 12pt on screen (≲150 km at R_max), merge them into one capsule node "Buenos Aires ⇄ Colonia" and show the ground chip ("Ferry · 50 km") attached to the capsule with a 10pt stem, with the dotted line drawn at a fixed 28pt schematic length and a small "not to scale" caption (11/14). Flight arcs still terminate at the capsule ends.
+- Imagery gets soft beyond R≈330 on a 4096 texture at DPR 2. Accepted for v1 (render 3 shows the softness); see open questions on tile imagery.
+
+## 7. Round map buttons and the layers popover
+
+Recenter (flies back to origin framing and re-enables idle rotation) sits below. Layers is the top button. Both 44×44, material rgba(44,44,46,.82), 0.5px rgba(255,255,255,.12) border, white 22px SF-style glyphs. Pressed: scale .94, 80ms.
+
+**Layers popover** (render 4): Apple Maps-style popover anchored under the layers button, right edge aligned with the button's right edge, top = button bottom + 8.
+- Container 232pt wide, radius 14, rgba(44,44,46,.94), 0.5px rgba(255,255,255,.14) border, shadow 0 12px 40px rgba(0,0,0,.45). Padding 12 top, 12 sides, 14 bottom. Title "Map" 13/18 600, label.secondary, then 10pt gap.
+- Two tiles side by side, 98×66, radius 10, 10pt gap: **Standard** (default) and **Satellite**. Each tile is a thumbnail of that base with the label below, 13/18 500, centered, 6pt below the tile.
+- **Selected tile:** 2pt #0A84FF ring around the thumbnail and a 22pt check badge (dark circle, blue check) at its top-right. Unselected: no ring.
+- States: closed (layers button default) · open (layers button tinted #0A84FF at .9) · tile pressed (scale .96, 80ms) · tile selected.
+- Open: scale from .92 at the top-right corner + fade, 200ms spring (response .28, damping .9). Close: 150ms fade/scale back; tapping outside, tapping the layers button again, or picking a tile closes it. Picking the already-selected tile just closes.
+- **Switching base: 250ms cross-fade** of the base texture (shader mix), with the choropleth alpha and pill hairline interpolated over the same 250ms. Camera, selection, sheet and view are unchanged. Reduced motion: 120ms cross-fade.
+- **Persistence:** store `fareGlobe.baseMap = "standard" | "satellite"` in `localStorage`; default `standard`; read before first paint so the saved mode shows without a flash. If storage is unavailable, fall back to Standard for the session.
+- The popover is a solid translucent fill, no backdrop blur (only the sheet blurs).
+
+## 8. "Indicative" and price age
+- Every price surface shows **Indicative** and an **as-of age** within the same view: list meta row, card under the price, combo total, legend caption. Pills are exempt individually (the legend caption covers the globe).
+- Format: "as of 2h ago" (m / h / d granularity: "as of 12m ago", "as of 2h ago", "as of 3d ago"). Tapping the age text shows the absolute time ("Fetched 2:14 PM ET").
+- Age states: < 6h normal secondary; 6–24h dot amber (#FF9F0A) before the text; > 24h dot red + "Stale", and the price in the card dims to label.secondary. (Proposal; thresholds are product's.)
+- Never any "Book", "Buy", or deep-link-out button. If a source link is ever added it is a plain footnote text link.
+
+## 9. Components and states
+
+**Segmented control (view switcher):** default / selected (thumb #636366, shadow 0 1px 3px rgba(0,0,0,.3)) / pressed (thumb .8) / disabled (.4). Thumb slides 200ms spring (response .25, damping .9).
+**Airport menu (meta row):** default "All DC airports"; filtered "IAD only". Chevron rotates 90° while the menu is open.
+**Ranked list row:** default / pressed (row bg rgba(255,255,255,.08), 80ms) / deal (purple "DEAL" micro-label in the sub-line only; no row tint) / combo (⇄ glyph) / loading (skeleton: 3 lines per row, rgba(255,255,255,.08), no shimmer; or static) / no-data (grey dot, "No fare", price replaced with an em dash).
+**Pills:** default / selected (blue) / deal (purple) / hidden. See §5.3.
+**Country card:** loading (title shows; price and dates are skeleton bars; facts render immediately because they are static), loaded, no-fare (§6.4), error ("Couldn't refresh · showing as of 3h ago" in footnote, amber dot; last good values kept).
+**Combo card:** loaded, loading (timeline skeleton), partial (one flight priced: total shows an em dash and "Needs both flights"), error.
+**Empty states:** (a) filters/range yield no fares: sheet shows "No fares for these dates" (17/22 600) + "Try another range" (15/20 secondary), the globe turns entirely grey with the legend intact; (b) first load with no cache: globe visible, list skeleton, "Loading fares…" footnote.
+**Loading (app start):** show the globe immediately on the 2048 texture, swap to 4096 when decoded (cross-fade 300ms); choropleth fades in after data arrives (250ms).
+
+## 10. Interactions
+- **Spin:** one-finger drag rotates; degrees per px = 180/(π·R) so the point under the finger tracks. Inertia: release velocity × friction 0.95/frame (60fps-normalized), stop below 2°/s. Latitude clamped ±75°.
+- **Idle auto-rotation:** 2°/s eastward after 4s of no touch; **stops immediately on touch**, restarts 4s after release. Disabled when a card is open, sheet ≥ half with a card, reduce-motion is on, or the page is hidden.
+- **Tap country:** hit-test via ID texture; selection ring + pill turn blue; **fly-to** 0.9s, cubic-bezier(.45,0,.2,1), centering the country (or the origin+country span) in the area above the sheet, then raise the sheet to the card at half detent with the sheet spring. Tap empty ocean: deselect.
+- **Tap a pill:** same as tapping its country. **Tap a list row:** same, plus the row briefly pressed.
+- **Pinch:** zoom R between 0.85× and R_max. Default fit R ≈ 165 at half detent; R_max = 480 CSS px (render 3 uses 500 for an exact crop; clamp at 480 in production). Double-tap = zoom in 1.6× at that point; two-finger tap = zoom out. Pinch also pans the focus point slightly toward the pinch center.
+- **Long-press a country (500ms):** peek a small pill with name + price (no sheet). Optional.
+- **Haptics:** the web has no reliable haptic API on iOS Safari. Motion should *feel* haptic (springs with a small overshoot at detent snap, crisp 80ms press states). If Code wants real haptics, the iOS 17.4+ hidden `<input type="checkbox" switch>` toggle trick can tick on detent snaps; treat as optional and never required.
+- **Gesture arbitration:** the sheet handle and any touch starting inside the sheet belongs to the sheet; touches above it belong to the globe. A drag that starts in the globe and ends over the sheet stays with the globe.
+
+## 11. Motion (all springs/timings)
+| Event | Timing |
+|---|---|
+| Sheet detent change | spring response .35s, damping .85 |
+| Fly-to (country or combo) | 900ms, cubic-bezier(.45,0,.2,1); sheet rises after 250ms delay on its own spring |
+| Arc draw-in (stroke-dashoffset) | 450ms ease-out per arc, 40ms stagger between arcs (combo: leg 1, ground, leg 2; ground dots appear left to right over 300ms) |
+| View switch (choropleth/list/pills) | cross-fade 250 / 200 / 150ms |
+| **Deal pill** | **one** soft scale-in 0.92→1 + fade, 300ms ease-out, on first appearance per session. No repeat, no pulse, no glow |
+| Pill appear/disappear | 150ms fade |
+| Segmented thumb | spring response .25 damping .9 |
+| Button press | scale .94, 80ms in / 150ms out |
+| Idle rotation | linear 2°/s |
+| Splash → app | splash fades to live globe over 300ms |
+**prefers-reduced-motion:** no idle rotation, no inertia, fly-to becomes a 200ms cross-fade (camera jumps while content is faded), no arc draw-in (arcs fade in 150ms), sheet detents use 150ms ease-out instead of the spring, deal pill just appears.
+
+## 12. App icon and splash
+- **Icon:** 1024×1024, no text. A satellite-Earth crop (same Blue Marble shading, North Atlantic/Americas limb entering from lower-left) filling a black square; **one white arc** (2.5% of width, round caps) lifting off the globe from the DC area toward the upper right. No glow, no border. Export `apple-touch-icon` 180×180 plus 120/152/167 and a maskable 512 for the manifest. Keep the arc inside the central 80% so rounding never clips it.
+- **Splash:** pure #000 with the same globe crop centered at ~55% screen width, no text, no spinner. Provide `apple-touch-startup-image` for 1290×2796, 1179×2556, 1170×2532, 1284×2778, 1125×2436, 750×1334 and 828×1792 (media-query pairs). On launch the live globe replaces the splash with a 300ms cross-fade from the same frame.
+
+## 13. Performance limits (iPhone Safari)
+- **Base textures, both modes:** Standard uses `standard-4096.jpg`, Satellite uses `bluemarble-4096.jpg`; each ≤ 4096×2048 with a 2048×1024 fallback. Only the **active** base is resident on the GPU (≈32MB at 4096). Load the other base lazily on first open of the layers popover, decode off the main thread, and release it when memory is tight (it can be re-fetched; both files are ≈1MB JPEG). Cross-fade needs both bases resident for 250ms only. No tile pyramid in v1.
+- WebGL globe (WebGL 1 compatible). Texture ≤ 4096×2048 (decode off main thread via `createImageBitmap`; ≈ 32MB GPU) with a 2048×1024 fallback chosen when `devicePixelRatio·R` is small or `navigator.deviceMemory`/early frame times are poor. Choropleth and ID textures 2048×1024 (+ mipmaps off for ID).
+- DPR cap 2. Canvas backing size ≤ 1.9M px. Target 60fps, drop to 30fps cap automatically if the 1s moving average of frame time > 24ms for 3s.
+- ≤ ~60 draw calls (budget: sphere 1, atmosphere 1, overlay passes ≤ 3; pills/arcs/legend are DOM/SVG). Max 8 pills, 3 arcs.
+- Render on demand: only when the camera moves, data changes or a transition runs; fully pause (`requestAnimationFrame` stopped) on `visibilitychange` hidden, `pagehide`, and when the sheet is full and the globe is occluded.
+- **Backdrop-filter only on the sheet.** Pills, buttons and legend use solid translucent fills. No stacked blurs.
+- Don't recompute pill layout per frame; compute at rotate-end (and at 10Hz during inertia).
+- No layout thrash: sheet movement is `transform: translate3d`, never top/height.
+- Memory: release the 4096 texture on `pagehide` if the page is being discarded; re-create on `pageshow`.
+- Fonts: system SF only (no webfont download).
+
+## 14. Data the UI reads (no data decisions made here)
+Per country: id, name, cheapest price + band, departure airport, depart/return dates, fetched-at, and static facts (capital, currency, languages, population, blurb, optional extras). Per combo: two cities (+ country), two flight prices/dates, ground leg {mode: bus|train|ferry, km}, total of flights, fetched-at. The render's countries and prices are mock.
+
+## 15. Open questions for product
+1. Fare bands: fixed dollars (as drawn) or percentile-per-view? Does the Dates view re-band?
+2. What defines a "deal" (vs. just cheap)? The purple treatment assumes "unusually low for that country".
+3. Default sort for Dates and for lists containing combos; do combos share the main ranked list?
+4. Date picker limits: horizon, min/max trip length, whether one-way is in v1.
+5. Ground-leg distance: straight-line or road/ferry distance? (The render labels it as a plain figure.)
+6. Price-age thresholds for amber/stale states (§8).
+7. High-zoom softness: in **Satellite**, the Blue Marble texture gets soft beyond R≈330 (visible in `-3-combo-satellite.png`); close-pair combos (<950 km) would benefit from tile imagery. Standard is vector-baked, so it stays crisper, but its relief raster also softens at high zoom. v1 accepts this with schematic labeling. Revisit?
+8. Whether the airport filter should also be a persistent chip when filtered. (The layers button contents are now decided: Standard / Satellite.)
+9. United States shown neutral (origin). Any other exclusions?
