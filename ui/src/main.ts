@@ -1,5 +1,7 @@
 // Antipode (repo: fare-globe): app state and wiring between the globe, the sheet and the data.
 import "./styles.css";
+import { applyFlagParam, FEATURES } from "../../src/flags";
+import { loadHistory } from "./history/load";
 import { ANTIPODE } from "./antipode";
 import { api, onModeChange, usingFixtures } from "./api";
 import { countryName, countryShort, NOT_A_DESTINATION, toIso2 } from "./countries";
@@ -51,6 +53,7 @@ for (const f of (new URLSearchParams(location.search).get("flags") ?? "").split(
   const name = f.replace(/^[-+]/, "") as keyof typeof FLAGS;
   if (name in FLAGS) FLAGS[name] = !f.startsWith("-");
 }
+applyFlagParam(new URLSearchParams(location.search).get("flags"), FEATURES); // shared flags (src/flags.ts), e.g. +priceHistory
 
 // ---- safe areas as px numbers (CSS env() can't be read back from custom properties) ---------------
 function measureSafeAreas() {
@@ -448,6 +451,11 @@ async function openCountry(cc: string, opts: { fly?: boolean } = {}) {
   updatePills();
   updateRotation();
   if (opts.fly !== false) flyToCountry(cc);
+  if (FEATURES.priceHistory)
+    void loadHistory(cc).then(() => {
+      const c = state.card as Card;
+      if (c && c.kind === "country" && c.cc === cc) render();
+    });
   const [country, combos] = await Promise.allSettled([api.country(cc, null), api.combos(cc, null)]);
   const card = state.card as Card;
   if (!card || card.kind !== "country" || card.cc !== cc) return;
