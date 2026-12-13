@@ -18,12 +18,13 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { BUDGET, GROUND, SEARCH } from "../src/config";
+import { BUDGET, GROUND, SEARCH, TRIPS } from "../src/config";
 import type { ApiCombo } from "../src/trips";
 import { commercialCountries, countryStatus, outboundByCountry, type Coverage } from "../src/coverage";
 import { getLedger, loadFares } from "../src/db";
 import { buildSnapshot, type SnapshotStats } from "../src/export";
 import { createGeo } from "../src/geo";
+import { buildLegFiles } from "../src/tripbuilder/legs-export";
 import { loadHistory, recordHistory } from "../src/history";
 import { runPullInvocation, utcDay } from "../src/pipeline";
 import { scheduledRemaining } from "../src/planner";
@@ -165,6 +166,9 @@ export async function runExport(o: ExportOptions): Promise<ExportReport> {
 
     saveTopCombos(d.raw, snap.plannerCombos, new Date(t).toISOString());
     log(`ground pairs: ${snap.stats.groundPairsOnLand} priced on one landmass, ${snap.stats.groundPairsShown} shown (save >= $${GROUND.minSavingsUsd} vs flying)`);
+
+    // Trip builder legs (docs/trip-builder-spec.md §5.1), only behind the backend half of the flag.
+    if (TRIPS.enabled) for (const [rel, doc] of buildLegFiles(fares, geo, t)) snap.files.set(rel, doc);
 
     rmSync(o.outDir, { recursive: true, force: true });
     for (const [rel, doc] of snap.files) {
