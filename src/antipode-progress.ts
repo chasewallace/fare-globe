@@ -3,11 +3,12 @@
 // (scripts/export-snapshot.ts) writes the result to public/api/antipode.json.
 //
 // Definitions
-// - Complete round trip: starts and ends in DC (DCA/IAD/BWI/WAS). Today that is a round-trip fare from a DC
-//   origin (the return leg comes back to the same origin city). One-ways never count.
+// - Complete trip: starts and ends in DC (DCA/IAD/BWI/WAS), priced only from real observed fares, exactly as the
+//   rest of the app (src/complete.ts): a real round-trip ticket, or "2 tickets" (a real one-way out and a real
+//   one-way home from the same city, 3-21 days later). A bare one-way never counts.
 // - km to go: great-circle km from the trip's closest destination airport to the antipode, with the same
 //   point, airport table and formula as the cards (ui/src/antipode.ts), so the numbers match the UI.
-//   A trip with several destinations (a chain, or a complete trip from duet/complete-trips) uses its closest one.
+//   For 2 tickets that is the city the outbound flies to (the inbound leaves from the same city).
 // - Closest, with ties: the smallest km to go wins, but trips within PROGRESS.tieKm of the smallest count as
 //   the same distance (another airport in the same metro is not progress), and the cheapest of those wins,
 //   then the earliest departure. There is no price cap: the record is about distance, so a pricey trip that
@@ -18,8 +19,11 @@
 import type { DatabaseSync } from "node:sqlite";
 import { kmToGo, ANTIPODE } from "../ui/src/antipode";
 import { PROGRESS, TIE_RULE, nextRecord, pickClosest, type AntipodeRecord, type Candidate, type ProgressDoc } from "../ui/src/progress/rule";
+import { countryCands, tripFare, type Cand } from "./complete";
 import { HOME_CITIES } from "./config";
+import { outboundByCountry } from "./coverage";
 import type { Geo } from "./geo";
+import { indexLegs } from "./join";
 import { rejectReason } from "./rejects";
 import type { Fare } from "./types";
 import type { Fare as ApiFare } from "../ui/src/types";
@@ -52,12 +56,17 @@ export function tripKm(stops: TripStop[], geo: Geo): { km: number; stop: TripSto
 const isHome = (code: string | undefined) => !!code && HOME_CITIES.has(code);
 
 /**
- * Complete round trips among single fares: observed round-trip fares that leave from DC (city or airport code).
- * Every row in `fares` is a real observed price; nothing estimated or summed from separate searches is read here
- * (no estimates anywhere, Chase, Dec 13).
+ * Every complete trip today (src/complete.ts candidates, all countries): real round trips from DC and "2 tickets"
+ * pairs. Every price is a sum of real observed fares (no estimates anywhere, Chase, Dec 13).
  */
-export function completeRoundTrips(fares: Fare[]): Fare[] {
-  return fares.filter((f) => f.returnDate !== null && (isHome(f.originCity) || isHome(f.originAirport)) && f.priceUsd > 0);
+export function completeTrips(fares: Fare[], geo: Geo, now: number): Cand[] {
+  const today = new Date(now).toISOString().slice(0, 10);
+  const idx = indexLegs(fares, now);
+  const out: Cand[] = [];
+  for (const [cc, outbound] of outboundByCountry(fares, geo, today)) {
+    for (const c of countryCands({ geo, idx, now }, cc, outbound)) if (c.total > 0 && c.fares.every((f) => f.priceUsd > 0)) out.push(c);
+  }
+  return out;
 }
 
 /** Record candidates from route history ('<origin>-<dest>-rt' -> daily min prices): city-level, one per route. */
@@ -76,17 +85,18 @@ export function historyCandidates(history: Map<string, { day: string; price: num
 
 const dayOf = (iso: string) => iso.slice(0, 10);
 
-/** Record candidate for one fare (seen on its foundAt day, never later than today). */
-function fareRecord(f: Fare, km: number, today: string): AntipodeRecord {
-  const seen = dayOf(f.foundAt);
+/** Record candidate for one complete trip: reached the day its last piece was seen (never later than today). */
+function tripRecord(c: Cand, km: number, today: string): AntipodeRecord {
+  const f = c.fares[0];
+  const seen = c.fares.map((x) => dayOf(x.foundAt)).sort().at(-1) ?? today;
   return {
     km,
-    price: Math.round(f.priceUsd),
+    price: Math.round(c.total),
     origin: f.originAirport ?? f.originCity,
     destCity: f.destCity,
     destAirport: f.destAirport ?? f.destCity,
-    depart: f.departDate,
-    return: f.returnDate ?? undefined,
+    depart: c.depart,
+    return: c.ret,
     reachedOn: seen && seen < today ? seen : today,
   };
 }
@@ -97,7 +107,7 @@ export interface ProgressInput {
   now: number;
   history?: Map<string, { day: string; price: number }[]>;
   prev: AntipodeRecord | null;
-  /** contract Fare for an internal Fare (export.ts apiFare), so the card gets links and provenance */
+  /** contract Fare for one internal fare (export.ts apiFare); the trip's pieces are built from it (complete.ts tripFare) */
   toApi: (f: Fare) => ApiFare;
   asOf?: string;
 }
@@ -106,16 +116,17 @@ export function buildProgress(input: ProgressInput): { doc: ProgressDoc; record:
   const { geo, now } = input;
   const generatedAt = new Date(now).toISOString();
   const today = generatedAt.slice(0, 10);
-  const trips = completeRoundTrips(input.fares.filter((f) => !rejectReason(f, geo, now)));
-  const cands: Candidate<Fare>[] = [];
-  for (const f of trips) {
+  const trips = completeTrips(input.fares.filter((f) => !rejectReason(f, geo, now)), geo, now);
+  const cands: Candidate<Cand>[] = [];
+  for (const c of trips) {
+    const f = c.fares[0];
     const t = tripKm([{ airport: f.destAirport, city: f.destCity }], geo);
-    if (t) cands.push({ item: f, km: t.km, price: f.priceUsd, depart: f.departDate });
+    if (t) cands.push({ item: c, km: t.km, price: c.total, depart: c.depart });
   }
   const best = pickClosest(cands);
   const record = nextRecord(input.prev, [
     ...historyCandidates(input.history, geo),
-    ...cands.map((c) => fareRecord(c.item, c.km, today)),
+    ...cands.map((c) => tripRecord(c.item, c.km, today)),
   ]);
   const round = (r: AntipodeRecord | null) => (r ? { ...r, km: Math.round(r.km), destCityName: geo.city(r.destCity)?.name ?? r.destCity } : null);
   return {
@@ -127,7 +138,7 @@ export function buildProgress(input: ProgressInput): { doc: ProgressDoc; record:
       halfEarthKm: Math.round(PROGRESS.halfEarthKm),
       tieKm: PROGRESS.tieKm,
       rule: TIE_RULE,
-      closest: best ? { ...input.toApi(best.item), km: Math.round(best.km) } : null,
+      closest: best ? { ...tripFare({ geo, now, months: [], fares: input.fares, toApi: input.toApi }, best.item), km: Math.round(best.km) } : null,
       trips: cands.length,
       record: round(record),
     },
