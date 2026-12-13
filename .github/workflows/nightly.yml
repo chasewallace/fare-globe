@@ -47,7 +47,7 @@ jobs:
 
       # Rare-find pushes (src/alerts.ts gates, src/ntfy.ts). Runs on the fresh snapshot and records its find
       # state in data/antipode.sqlite, so it sits before the commit. Skips cleanly when the NTFY_TOPIC secret
-      # is unset, and can never block the snapshot commit.
+      # is unset, and can never block the snapshot commit. Does nothing while ALERTS.enabled (src/config.ts) is false.
       - name: Rare-find alerts
         continue-on-error: true
         env:

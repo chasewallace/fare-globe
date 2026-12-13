@@ -127,7 +127,7 @@ export const HUBS = [
  * picked up by the stitched rungs on the country cards (src/stitched.ts), which is a display change.
  */
 export const NONDC = {
-  enabled: true,
+  enabled: false,            // off by default like every feature since v1; the trip builder's saved-trip needs still run when TRIPS.enabled
   nightlyMax: 60,
   origins: [
     { city: "HNL", mode: "sweep" }, // Honolulu: the trip builder's Hawaii -> Asia case
@@ -157,4 +157,13 @@ export const TRIPS = {
   dailyUntilDays: 60,        // trips whose first departure is within 60 days: every night; else every 2nd night
   altMinNetSavingsUsd: 100, driveUsdPerHour: 25,
   alertPct: 0.10, alertUsd: 75,
+} as const;
+
+/**
+ * Rare-find alerts (PR #14, src/alerts.ts, scripts/alerts.ts): the backend half of the rareFind flag in
+ * src/flags.ts. Off by default: the nightly "Rare-find alerts" step exits without reading or writing the
+ * snapshot and sends nothing, even with NTFY_TOPIC set. `npx tsx scripts/alerts.ts --enable` runs it once.
+ */
+export const ALERTS = {
+  enabled: false,
 } as const;

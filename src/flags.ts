@@ -32,6 +32,9 @@ export const FLAGS = {
   // Cheapest-dates grid on the country card (ui/src/date-grid): DC round trips by depart x return date.
   // Off by default; ?flags=dateGrid
   dateGrid: false,
+  // Rare finds (PR #14): the "Rare find" / "Unverified" tags and the pinned rare-find row in the UI. Off by
+  // default; ?flags=rareFind. Its backend switch is ALERTS.enabled in src/config.ts (nightly ntfy pushes), also off.
+  rareFind: false,
 };
 
 export type FeatureName = keyof typeof FLAGS;

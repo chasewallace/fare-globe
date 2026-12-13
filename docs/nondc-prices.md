@@ -128,7 +128,8 @@ fares, which are already in `fares` and pass `src/rejects.ts` like any other.
 2. **The probe** (`TRAVELPAYOUTS_TOKEN=... npx tsx scripts/nondc-probe.ts`, 12 calls, capped at 16, prints
    rows per endpoint and market, writes nothing). Optional: the nightly answers the main question anyway;
    the probe answers whether `jp` / `kr` markets or the untested endpoints add rows.
-3. **Turning it off**: `NONDC.enabled = false` in `src/config.ts`, or `--no-nondc` on the export.
+3. **Turning it on**: it ships off (`NONDC.enabled = false` in `src/config.ts`). Set it to `true` to pull the
+   non-DC cells nightly; `--no-nondc` on the export skips them for one run.
 
 ## What to read after the next nightly run
 

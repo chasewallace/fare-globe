@@ -70,7 +70,7 @@ export function fareTags(f: Fare): Tag[] {
     countryOfAirport: FLAGS.layovers ? countryOfAirport : undefined,
     programs: FLAGS.layovers ? stopoverPrograms() : undefined,
   });
-  return tags.filter((t) => (t.kind === "deal" ? FLAGS.deals : true));
+  return tags.filter((t) => (t.kind === "deal" ? FLAGS.deals : t.kind === "rare" || t.kind === "unverified" ? FLAGS.rareFind : true));
 }
 
 /**
@@ -181,7 +181,7 @@ export function homeHtml(m: HomeModel): string {
   } else if (m.fares && !m.fares.length) {
     body += `<div class="empty"><div class="empty-title">${m.dates ? "Nothing seen for these dates" : "No fares"}</div><div class="empty-sub">${m.dates ? "Try a wider window or another month" : ""}</div></div>`;
   } else if (m.fares) {
-    const rare = pinnedRareFind(m.fares);
+    const rare = FLAGS.rareFind ? pinnedRareFind(m.fares) : null;
     if (rare) body += rareSlotHtml(rare);
     body += `<ol class="rank-list">${m.fares.map((f, i) => rowHtml(f, i + 1)).join("")}</ol>`;
   }

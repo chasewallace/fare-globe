@@ -14,6 +14,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { DatabaseSync } from "node:sqlite";
 import { ALERT_CONFIG, candidatesFromFares, planAlerts, pushMessage, type AlertConfig, type AlertFind, type AlertPlan } from "../src/alerts";
+import { ALERTS } from "../src/config";
 import { loadFares } from "../src/db";
 import { createGeo, type Geo } from "../src/geo";
 import { loadHistory } from "../src/history";
@@ -148,6 +149,11 @@ if (isMain) {
   const argv = process.argv.slice(2);
   const i = argv.indexOf("--db");
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  if (!ALERTS.enabled && !argv.includes("--enable")) {
+    // Feature flag off (src/config.ts ALERTS): touch nothing, send nothing.
+    console.log(JSON.stringify({ ok: true, delivery: "disabled" }));
+    process.exit(0);
+  }
   runAlerts({ dbPath: resolve(root, i >= 0 ? argv[i + 1] : "data/antipode.sqlite"), env: process.env, dryRun: argv.includes("--dry-run") })
     .then((r) => console.log(JSON.stringify({ ok: true, ...r })))
     .catch((e) => {
