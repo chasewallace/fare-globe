@@ -63,6 +63,8 @@ export interface Combo {
   stale: boolean;
   label: string;
   km: number;
+  /** For kind "none": which leg(s) have no recent one-way fare. */
+  missing?: ("out" | "in")[];
 }
 
 export interface CountryBest {
