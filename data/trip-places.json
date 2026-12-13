@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "notes": [
+    "Owned by tb-airports (docs/trip-builder-spec.md §3). Cities are Travelpayouts city codes: HOU covers IAH and HOU, TYO covers NRT/HND, SEL covers ICN/GMP.",
+    "drive.extraDriveHours is one-way, relative to the group's preferred airport, to the event area. SAT 1.3 h and DFW 3.0 h are Chase's numbers; HOU 2.7 h is a placeholder (Duet decision, Dec 13: keep it here as config, HOU stays off by default; Chase can overrule). Fixed table, no external source.",
+    "A region's cityOverrides replaces the commercial-airports ranking for that country and is not cut to maxCitiesPerCountry (the ranking misses SGN and MNL, puts MWX ahead of PUS, and leaves out OKA, which has cached fares)."
+  ],
+  "groups": {
+    "hawaii": { "label": "Hawaii", "country": "US", "cities": ["HNL", "OGG", "KOA", "LIH"], "preferred": "HNL",
+                "sameExitCity": true },
+    "las": { "label": "Las Vegas", "country": "US", "cities": ["LAS"] },
+    "central-texas": { "label": "Central Texas", "country": "US", "cities": ["AUS", "SAT", "DFW", "HOU"], "preferred": "AUS",
+      "optional": ["HOU"],
+      "drive": { "SAT": { "extraDriveHours": 1.3 }, "DFW": { "extraDriveHours": 3.0 },
+                  "HOU": { "extraDriveHours": 2.7 } } }
+  },
+  "regions": {
+    "japan-or-nearby": { "label": "Japan or nearby", "countries": ["JP", "KR", "TW", "VN", "PH"],
+                         "preferredCountries": ["JP"], "preferUsd": 100, "maxCitiesPerCountry": 4,
+                         "cityOverrides": { "JP": ["OSA", "NGO", "TYO", "SPK", "OKA"], "KR": ["SEL", "PUS", "CJU"], "VN": ["SGN", "HAN", "DAD", "NHA"],
+                                            "PH": ["MNL", "CEB", "CRK", "DVO"] } }
+  },
+  "aliases": { "hawaii": "hawaii", "vegas": "las", "las vegas": "las", "austin": "central-texas",
+               "central texas": "central-texas", "japan or nearby": "japan-or-nearby" }
+}
