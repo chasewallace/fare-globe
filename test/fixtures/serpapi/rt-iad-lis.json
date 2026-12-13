@@ -1,0 +1,41 @@
+{
+  "search_metadata": { "status": "Success" },
+  "search_parameters": { "engine": "google_flights", "departure_id": "IAD", "arrival_id": "LIS", "outbound_date": "2027-02-03", "return_date": "2027-02-12", "type": "1", "currency": "USD", "hl": "en", "gl": "us" },
+  "best_flights": [
+    {
+      "flights": [
+        { "departure_airport": { "name": "Washington Dulles International Airport", "id": "IAD", "time": "2027-02-03 18:05" }, "arrival_airport": { "name": "Humberto Delgado Airport", "id": "LIS", "time": "2027-02-04 06:40" }, "duration": 455, "airline": "TAP Air Portugal", "flight_number": "TP 206", "travel_class": "Economy" }
+      ],
+      "total_duration": 455, "price": 598, "type": "Round trip", "departure_token": "SAMPLE"
+    },
+    {
+      "flights": [
+        { "departure_airport": { "name": "Washington Dulles International Airport", "id": "IAD", "time": "2027-02-03 17:10" }, "arrival_airport": { "name": "Newark Liberty International Airport", "id": "EWR", "time": "2027-02-03 18:25" }, "duration": 75, "airline": "United", "flight_number": "UA 1" },
+        { "departure_airport": { "name": "Newark Liberty International Airport", "id": "EWR", "time": "2027-02-03 21:00" }, "arrival_airport": { "name": "Humberto Delgado Airport", "id": "LIS", "time": "2027-02-04 09:00" }, "duration": 420, "airline": "United", "flight_number": "UA 2" }
+      ],
+      "layovers": [{ "duration": 155, "name": "Newark Liberty International Airport", "id": "EWR" }],
+      "total_duration": 650, "price": 571, "type": "Round trip", "departure_token": "SAMPLE"
+    }
+  ],
+  "other_flights": [
+    {
+      "flights": [
+        { "departure_airport": { "name": "Ronald Reagan Washington National Airport", "id": "DCA", "time": "2027-02-03 07:00" }, "arrival_airport": { "name": "Humberto Delgado Airport", "id": "LIS", "time": "2027-02-03 22:00" }, "duration": 600, "airline": "Other" }
+      ],
+      "price": 300, "type": "Round trip"
+    },
+    {
+      "flights": [
+        { "departure_airport": { "name": "Washington Dulles International Airport", "id": "IAD", "time": "2027-02-04 18:05" }, "arrival_airport": { "name": "Humberto Delgado Airport", "id": "LIS", "time": "2027-02-05 06:40" }, "duration": 455, "airline": "Next day" }
+      ],
+      "price": 310, "type": "Round trip"
+    },
+    {
+      "flights": [
+        { "departure_airport": { "name": "Washington Dulles International Airport", "id": "IAD", "time": "2027-02-03 12:00" }, "arrival_airport": { "name": "Francisco Sa Carneiro Airport", "id": "OPO", "time": "2027-02-04 01:00" }, "duration": 480, "airline": "Wrong city" }
+      ],
+      "price": 320, "type": "Round trip"
+    }
+  ],
+  "price_insights": { "lowest_price": 571, "price_level": "typical", "typical_price_range": [520, 760] }
+}

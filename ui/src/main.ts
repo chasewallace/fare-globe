@@ -25,7 +25,8 @@ import { chipText, DEFAULT_FLEX, matches, monthsFor, nothingText, parseFilter, p
 import { shownFor, shownMap, type Shown } from "./shown";
 import { countriesInMonth, monthFilter, upcomingMonths, type MonthChip } from "./when";
 import type { Fare, GlobeResponse } from "./types";
-import { airportLatLng, antipodeHtml, byKmToGo, countryHtml, FLAGS, homeHtml, ladderRungs, type AntipodeModel, type CountryModel, type View } from "./views";
+import { airportLatLng, antipodeHtml, byKmToGo, countryHtml, FLAGS, homeHtml, ladderRungs, setLiveVerifier, type AntipodeModel, type CountryModel, type View } from "./views";
+import { capturePasscode, parseTripAttr, VerifyLive } from "./verify-live";
 import type { StatesResponse } from "./types";
 import { loadStatesGeo, mergeByPrice, stateAt, stateListFares, stateShown, type StatesGeo } from "./states";
 import { stateHtml } from "./state-views";
@@ -231,6 +232,23 @@ async function loadMonths() {
   const got = await Promise.allSettled(need.map((m) => api.dates(m)));
   got.forEach((r, i) => state.dateFiles.set(need[i], r.status === "fulfilled" ? r.value.data : null));
   if (!state.card) render();
+}
+
+/**
+ * Verify live (FLAGS.verifyLive, docs/verify-live.md): take a #verify=<passcode> from the address once, then ask
+ * /api/verify whether it is set up. Until it says so, the card shows only "Check live".
+ */
+let liveVerifier: VerifyLive | null = null;
+async function setUpVerifyLive() {
+  if (!FLAGS.verifyLive) return;
+  const store = safeStorage();
+  capturePasscode(location.hash, store, () => history.replaceState(null, "", location.pathname + location.search));
+  liveVerifier = new VerifyLive(store, async (body) => {
+    const r = await fetch("/api/verify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    return { status: r.status, json: await r.json().catch(() => null) };
+  });
+  setLiveVerifier(liveVerifier);
+  if (await liveVerifier.ping()) render();
 }
 
 function monthChips(): MonthChip[] | null {
@@ -726,6 +744,16 @@ bodyEl.addEventListener("click", (e) => {
     case "retry":
       loadHome();
       break;
+    case "verify": {
+      // Verify live (FLAGS.verifyLive): one live search for the trip on this card.
+      const trip = parseTripAttr(t.dataset.trip);
+      if (!FLAGS.verifyLive || !liveVerifier || !trip) return;
+      e.preventDefault();
+      void liveVerifier.verify(trip, () => {
+        if (state.card?.kind === "country") render();
+      });
+      break;
+    }
     case "when-month": {
       // Anywhere by month (FLAGS.monthPicker): "" = any time (clears the filter), else the whole month.
       if (!FLAGS.monthPicker) return;
@@ -905,6 +933,7 @@ async function boot() {
   loadHome();
   loadDates(); // a date filter from the URL (?d=...) survives a PWA restart
   loadMonths(); // FLAGS.monthPicker only
+  setUpVerifyLive(); // FLAGS.verifyLive only
   loadStates(); // FLAGS.usStates only
   loadPlaces().then(() => state.card && render());
   try {
