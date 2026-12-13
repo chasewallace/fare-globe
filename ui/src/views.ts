@@ -56,6 +56,8 @@ export const FLAGS = {
   deals: true,
   stitched: true,
   ladder: true,
+  // Trip builder (docs/trip-builder-spec.md §9): off by default; ?flags=+tripBuilder turns it on.
+  tripBuilder: false,
 };
 
 const AIRPORT_NAMES: Record<string, string> = {
@@ -236,7 +238,13 @@ export function homeHtml(m: HomeModel): string {
         .join("")}</ol>`;
     }
   }
-  return segmented(m.view) + meta + body;
+  return segmented(m.view) + meta + tripEntry() + body;
+}
+
+/** "Plan a trip" and "Trips" on home, only with the tripBuilder flag on. */
+export function tripEntry(): string {
+  if (!FLAGS.tripBuilder) return "";
+  return `<div class="tb-entry"><button type="button" class="tb-plan" data-action="plan-trip"><span class="tb-mag" aria-hidden="true"></span>Plan a trip</button><button type="button" class="link small" data-action="saved-trips">Trips</button></div>`;
 }
 
 function skeletonRows(n: number) {
