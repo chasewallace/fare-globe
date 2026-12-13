@@ -23,7 +23,7 @@ describe("export-snapshot (synthetic API, no network)", () => {
     expect(r.calls).toBe(api.urls.length);
     expect(r.calls).toBeLessThanOrEqual(120);
     expect(r.invocations).toBeGreaterThanOrEqual(Math.ceil((r.callsByPhase.sweep + r.callsByPhase.legs) / 40));
-    expect(r.callsByPhase.sweep + r.callsByPhase.legs + r.callsByPhase.fill).toBe(r.calls);
+    expect(r.callsByPhase.sweep + r.callsByPhase.legs + r.callsByPhase.returns + r.callsByPhase.fill).toBe(r.calls);
     expect(r.rtSeeds.rows).toBeGreaterThan(0);
     for (const f of ["globe.json", "cheapest.json", "country/AR.json", "combos/AR.json", "combos/CL.json", "globe/2027-01.json"]) {
       const doc = read(join(t.out, f));
@@ -60,10 +60,10 @@ describe("export-snapshot (synthetic API, no network)", () => {
     expect(existsSync(join(t.out, "dates/2026-12.json"))).toBe(true);
     expect(globe.countries.MN.cheapest).toBeNull(); // every country present, null = no fare
     expect(globe.countries.US).toBeUndefined(); // international only
-    expect(r.stats.countriesWithFare).toBe(3); // AR, CL, UY
+    expect(r.stats.countriesWithFare).toBe(4); // AR, CL, UY, GH (round-trip catch-all)
     // coverage is measured against countries with a commercial airport, not all countries on the globe
     expect(Object.keys(globe.countries).length).toBe(242);
-    expect(globe.coverage).toMatchObject({ countriesWithCommercialAirport: 226, withAnyFare: 3, withRoundTrip: 3, withOneWay: 2 });
+    expect(globe.coverage).toMatchObject({ countriesWithCommercialAirport: 226, withAnyFare: 4, withRoundTrip: 4, withOneWay: 2 });
     expect(globe.coverage.basis).toMatch(/commercial airport/);
     expect(r.coverage).toEqual(globe.coverage);
     // Ground rule: BUE-in / SCL-home ($790 open-jaw) saves nothing against flying to Argentina ($760 RT),

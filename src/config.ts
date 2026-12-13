@@ -25,7 +25,7 @@ export const ENDPOINTS = {
   /** Inbound seed: densest destination-only source (82 intl cities for one month). */
   inSeed: "/aviasales/v3/get_latest_prices", // destination=HOME, period_type=month, group_by=directions, one_way=true
   /** Catch-alls: one row per far-end city for the whole year (160 intl inbound cities in one call). */
-  catchAll: "/v2/prices/latest", // origin|destination=HOME, period_type=year, one_way=true
+  catchAll: "/v2/prices/latest", // origin|destination=HOME, period_type=year; one_way=true, plus one_way=false outbound
   /** Per-route calendar: no departure_at returns every cached date for the route in one call. */
   route: "/aviasales/v3/prices_for_dates", // origin, destination, one_way=true, unique=false
 } as const;
@@ -49,6 +49,11 @@ export const SEARCH = {
   recheckEmptyDays: 10,
   /** pages per prices_for_dates call when a response comes back capped at LIMIT rows */
   maxPages: 3,
+  /**
+   * Return-leg fill (city -> WAS, one-way) for countries with an outbound fare and no fare home, run before the
+   * outbound fill. Dec 13 cache: 43 such countries, 29 never asked per route (docs/coverage.md).
+   */
+  returnMax: 100,
 } as const;
 
 /** Weak price rule (Duet): single observation AND >= 40% above the median of the 5 nearest countries with fares. */
