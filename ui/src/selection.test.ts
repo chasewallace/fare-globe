@@ -26,7 +26,7 @@ function render(g: GlobeResponse) {
 }
 
 describe.skipIf(!existsSync(GLOBE))("[snapshot] real public/api/globe.json under the default filters", () => {
-  const g = JSON.parse(readFileSync(GLOBE, "utf8")) as GlobeResponse;
+  const g = (existsSync(GLOBE) ? JSON.parse(readFileSync(GLOBE, "utf8")) : { countries: {} }) as GlobeResponse;
   const countries = withTrip(g);
 
   it("has Argentina with a complete trip", () => {
