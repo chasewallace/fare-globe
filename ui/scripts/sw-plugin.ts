@@ -5,7 +5,8 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import type { Plugin, ResolvedConfig } from "vite";
 
-const SKIP_PUBLIC = [/^generated\/textures\/standard-4096\.jpg$/, /^generated\/places\.json$/, /^startup\//];
+// iOS fetches startup images itself; the icon masters are not referenced by the app.
+const SKIP_PUBLIC = [/^generated\/textures\/standard-4096\.jpg$/, /^generated\/places\.json$/, /^startup\//, /^brand\/splash\//, /^brand\/antipode-icon(-1024\.png|\.svg)$/];
 
 function walk(dir: string, base = dir): string[] {
   const out: string[] = [];

@@ -1148,7 +1148,8 @@ body.card-open .legend {
 .splash {
   position: fixed;
   inset: 0;
-  background: #000 url(/icons/splash-globe.png) center 40% / 55vw no-repeat;
+  /* the iOS startup image's mark, same size and place, so the handoff is invisible (spec 17.3 / 17.4) */
+  background: #000 url(/brand/antipode-mark.svg) center / 108px 108px no-repeat;
   z-index: 50;
   transition: opacity 0.3s;
 }
