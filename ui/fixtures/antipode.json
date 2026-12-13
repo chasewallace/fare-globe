@@ -24,7 +24,7 @@
     "seenDaysAgo": 3,
     "stale": false,
     "estimate": false,
-    "link": "/search/WAS2412MEL14011?t=NZ17981332801798277400001442IADLAXMEL17999286001799960160001486MELAKLIAHDCA_05f5cd4d48d54d33d2d8235a4158ef29_94239&search_date=10122026&expected_price_uuid=01a25fd5-a835-8040-2eff-cc3df457469a&static_fare_key=TY%7CP0%7CH0%7CL0%7CCH0%7CR0%7CTBC0&itinerary_key=F57x2DsDdhrVuhMqQMsSDA&expected_price_source=share&expected_price_currency=usd&expected_price=1144",
+    "link": "/search/WAS2412MEL14011?t=NZ17981332801798277400001442IADLAXMEL17999286001799960160001486MELAKLIAHDCA_fixturelinkhash_94239&search_date=10122026&expected_price_uuid=01a25fd5-a835-8040-2eff-cc3df457469a&static_fare_key=TY%7CP0%7CH0%7CL0%7CCH0%7CR0%7CTBC0&itinerary_key=F57x2DsDdhrVuhMqQMsSDA&expected_price_source=share&expected_price_currency=usd&expected_price=1144",
     "km": 3625
   },
   "trips": 997,

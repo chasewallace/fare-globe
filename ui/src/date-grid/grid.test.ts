@@ -133,11 +133,11 @@ describe("country grid (loading, taps, date filter bridge)", () => {
     await loadGrid("PT", { fetchImpl: fakeFetch(200, file) });
     const f: DateFilter = { d: "2027-03-11", r: "2027-03-18", flex: 0 };
     const weekly: DatesFile = { generatedAt: "", month: "2027-03", countries: { PT: [] }, names: {} }; // week's cheapest is the Mar 10 trip, not stored here
-    expect(cheapestMatches([weekly], f, "rt").get("PT")).toBeUndefined();
-    const got = cheapestMatches([weekly, gridDatesFile()], f, "rt").get("PT");
-    expect(got?.row.price).toBe(650);
-    expect(got?.row.origin).toBe("BWI");
-    expect(got?.row.deepLink).toContain("google.com/travel/flights");
+    expect(cheapestMatches([weekly], f).get("PT")).toBeUndefined();
+    const got = cheapestMatches([weekly, gridDatesFile()], f).get("PT");
+    expect(got?.price).toBe(650);
+    expect(got?.origin).toBe("BWI");
+    expect(got?.deepLink).toContain("google.com/travel/flights");
     expect(gridDatesFile().names?.OPO).toBe("Porto");
   });
 
