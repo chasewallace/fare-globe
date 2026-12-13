@@ -24,7 +24,7 @@ function hist(n: number, prices = [800, 820, 780, 850, 790, 810, 830, 770], step
 }
 
 const cand = (over: Partial<Candidate> = {}): Candidate => ({
-  routeKey: "WAS-LIS-rt", price: 300, seenAt: new Date(NOW - 6 * 3600_000).toISOString(), estimate: false,
+  routeKey: "WAS-LIS-rt", price: 300, seenAt: new Date(NOW - 6 * 3600_000).toISOString(), real: true,
   originCity: "WAS", destCity: "LIS", departDate: "2027-02-02", returnDate: "2027-02-12", link: "/search/WAS0202LIS12021", ...over,
 });
 
@@ -37,7 +37,7 @@ const fare = (over: Partial<Fare> = {}): Fare => ({
 describe("rare-find gates", () => {
   it("passes a fare that clears every gate", () => {
     const g = evaluateGates(hist(12), cand(), NOW);
-    expect(g.pass).toEqual({ history: true, belowMedian: true, belowAllTimeMin: true, robustZ: true, fresh: true, notEstimate: true });
+    expect(g.pass).toEqual({ history: true, belowMedian: true, belowAllTimeMin: true, robustZ: true, fresh: true, realFare: true });
     expect(g.all).toBe(true);
     expect(g.observations).toBe(12);
   });
@@ -81,10 +81,10 @@ describe("rare-find gates", () => {
     expect(volatile.pass.robustZ).toBe(false);
   });
 
-  it("drops stale and estimated fares", () => {
+  it("drops stale fares and anything not a real observed fare", () => {
     expect(evaluateGates(hist(12), cand({ seenAt: new Date(NOW - 4 * DAY).toISOString() }), NOW).pass.fresh).toBe(false);
     expect(evaluateGates(hist(12), cand({ seenAt: new Date(NOW - 3 * DAY).toISOString() }), NOW).pass.fresh).toBe(true);
-    expect(evaluateGates(hist(12), cand({ estimate: true }), NOW).all).toBe(false);
+    expect(evaluateGates(hist(12), cand({ real: false }), NOW).all).toBe(false);
   });
 
   it("all thresholds live in ALERT_CONFIG", () => {

@@ -1,4 +1,6 @@
-// Rare-find alerts (pure, no I/O). A fare is a rare find only when every gate in ALERT_CONFIG holds; the bar
+// Rare-find alerts (pure, no I/O). Only real observed fares can alert: no estimates, stitched totals,
+// half-round-trip sums or guessed ground legs, ever (Chase, 2026-12-13). A fare is a rare find only when every
+// gate in ALERT_CONFIG holds; the bar
 // is meant to trip once every few months, not weekly. Each find pings at detection, +3h and +8h (at most
 // maxPingsPerDay), and its pending pings are cancelled as soon as a snapshot no longer has the fare.
 // Delivery (ntfy) is src/ntfy.ts; the nightly runner is scripts/alerts.ts; the backtest is
@@ -47,7 +49,7 @@ export const ALERT_CONFIG: AlertConfig = {
   maxFindsPerRun: 5,
 };
 
-export const GATE_NAMES = ["history", "belowMedian", "belowAllTimeMin", "robustZ", "fresh", "notEstimate"] as const;
+export const GATE_NAMES = ["history", "belowMedian", "belowAllTimeMin", "robustZ", "fresh", "realFare"] as const;
 export type GateName = (typeof GATE_NAMES)[number];
 
 export interface Observation {
@@ -57,16 +59,17 @@ export interface Observation {
 
 /**
  * One price that could alert. Today it is the cheapest valid cached fare per route (src/history.ts key).
- * Once complete-trip totals land, a candidate is one complete trip: routeKey = that trip's history key,
- * price = the trip total, estimate = true for stitched or summed-from-separate-searches totals.
+ * Once complete-trip totals land, a candidate is one complete trip that every leg prices from a real
+ * observed fare: routeKey = that trip's history key, price = the sum of those fares. A trip with any
+ * estimated, stitched, unpriced or guessed leg (bus, ferry) is never built as a candidate at all.
  */
 export interface Candidate {
   routeKey: string;
   price: number;
   /** When the price was last seen (ISO). */
   seenAt: string;
-  /** Stitched or estimated totals never alert. */
-  estimate: boolean;
+  /** True only when the price is built entirely from real observed fares. Anything else never alerts. */
+  real: boolean;
   originCity: string;
   destCity: string;
   departDate: string;
@@ -110,7 +113,7 @@ export function robustZ(price: number, prices: number[]): number {
  * Every gate for one candidate. `history` is the route's daily minimum prices; only days strictly before
  * the day of `now` count, so today's own observation never lowers the bar it is measured against.
  */
-export function evaluateGates(history: Observation[], c: Pick<Candidate, "price" | "seenAt" | "estimate">, now: number, cfg: AlertConfig = ALERT_CONFIG): GateResult {
+export function evaluateGates(history: Observation[], c: Pick<Candidate, "price" | "seenAt" | "real">, now: number, cfg: AlertConfig = ALERT_CONFIG): GateResult {
   const today = new Date(now).toISOString().slice(0, 10);
   const prior = history.filter((o) => o.day < today && Number.isFinite(o.price) && o.price > 0 && Number.isFinite(dayMs(o.day)));
   const days = prior.map((o) => dayMs(o.day));
@@ -126,7 +129,7 @@ export function evaluateGates(history: Observation[], c: Pick<Candidate, "price"
     belowAllTimeMin: Number.isFinite(allTimeMin) && c.price <= (1 - cfg.minBelowAllTimeMin) * allTimeMin,
     robustZ: !Number.isNaN(z) && z <= cfg.maxRobustZ,
     fresh: Number.isFinite(seenDaysAgo) && seenDaysAgo <= cfg.maxSeenDaysAgo,
-    notEstimate: !c.estimate,
+    realFare: c.real === true,
   };
   return { pass, all: GATE_NAMES.every((g) => pass[g]), observations: prior.length, spanDays, median: med, allTimeMin, z };
 }
@@ -141,7 +144,7 @@ export function candidatesFromFares(fares: Fare[], now: number, cfg: AlertConfig
     if (!cur || f.priceUsd < cur.priceUsd || (f.priceUsd === cur.priceUsd && f.foundAt > cur.foundAt)) best.set(k, f);
   }
   return [...best].map(([routeKey, f]) => ({
-    routeKey, price: f.priceUsd, seenAt: f.foundAt, estimate: false,
+    routeKey, price: f.priceUsd, seenAt: f.foundAt, real: true,
     originCity: f.originCity, destCity: f.destCity, departDate: f.departDate, returnDate: f.returnDate,
     link: f.link && f.link.startsWith("/") ? f.link : undefined,
   }));

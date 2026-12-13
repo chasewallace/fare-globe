@@ -8,7 +8,7 @@
 //   fares          a reconstruction from fares.found_at: each cached fare counts on the day it was found.
 //                  Lossy (a fare row keeps only its latest observation), so it undercounts history; it is
 //                  only here because price_history starts late.
-// Freshness and "not an estimate" hold by construction for a historical daily minimum, so the counts show
+// Freshness and "real fare" hold by construction for a historical daily minimum, so the counts show
 // the four gates that depend on history: history, belowMedian, belowAllTimeMin, robustZ.
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -46,7 +46,7 @@ export function backtest(history: Map<string, Observation[]>, source: string, cf
       const o = byDay[i];
       // Judge day D's price as the nightly would at 09:00 UTC on day D, seen that day.
       const now = Date.parse(`${o.day}T09:00:00Z`);
-      const g = evaluateGates(byDay.slice(0, i), { price: o.price, seenAt: `${o.day}T00:00:00Z`, estimate: false }, now, cfg);
+      const g = evaluateGates(byDay.slice(0, i), { price: o.price, seenAt: `${o.day}T00:00:00Z`, real: true }, now, cfg);
       evaluated++;
       for (const n of GATE_NAMES) if (g.pass[n]) pass[n]++;
       if (g.pass.history && g.pass.belowMedian && g.pass.belowAllTimeMin && g.pass.robustZ) wouldFire++;
