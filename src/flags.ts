@@ -21,6 +21,8 @@ export const FLAGS = {
   // Price history per route on the country card: sparkline + "how good is this price" percentile
   // (ui/src/history/). Off by default; ?flags=priceHistory
   priceHistory: false,
+  // Antipode progress (ui/src/progress/): closest complete round trip, km-to-go meter, best-so-far record.
+  antipodeProgress: false,
   // US states as tappable regions with domestic DC round-trip fares (ui/src/states.ts). Off by default;
   // ?flags=usStates
   usStates: false,

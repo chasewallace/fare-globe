@@ -511,6 +511,8 @@ export interface AntipodeModel {
   closest: Fare | null;
   /** Antipode Ladder rungs, cheapest first */
   ladder: LadderRung[];
+  /** Antipode progress block (ui/src/progress/), shown under the header when FLAGS.antipodeProgress is on */
+  progressHtml?: string;
 }
 
 export interface LadderRung {
@@ -547,6 +549,7 @@ const PERTH = { destAirport: "PER", destCity: "PER" };
 
 export function antipodeHtml(m: AntipodeModel): string {
   let html = cardHeader("Antipode", "38.907° S, 102.963° E · Indian Ocean", null);
+  if (FLAGS.antipodeProgress && m.progressHtml) html += m.progressHtml;
   const perthKm = kmToGo(PERTH, placeLatLng);
   const perthKmText = perthKm != null ? `${formatKmToGo(perthKm)} from the antipode` : "";
   if (m.perth) {

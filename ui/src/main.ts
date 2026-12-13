@@ -3,6 +3,8 @@ import "./styles.css";
 import { applyFlagParam } from "../../src/flags";
 import { loadHistory } from "./history/load";
 import { ANTIPODE } from "./antipode";
+import { loadProgress } from "./progress/load";
+import { progressHtml, progressView } from "./progress/view";
 import { api, onModeChange, usingFixtures } from "./api";
 import { countryName, countryShort, NOT_A_DESTINATION, toIso2 } from "./countries";
 import { $, esc } from "./dom";
@@ -19,7 +21,7 @@ import { createLeaderboard } from "./leaderboard";
 import { chipText, DEFAULT_FLEX, matches, monthsFor, nothingText, parseFilter, parseFlex, undatedCheapest, writeFilter, type DateFilter, type DatesFile, type Flex } from "./dates";
 import { shownFor, shownMap, type Shown } from "./shown";
 import type { Fare, GlobeResponse } from "./types";
-import { antipodeHtml, byKmToGo, countryHtml, FLAGS, homeHtml, ladderRungs, type AntipodeModel, type CountryModel, type View } from "./views";
+import { airportLatLng, antipodeHtml, byKmToGo, countryHtml, FLAGS, homeHtml, ladderRungs, type AntipodeModel, type CountryModel, type View } from "./views";
 import type { StatesResponse } from "./types";
 import { loadStatesGeo, mergeByPrice, stateAt, stateListFares, stateShown, type StatesGeo } from "./states";
 import { stateHtml } from "./state-views";
@@ -509,12 +511,18 @@ async function openAntipode() {
   updatePills();
   updateRotation();
   globe.flyTo(ANTIPODE.lat, ANTIPODE.lng, globe.altitudeForRadius(2600));
-  const [au] = await Promise.allSettled([api.country("AU", null), loadPlaces()]);
+  const [au, , progress] = await Promise.allSettled([
+    api.country("AU", null),
+    loadPlaces(),
+    FLAGS.antipodeProgress ? loadProgress() : Promise.resolve(null),
+  ]);
   const card = state.card as Card;
   if (card?.kind !== "antipode") return;
   const auFares = au.status === "fulfilled" ? au.value.data.fares.filter((f) => !f.oneWay) : [];
   if (au.status === "fulfilled") card.asOf = au.value.data.asOf;
-  const perth = auFares.filter((f) => f.destAirport === "PER" || f.destCity === "PER").sort((a, b) => a.price - b.price)[0] ?? null;
+  const perth = auFares.filter((f) => (f.destAirport === "PER" || f.destCity === "PER")).sort((a, b) => a.price - b.price)[0] ?? null;
+  // No estimates on the antipode card (Chase, Dec 13): only real observed fares, and two-ticket rungs whose
+  // tickets are both real.
   const pool = [
     ...auFares,
     ...(state.fares ?? []),
@@ -523,6 +531,10 @@ async function openAntipode() {
   card.perth = perth;
   card.closest = perth ? null : byKmToGo(pool)[0] ?? null;
   card.ladder = ladderRungs(pool);
+  if (FLAGS.antipodeProgress) {
+    const doc = progress.status === "fulfilled" ? progress.value : null;
+    card.progressHtml = progressHtml(progressView(doc, pool, airportLatLng));
+  }
   card.loading = false;
   render();
 }

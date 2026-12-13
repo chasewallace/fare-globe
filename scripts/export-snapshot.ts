@@ -21,7 +21,8 @@ import { fileURLToPath } from "node:url";
 import { BUDGET, SEARCH } from "../src/config";
 import type { Coverage } from "../src/coverage";
 import { getLedger, loadFares } from "../src/db";
-import { buildSnapshot, type PlannerTarget, type SnapshotStats } from "../src/export";
+import { apiFare, buildSnapshot, type PlannerTarget, type SnapshotStats } from "../src/export";
+import { buildProgress, loadRecord, saveRecord } from "../src/antipode-progress";
 import { createGeo } from "../src/geo";
 import { loadHistory, recordHistory } from "../src/history";
 import { buildHistoryFiles } from "../src/price-history";
@@ -192,6 +193,13 @@ export async function runExport(o: ExportOptions): Promise<ExportReport> {
     savePlannerTargets(d.raw, snap.plannerTargets, new Date(t).toISOString());
     const k = snap.stats.completeTripsByKind;
     log(`complete trips: ${snap.stats.countriesWithCompleteTrip} countries (round trip ${k["round-trip"]}, 2 tickets ${k["two-one-ways"]}), no way home ${snap.stats.noWayHome}`);
+
+    // Antipode progress: today's closest complete round trip + the best-so-far record (kept in antipode_record).
+    const prevRecord = loadRecord(d.raw);
+    const asOf = (snap.files.get("globe.json") as { asOf?: string } | undefined)?.asOf;
+    const progress = buildProgress({ fares, geo, now: t, history, prev: prevRecord, asOf, toApi: (f) => apiFare(f, geo, t, { history }) });
+    if (progress.record !== prevRecord) saveRecord(d.raw, progress.record, new Date(t).toISOString());
+    snap.files.set("antipode.json", progress.doc);
 
     rmSync(o.outDir, { recursive: true, force: true });
     for (const [rel, doc] of snap.files) {
