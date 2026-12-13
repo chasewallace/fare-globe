@@ -2,7 +2,7 @@
 // SQLite file (same SQL and migrations as D1, via scripts/lib/sqlite-d1.ts), then writes the JSON
 // documents of docs/api-contract.md into public/api/.
 //
-//   npx tsx scripts/export-snapshot.ts [--db data/antipode.sqlite] [--out public/api] [--max-calls N] [--no-pull] [--no-nondc]
+//   npx tsx scripts/export-snapshot.ts [--db data/antipode.sqlite] [--out public/api] [--max-calls N] [--no-pull] [--nondc | --no-nondc]
 //   (--max-calls 0 = --no-pull: offline, export from the existing SQLite only)
 //
 // - Pulls run in two phases (docs/search-plan.md). Phase 1 is the planner queue exactly as the Worker crons
@@ -50,7 +50,8 @@ export interface ExportOptions {
   log?: (line: string) => void;
   /**
    * Pull fares from origins outside DC (src/nondc.ts, at most NONDC.nightlyMax calls, between phase 1 and the
-   * fill). The CLI passes NONDC.enabled (off with --no-nondc); direct callers opt in.
+   * fill). Off by default: the CLI passes NONDC.enabled (false) unless --nondc turns it on; --no-nondc always
+   * turns it off. Direct callers opt in.
    */
   nondc?: boolean;
   /** test hook: fake clock for the HTTP client's throttle/backoff */
@@ -262,7 +263,7 @@ export function parseArgs(argv: string[]) {
     maxCalls,
     // --max-calls 0 is the same as --no-pull: offline export from the existing SQLite.
     pull: !argv.includes("--no-pull") && maxCalls !== 0,
-    nondc: NONDC.enabled && !argv.includes("--no-nondc"),
+    nondc: !argv.includes("--no-nondc") && (NONDC.enabled || argv.includes("--nondc")),
   };
 }
 

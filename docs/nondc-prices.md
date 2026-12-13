@@ -65,7 +65,8 @@ not per day, so **850 a night is this project's own cap**, not Travelpayouts'. I
 ## What this branch builds
 
 A non-DC phase in the nightly export, after phase 1 (sweep + combo legs) and before the fill, capped at
-`NONDC.nightlyMax` = **60** calls. It only calls Travelpayouts with the existing token and client (request
+`NONDC.nightlyMax` = **60** calls. **It sits behind a feature flag that is off by default** (`NONDC.enabled =
+false`): until it is turned on, the nightly makes no non-DC calls and the fill keeps its full budget. It only calls Travelpayouts with the existing token and client (request
 cap, throttle, `currency=usd`, explicit `market=us`, token only in the header), records every call in
 `call_ledger`, and stores cells in `search_cells` (`kind='nondc'`) so the rotation survives in the committed
 SQLite.
@@ -128,7 +129,9 @@ fares, which are already in `fares` and pass `src/rejects.ts` like any other.
 2. **The probe** (`TRAVELPAYOUTS_TOKEN=... npx tsx scripts/nondc-probe.ts`, 12 calls, capped at 16, prints
    rows per endpoint and market, writes nothing). Optional: the nightly answers the main question anyway;
    the probe answers whether `jp` / `kr` markets or the untested endpoints add rows.
-3. **Turning it off**: `NONDC.enabled = false` in `src/config.ts`, or `--no-nondc` on the export.
+3. **Turning it on**: it is off by default. Set `NONDC.enabled = true` in `src/config.ts`, or add `--nondc`
+   to the export command in `.github/workflows/nightly.yml`. `--no-nondc` always turns it off. The call math
+   and budget table above apply once it is on.
 
 ## What to read after the next nightly run
 
