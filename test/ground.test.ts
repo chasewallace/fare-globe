@@ -48,7 +48,7 @@ describe("landmass table and land path", () => {
   });
 });
 
-describe("no ground legs in any price (Chase, Dec 13: no estimates)", () => {
+describe("[snapshot] no ground legs in any price (Chase, Dec 13: no estimates)", () => {
   it("the snapshot has no combos folder and no ground structures anywhere", () => {
     expect(existsSync(join(API, "combos"))).toBe(false);
     for (const dir of ["", "country", "dates"]) {

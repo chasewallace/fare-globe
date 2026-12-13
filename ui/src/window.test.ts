@@ -18,7 +18,7 @@ const inWindow = (f: Pick<Fare, "depart" | "return">) => f.depart >= FROM && f.d
 const same = (a: Pick<Fare, "depart" | "return" | "destAirport">, b: Pick<Fare, "depart" | "return" | "destAirport">) =>
   a.depart === b.depart && (a.return ?? null) === (b.return ?? null) && a.destAirport === b.destAirport;
 
-describe.skipIf(!read("globe.json") || !read("dates/2027-03.json"))("date window Mar 20 - Apr 5, 2027 on the real snapshot", () => {
+describe.skipIf(!read("globe.json") || !read("dates/2027-03.json"))("[snapshot] date window Mar 20 - Apr 5, 2027 on the real snapshot", () => {
   const globe = read<GlobeResponse>("globe.json")!;
   const months = monthsFor(WINDOW);
   const files = months.map((m) => read<DatesFile>(`dates/${m}.json`));

@@ -43,8 +43,9 @@ function expectCompleteTrip(f: Fare, where: string) {
   }
 }
 
-describe.skipIf(!existsSync(join(API, "globe.json")))("acceptance: complete trips on the real snapshot", () => {
-  const globe = read("globe.json") as GlobeResponse;
+describe.skipIf(!existsSync(join(API, "globe.json")))("[snapshot] acceptance: complete trips on the real snapshot", () => {
+  // Read only if present: describe bodies run at collection even when skipped or filtered out (test:unit).
+  const globe = (existsSync(join(API, "globe.json")) ? read("globe.json") : { countries: {} }) as GlobeResponse;
   const entries = Object.entries(globe.countries);
   const shown = shownMap(globe);
   const list = homeList(shown);

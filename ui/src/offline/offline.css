@@ -1,0 +1,33 @@
+/* Freshness badge (FLAGS.offline). Sits where the "Sample data" chip does; the two never show together. */
+.offline-badge {
+  position: fixed;
+  top: calc(max(var(--sat), 20px) + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 12px;
+  line-height: 16px;
+  padding: 4px 10px;
+  border-radius: 12px;
+  background: var(--pill);
+  color: var(--l2);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.18);
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 5;
+}
+.offline-badge.hidden {
+  display: none;
+}
+.offline-badge.old {
+  color: var(--l3);
+}
+.offline-badge.offline::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: 1px;
+}

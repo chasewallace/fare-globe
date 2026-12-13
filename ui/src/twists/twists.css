@@ -1,0 +1,34 @@
+/* Twists (FLAGS.twists): surprise me + weekend escapes buttons and popover. */
+.twists-pop {
+  top: calc(max(var(--sat), 20px) + 160px);
+  width: 280px;
+  max-height: min(60vh, 460px);
+  overflow-y: auto;
+}
+.tw-row {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 8px 0;
+  border-top: 0.5px solid rgba(255, 255, 255, 0.12);
+}
+.tw-row:first-of-type {
+  border-top: none;
+}
+.tw-main {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 500;
+}
+.tw-price {
+  font-variant-numeric: tabular-nums;
+}
+.tw-sub {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--l2);
+}
+.tw-row .link {
+  font-size: 13px;
+}

@@ -1,0 +1,55 @@
+// The one feature-flag list for Antipode, read by the UI (and by the backend where a feature needs it).
+// The v1 entries (visited ... ladder) shipped on and stay on (chains, positioning and stitched went with
+// complete-trip pricing, PR #24, since they only ever showed estimates); every feature added since is off by default.
+// A URL switches one for a session with ?flags=+name or ?flags=-name (bare name = on).
+// Keep one line per flag with a comment saying where the feature lives.
+export const FLAGS = {
+  // v1 additions; each can be switched off without breaking the rest (?flags=-visa,-chains ...)
+  visited: true,
+  visa: true,
+  bestMonths: true,
+  layovers: true,
+  deals: true,
+  ladder: true,
+  // off by default; turn on with ?flags=leaderboard (ui/src/leaderboard/)
+  leaderboard: false,
+  // Offline home-screen app: saved snapshot + freshness badge (ui/src/offline/). Off by default;
+  // ?flags=offline turns it on and is remembered on the device, VITE_OFFLINE=1 turns it on for a build.
+  offline: false,
+  // Backlog twists (ui/src/twists): been-there overlay, surprise me, weekend escapes. Off by default; ?flags=twists
+  twists: false,
+  // Price history per route on the country card: sparkline + "how good is this price" percentile
+  // (ui/src/history/). Off by default; ?flags=priceHistory
+  priceHistory: false,
+  // Antipode progress (ui/src/progress/): closest complete round trip, km-to-go meter, best-so-far record.
+  antipodeProgress: false,
+  // US states as tappable regions with domestic DC round-trip fares (ui/src/states.ts). Off by default;
+  // ?flags=usStates
+  usStates: false,
+  // Trip builder (docs/trip-builder-spec.md §9): "Plan a trip" and "Trips" on home. Off by default;
+  // ?flags=+tripBuilder. Its backend switch is TRIPS.enabled in src/config.ts, also off.
+  tripBuilder: false,
+  // Cheapest-dates grid on the country card (ui/src/date-grid): DC round trips by depart x return date.
+  // Off by default; ?flags=dateGrid
+  dateGrid: false,
+  // Rare finds (PR #14): the "Rare find" / "Unverified" tags and the pinned rare-find row in the UI. Off by
+  // default; ?flags=rareFind. Its backend switch is the ALERTS_ENABLED repository variable (nightly ntfy pushes), off unless "true".
+  rareFind: false,
+  // Anywhere by month (ui/src/when.ts): month chips on the Anywhere list set a whole-month date filter, with the
+  // number of countries that have a complete trip that month. Off by default; ?flags=monthPicker
+  monthPicker: false,
+  // Live check on every list row (ui/src/when.ts): the fare's age and a "Check live" link that opens a new live
+  // search for the same trip and dates. Off by default; ?flags=liveCheck
+  liveCheck: false,
+};
+
+export type FeatureName = keyof typeof FLAGS;
+
+/** Apply a ?flags= value ("+a,-b,c") to a flag object; unknown names are ignored. */
+export function applyFlagParam<T extends Record<string, boolean>>(param: string | null, flags: T): T {
+  for (const raw of (param ?? "").split(",")) {
+    const name = raw.trim().replace(/^[-+]/, "");
+    if (name && Object.prototype.hasOwnProperty.call(flags, name)) (flags as Record<string, boolean>)[name] = !raw.trim().startsWith("-");
+  }
+  return flags;
+}

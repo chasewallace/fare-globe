@@ -1,22 +1,34 @@
 // Antipode (repo: fare-globe): app state and wiring between the globe, the sheet and the data.
 import "./styles.css";
+import "./tripbuilder/tripbuilder.css";
+import { applyFlagParam } from "../../src/flags";
+import { loadHistory } from "./history/load";
 import { ANTIPODE } from "./antipode";
+import { loadProgress } from "./progress/load";
+import { progressHtml, progressView } from "./progress/view";
 import { api, onModeChange, usingFixtures } from "./api";
 import { countryName, countryShort, NOT_A_DESTINATION, toIso2 } from "./countries";
 import { $, esc } from "./dom";
 import { fetchedText, formatPrice } from "./format";
-import { countryAt, loadPlaces, loadWorld, nearestCountry, ORIGIN, type World } from "./geo";
+import { countryAt, loadPlaces, loadWorld, nearestCountry, ORIGIN, placeSync, type World } from "./geo";
 import { GlobeView, type GlobeViewOptions, type Pill } from "./globe";
 import { createPainter, type CountryStyle, type Painter } from "./paint";
+import { resolveOfflineFlag, showFreshness, startOffline, stopOffline } from "./offline";
 import { isRareFind } from "./rules";
 import { datedShown, homeList } from "./selection";
 import { cheapCutoff, colorFor, GLOBE_OLD_FARE_DAYS, isDeal, withAlpha } from "./scale";
 import { Sheet } from "./sheet";
+import { createLeaderboard } from "./leaderboard";
+import { TripBuilder } from "./tripbuilder/controller";
 import { gridDatesFile, gridSectionHtml, loadGrid, onGridAction } from "./date-grid";
 import { chipText, DEFAULT_FLEX, matches, monthsFor, nothingText, parseFilter, parseFlex, undatedCheapest, writeFilter, type DateFilter, type DatesFile, type Flex } from "./dates";
 import { shownFor, shownMap, type Shown } from "./shown";
+import { countriesInMonth, monthFilter, upcomingMonths, type MonthChip } from "./when";
 import type { Fare, GlobeResponse } from "./types";
-import { antipodeHtml, byKmToGo, countryHtml, FLAGS, homeHtml, ladderRungs, type AntipodeModel, type CountryModel, type View } from "./views";
+import { airportLatLng, antipodeHtml, byKmToGo, countryHtml, FLAGS, homeHtml, ladderRungs, type AntipodeModel, type CountryModel, type View } from "./views";
+import type { StatesResponse } from "./types";
+import { loadStatesGeo, mergeByPrice, stateAt, stateListFares, stateShown, type StatesGeo } from "./states";
+import { stateHtml } from "./state-views";
 import {
   importVisited,
   isVisited,
@@ -30,11 +42,18 @@ import {
   visitedSet,
   type VisitedEntry,
 } from "./visited";
+import { beenThereCount, beenThereSet, withBeenThere } from "./twists/been-there";
+import { mountTwists } from "./twists/ui";
 
 // ---- flags (?flags=-visa,-chains) -----------------------------------------------------------------
-for (const f of (new URLSearchParams(location.search).get("flags") ?? "").split(",")) {
-  const name = f.replace(/^[-+]/, "") as keyof typeof FLAGS;
-  if (name in FLAGS) FLAGS[name] = !f.startsWith("-");
+applyFlagParam(new URLSearchParams(location.search).get("flags"), FLAGS); // one list: src/flags.ts
+FLAGS.offline = resolveOfflineFlag(location.search, safeStorage(), FLAGS.offline || import.meta.env.VITE_OFFLINE === "1");
+function safeStorage(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
 }
 
 // ---- safe areas as px numbers (CSS env() can't be read back from custom properties) ---------------
@@ -55,6 +74,8 @@ window.addEventListener("resize", measureSafeAreas);
 type Card =
   | ({ kind: "country" } & CountryModel)
   | ({ kind: "antipode" } & AntipodeModel)
+  | { kind: "state"; st: string }
+  | { kind: "trip" }
   | null;
 
 
@@ -74,9 +95,14 @@ const state = {
   error: null as string | null,
   cached: false,
   card: null as Card,
+  /** US states (FLAGS.usStates): public/api/states.json, null until loaded or when the flag is off */
+  statesDoc: null as StatesResponse | null,
+  statesLoading: false,
   savedPov: null as { lat: number; lng: number; altitude: number } | null,
 };
 let loadSeq = 0;
+/** Countries-per-dollar leaderboard (FLAGS.leaderboard), shown in place of the home view while open. */
+const board = createLeaderboard(() => render());
 
 // ---- DOM ---------------------------------------------------------------------------------------
 const sheetEl = $("#sheet")!;
@@ -91,15 +117,20 @@ const fixtureChip = $("#fixture-chip")!;
 let world: World | null = null;
 let painter: Painter | null = null;
 let baseImage: CanvasImageSource | null = null;
+/** US state shapes, loaded only when FLAGS.usStates is on */
+let statesGeo: StatesGeo | null = null;
+const statesOn = () => FLAGS.usStates && !!statesGeo;
 
 const globeOptions: GlobeViewOptions = {
   onTap: (lat, lng) => {
     if (!world) return;
+    const st = statesOn() ? stateAt(statesGeo!, lng, lat) : null;
+    if (st) return openState(st);
     const cc = countryAt(world, lng, lat) ?? nearestCountry(world, lng, lat, 0.8);
     if (cc) openCountry(cc);
     else if (state.card) closeCard();
   },
-  onPillTap: (cc) => openCountry(cc),
+  onPillTap: (cc) => (cc.startsWith("US-") ? openState(cc.slice(3)) : openCountry(cc)),
   onAntipode: () => openAntipode(),
   onEdgeChip: () => {
     const c = state.card;
@@ -153,7 +184,7 @@ function repaint() {
   requestAnimationFrame(() => {
     paintQueued = false;
     if (!painter || !baseImage) return;
-    painter.paint(baseImage, styleFor());
+    painter.paint(baseImage, styleFor(), statesOn() ? stateStyle() : undefined);
     globe.setTextureCanvas(painter.canvas);
   });
 }
@@ -162,6 +193,7 @@ function highlighted(): Set<string> {
   const c = state.card;
   if (!c) return new Set();
   if (c.kind === "country") return new Set([c.cc]);
+  if (c.kind === "state" || c.kind === "trip") return new Set();
   return new Set(["AU"]);
 }
 
@@ -188,6 +220,24 @@ async function loadDates() {
   refreshAll();
 }
 
+/**
+ * Month chips (FLAGS.monthPicker): load the next 12 month files once, so each chip can show how many countries
+ * have a complete trip that month. The same files then serve the month filter itself.
+ */
+async function loadMonths() {
+  if (!FLAGS.monthPicker) return;
+  const need = upcomingMonths().filter((m) => !state.dateFiles.has(m));
+  if (!need.length) return;
+  const got = await Promise.allSettled(need.map((m) => api.dates(m)));
+  got.forEach((r, i) => state.dateFiles.set(need[i], r.status === "fulfilled" ? r.value.data : null));
+  if (!state.card) render();
+}
+
+function monthChips(): MonthChip[] | null {
+  if (!FLAGS.monthPicker) return null;
+  return upcomingMonths().map((ym) => ({ ym, count: state.dateFiles.has(ym) ? countriesInMonth(state.dateFiles.get(ym)) : null }));
+}
+
 function refreshAll() {
   state.fares = listFares();
   repaint();
@@ -195,6 +245,7 @@ function refreshAll() {
   render();
   renderChip();
   if (state.card?.kind === "country") flyToCountry(state.card.cc, false);
+  if (state.card?.kind === "state") flyToState(state.card.st, false);
 }
 
 /** ?d=&r=&flex= in the URL, so the view survives a PWA restart (an old ?trip= is dropped). */
@@ -230,7 +281,7 @@ function renderChip() {
 function styleFor(): (cc: string) => CountryStyle {
   const map = shown();
   const overlay = FLAGS.visited && overlayOn();
-  const visited = overlay ? visitedSet() : new Set<string>();
+  const visited = overlay ? withBeenThere(visitedSet(), FLAGS.twists) : new Set<string>();
   const prices = [...map].filter(([cc, s]) => s.fare && !NOT_A_DESTINATION.has(cc)).map(([, s]) => s.fare!.price);
   const cutoff = overlay ? cheapCutoff(prices) : null;
   const hl = highlighted();
@@ -240,6 +291,7 @@ function styleFor(): (cc: string) => CountryStyle {
     let alpha = fare ? 0.58 : 0.4;
     let outline: CountryStyle["outline"] = fare && fare.seenDaysAgo > GLOBE_OLD_FARE_DAYS && !mode ? "old" : null;
     if (mode === "country") alpha = hl.has(cc) ? 0.82 : fare ? 0.44 : 0.3;
+    if (mode === "state") alpha = fare ? 0.44 : 0.3;
     if (mode === "country" && hl.has(cc)) outline = "selected";
     const isV = visited.has(cc);
     if (isV) alpha *= 0.55;
@@ -248,12 +300,31 @@ function styleFor(): (cc: string) => CountryStyle {
   };
 }
 
+/** Each US state's shown fare (round trips only; date-matched when dates are set). */
+function statesShown(): Map<string, Fare | null> {
+  return stateShown(state.statesDoc, state.dates);
+}
+
+/** Fill for each state, painted over the US: the fare color, or grey with no real round trip. */
+function stateStyle(): (st: string) => CountryStyle {
+  const map = statesShown();
+  const mode = state.card?.kind ?? null;
+  const sel = state.card?.kind === "state" ? state.card.st : null;
+  return (st) => {
+    const fare = map.get(st) ?? null;
+    let alpha = fare ? 0.58 : 0.4;
+    if (mode && mode !== "state") alpha = fare ? 0.44 : 0.3;
+    if (mode === "state") alpha = st === sel ? 0.82 : fare ? 0.44 : 0.3;
+    return { fill: withAlpha(colorFor(fare?.price), alpha), hatch: false, outline: st === sel ? "selected" : null };
+  };
+}
+
 // ---- pills ---------------------------------------------------------------------------------------
 const PILL_OFFSETS: Record<string, [number, number]> = { IS: [24, -40], MX: [38, 0], GB: [0, 7] };
 
 function updatePills() {
   const g = state.globe;
-  if (!g || !world) {
+  if (!g || !world || state.card?.kind === "trip") {
     globe.setPills([]);
     return;
   }
@@ -280,6 +351,21 @@ function updatePills() {
       dy: off?.[1],
     };
   });
+  if (statesOn()) {
+    const sel = state.card?.kind === "state" ? state.card.st : null;
+    // State pills rank after every country pill, so a crowded US never hides a country's price.
+    stateListFares(statesShown()).forEach((f, j) => {
+      const sh = statesGeo!.shapes.get(f.state!);
+      if (!sh) return;
+      const [lng, lat] = sh.anchor;
+      const me = f.state === sel;
+      pills.push({ cc: `US-${f.state}`, lat, lng, name: f.state!, price: formatPrice(f.price), color: colorFor(f.price), kind: me ? "selected" : "default", rank: me ? -2 : 1000 + j });
+    });
+    if (sel && !pills.some((p) => p.cc === `US-${sel}`)) {
+      const sh = statesGeo!.shapes.get(sel);
+      if (sh) pills.push({ cc: `US-${sel}`, lat: sh.anchor[1], lng: sh.anchor[0], name: sel, price: "No fare", color: colorFor(null), kind: "selected", rank: -2 });
+    }
+  }
   if (selected && !pills.some((p) => p.cc === selected) && world.shapes.has(selected)) {
     const [lng, lat] = world.shapes.get(selected)!.anchor;
     pills.push({ cc: selected, lat, lng, name: countryShort(selected), price: "No fare", color: colorFor(null), kind: "selected", rank: -2 });
@@ -290,7 +376,9 @@ function updatePills() {
 // ---- rendering -----------------------------------------------------------------------------------
 function render() {
   const c = state.card;
-  if (!c) {
+  if (!c && FLAGS.leaderboard && board.open) {
+    bodyEl.innerHTML = board.html();
+  } else if (!c) {
     bodyEl.innerHTML = homeHtml({
       view: state.view,
       shown: shown(),
@@ -298,14 +386,21 @@ function render() {
       flex: state.flex,
       globe: state.globe,
       fares: state.fares,
+      states: statesOn() && state.statesDoc ? statesShown() : null,
+      months: monthChips(),
       loading: state.loading,
       error: state.error,
       cached: state.cached,
       fixtures: usingFixtures(),
     });
+    if (FLAGS.leaderboard && state.view === "anywhere") bodyEl.querySelector(".seg-trip")?.insertAdjacentHTML("afterend", board.entryHtml());
   } else if (c.kind === "country") {
     const extraHtml = FLAGS.dateGrid ? gridSectionHtml(c.cc, state.dates ? { depart: state.dates.d, return: state.dates.r } : null) : "";
     bodyEl.innerHTML = countryHtml({ ...c, globeFare: globeFareFor(c.cc), noWayHome: noWayHomeFor(c.cc), dated: datedFor(c.cc), extraHtml });
+  } else if (c.kind === "state") {
+    bodyEl.innerHTML = stateHtml({ st: c.st, doc: state.statesDoc, shown: statesShown().get(c.st) ?? null, filter: state.dates, loading: state.statesLoading });
+  } else if (c.kind === "trip") {
+    bodyEl.innerHTML = `<div class="tb">${tripBuilder.html()}</div>`;
   } else {
     bodyEl.innerHTML = antipodeHtml(c);
   }
@@ -348,7 +443,9 @@ async function loadHome() {
     if (seq !== loadSeq) return;
     state.globe = g.data;
     state.cached = g.cached;
+    board.reset(g.data);
     state.fares = listFares();
+    if (FLAGS.offline) showFreshness(g.data, g.cached, usingFixtures());
   } catch (e) {
     if (seq !== loadSeq) return;
     state.error = navigator.onLine ? "The fare service didn't answer." : "You're offline.";
@@ -366,7 +463,11 @@ async function loadHome() {
  * The Anywhere list (ui/src/selection.ts): every country with a complete trip, ranked cheapest first.
  */
 function listFares(): Fare[] {
-  return state.globe ? homeList(shown()) : [];
+  if (!state.globe) return [];
+  const ranked = homeList(shown());
+  if (!statesOn() || !state.statesDoc) return ranked;
+  // US states (DC round trips only): ranked with the countries, cheapest first.
+  return mergeByPrice(ranked, stateListFares(statesShown()));
 }
 
 function globeFareFor(cc: string): Fare | null {
@@ -411,6 +512,11 @@ async function openCountry(cc: string, opts: { fly?: boolean } = {}) {
   updatePills();
   updateRotation();
   if (opts.fly !== false) flyToCountry(cc);
+  if (FLAGS.priceHistory)
+    void loadHistory(cc).then(() => {
+      const c = state.card as Card;
+      if (c && c.kind === "country" && c.cc === cc) render();
+    });
   if (FLAGS.dateGrid) {
     loadGrid(cc, { fixtures: usingFixtures() }).then(() => {
       if (state.card?.kind === "country" && state.card.cc === cc) render();
@@ -439,12 +545,18 @@ async function openAntipode() {
   updatePills();
   updateRotation();
   globe.flyTo(ANTIPODE.lat, ANTIPODE.lng, globe.altitudeForRadius(2600));
-  const [au] = await Promise.allSettled([api.country("AU", null), loadPlaces()]);
+  const [au, , progress] = await Promise.allSettled([
+    api.country("AU", null),
+    loadPlaces(),
+    FLAGS.antipodeProgress ? loadProgress() : Promise.resolve(null),
+  ]);
   const card = state.card as Card;
   if (card?.kind !== "antipode") return;
   const auFares = au.status === "fulfilled" ? au.value.data.fares.filter((f) => !f.oneWay) : [];
   if (au.status === "fulfilled") card.asOf = au.value.data.asOf;
-  const perth = auFares.filter((f) => f.destAirport === "PER" || f.destCity === "PER").sort((a, b) => a.price - b.price)[0] ?? null;
+  const perth = auFares.filter((f) => (f.destAirport === "PER" || f.destCity === "PER")).sort((a, b) => a.price - b.price)[0] ?? null;
+  // No estimates on the antipode card (Chase, Dec 13): only real observed fares, and two-ticket rungs whose
+  // tickets are both real.
   const pool = [
     ...auFares,
     ...(state.fares ?? []),
@@ -453,8 +565,57 @@ async function openAntipode() {
   card.perth = perth;
   card.closest = perth ? null : byKmToGo(pool)[0] ?? null;
   card.ladder = ladderRungs(pool);
+  if (FLAGS.antipodeProgress) {
+    const doc = progress.status === "fulfilled" ? progress.value : null;
+    card.progressHtml = progressHtml(progressView(doc, pool, airportLatLng));
+  }
   card.loading = false;
   render();
+}
+
+/** US state card (FLAGS.usStates). */
+function openState(st: string) {
+  if (!statesOn()) return;
+  if (!state.card) state.savedPov = globe.g.pointOfView();
+  state.card = { kind: "state", st };
+  sheet.setHalfHeight(496);
+  render();
+  sheet.snap("half");
+  repaint();
+  updatePills();
+  updateRotation();
+  flyToState(st);
+}
+
+function flyToState(st: string, fly = true) {
+  const sh = statesGeo?.shapes.get(st);
+  if (!sh) return;
+  const [lng, lat] = sh.anchor;
+  const fare = statesShown().get(st) ?? null;
+  globe.setRoute(fare ? { arcs: [{ from: [ORIGIN.lat, ORIGIN.lng], to: [lat, lng], style: "solid" }], ground: [], nodes: [] } : null);
+  if (!fly) return;
+  globe.flyTo(lat, lng, Math.max(globe.altitudeForRadius(200), Math.min(globe.g.pointOfView().altitude, globe.defaultAltitude())));
+}
+
+/** FLAGS.usStates: load the state shapes and fares, then put them on the globe and in the list. */
+async function loadStates() {
+  if (!FLAGS.usStates) return;
+  state.statesLoading = true;
+  const [geo, doc] = await Promise.allSettled([loadStatesGeo(), api.states()]);
+  state.statesLoading = false;
+  if (geo.status === "fulfilled") statesGeo = geo.value;
+  else console.warn("[antipode] US states shapes didn't load", geo.reason);
+  if (doc.status === "fulfilled") state.statesDoc = doc.value.data;
+  applyStatesOverlay();
+  refreshAll();
+}
+
+function applyStatesOverlay() {
+  if (!painter || !statesGeo) return;
+  painter.setOverlay(
+    [...statesGeo.shapes.values()].map((s) => ({ id: s.st, features: s.features })),
+    statesGeo.borders,
+  );
 }
 
 function flyToCountry(cc: string, fly = true) {
@@ -487,12 +648,52 @@ function closeCard() {
   state.savedPov = null;
 }
 
+// ---- trip builder (FLAGS.tripBuilder, off by default) ------------------------------------------------
+const tripBuilder = new TripBuilder({
+  body: bodyEl,
+  sheet: (px, detent) => {
+    sheet.setHalfHeight(px);
+    sheet.snap(detent);
+  },
+  route: (r, fit) => {
+    globe.setRoute(r);
+    if (fit && fit.length > 1) globe.fit(fit, 900, 0.9);
+  },
+  coords: (code) => {
+    const p = placeSync(code);
+    return p ? [p[0], p[1]] : null;
+  },
+  origin: [ORIGIN.lat, ORIGIN.lng],
+  close: () => closeCard(),
+  toast: (text) => toast(text),
+  today: () => new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" }),
+  openUrl: (url) => void window.open(url, "_blank", "noopener"),
+  online: () => navigator.onLine,
+});
+
+function openTripBuilder(trips: boolean) {
+  if (!state.card) state.savedPov = globe.g.pointOfView();
+  state.card = { kind: "trip" };
+  document.body.classList.add("card-open");
+  loadPlaces().catch(() => {});
+  if (trips) void tripBuilder.openTrips();
+  else tripBuilder.openBuilder();
+  updatePills();
+  updateRotation();
+}
+
 // ---- events --------------------------------------------------------------------------------------
 bodyEl.addEventListener("click", (e) => {
+  if (state.card?.kind === "trip" && tripBuilder.onClick(e)) return;
   const t = (e.target as HTMLElement).closest<HTMLElement>("[data-action]");
   if (!t) return;
   const a = t.dataset.action;
   switch (a) {
+    case "plan-trip":
+    case "saved-trips":
+      if (!FLAGS.tripBuilder) return;
+      openTripBuilder(a === "saved-trips");
+      break;
     case "view": {
       const v = t.dataset.view as View;
       if (v === state.view) return;
@@ -503,6 +704,10 @@ bodyEl.addEventListener("click", (e) => {
     case "open":
       e.preventDefault();
       openCountry(t.dataset.cc!);
+      break;
+    case "state":
+      e.preventDefault();
+      openState(t.dataset.st!);
       break;
     case "close":
       closeCard();
@@ -521,6 +726,13 @@ bodyEl.addEventListener("click", (e) => {
     case "retry":
       loadHome();
       break;
+    case "when-month": {
+      // Anywhere by month (FLAGS.monthPicker): "" = any time (clears the filter), else the whole month.
+      if (!FLAGS.monthPicker) return;
+      const ym = t.dataset.ym ?? "";
+      setDates(/^\d{4}-\d{2}$/.test(ym) ? monthFilter(ym) : null);
+      break;
+    }
     case "flex": {
       const flex: Flex = parseFlex(t.dataset.flex);
       state.flex = flex;
@@ -542,11 +754,29 @@ bodyEl.addEventListener("click", (e) => {
       setVisited(cc, !isVisited(cc));
       break;
     }
+    case "leaderboard":
+      board.show(state.globe);
+      break;
+    case "leaderboard-close":
+      board.hide();
+      break;
+    case "leaderboard-all":
+      board.showAll();
+      break;
+    case "leaderboard-retry":
+      board.retry(state.globe);
+      break;
   }
 });
 
+// Trip builder: typing, Enter in the composer, form submit (only while its sheet is open).
+bodyEl.addEventListener("input", (e) => void (state.card?.kind === "trip" && tripBuilder.onInput(e)));
+bodyEl.addEventListener("keydown", (e) => void (state.card?.kind === "trip" && tripBuilder.onKeydown(e)));
+bodyEl.addEventListener("submit", (e) => void (state.card?.kind === "trip" && tripBuilder.onSubmit(e)));
+
 // Native date fields (iOS shows its own picker; "change" fires when it closes).
 bodyEl.addEventListener("change", (e) => {
+  if (state.card?.kind === "trip" && tripBuilder.onChange(e)) return;
   const t = e.target as HTMLInputElement;
   const key = t.dataset?.date;
   if (!key) return;
@@ -587,7 +817,7 @@ function renderLayers() {
     <label class="lp-row"><span>Visited overlay</span><input type="checkbox" class="switch" data-layer="overlay" ${on ? "checked" : ""} ${
       FLAGS.visited ? "" : "disabled"
     }></label>
-    <div class="lp-sub">${visitedCount()} visited · stored on this device</div>
+    <div class="lp-sub">${visitedCount()} visited · stored on this device${FLAGS.twists && beenThereCount() ? ` · ${beenThereCount()} been there (config)` : ""}</div>
     ${
       pendingImport
         ? `<div class="lp-confirm"><div>Import ${pendingImport.length} ${pendingImport.length === 1 ? "country" : "countries"}?</div>
@@ -674,12 +904,15 @@ async function boot() {
   renderChip();
   loadHome();
   loadDates(); // a date filter from the URL (?d=...) survives a PWA restart
+  loadMonths(); // FLAGS.monthPicker only
+  loadStates(); // FLAGS.usStates only
   loadPlaces().then(() => state.card && render());
   try {
     const [w, img] = await Promise.all([loadWorld(), loadImage("/generated/textures/standard-2048.jpg")]);
     world = w;
     baseImage = img;
     painter = createPainter(w, textureWidth());
+    applyStatesOverlay();
     repaint();
     updatePills();
     $("#splash")?.classList.add("gone");
@@ -696,10 +929,29 @@ async function boot() {
     toast("Couldn't load the map");
     $("#splash")?.classList.add("gone");
   }
+  if (FLAGS.twists) mountTwistsUi();
   // Deep link: #/country/PT
   const m = location.hash.match(/^#\/country\/([A-Za-z]{2,3})$/);
   if (m) openCountry(m[1]);
 }
+/** Backlog twists (FLAGS.twists, off by default): surprise me + weekend escapes buttons. */
+function mountTwistsUi() {
+  mountTwists({
+    candidates: () => [...shown()].flatMap(([cc, s]) => (s.fare && !NOT_A_DESTINATION.has(cc) ? [{ cc, fare: s.fare }] : [])),
+    visited: () => new Set([...visitedSet(), ...beenThereSet()]),
+    loadMonths: async (months) => {
+      const got = await Promise.allSettled(months.map((m) => api.dates(m)));
+      return got.map((r) => (r.status === "fulfilled" ? r.value.data : null));
+    },
+    openCountry: (cc) => openCountry(cc),
+    openTrip: (cc, d, r) => {
+      setDates({ d, r, flex: 0 });
+      openCountry(cc);
+    },
+    toast,
+  });
+}
+
 boot();
 
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
@@ -707,6 +959,10 @@ if ("serviceWorker" in navigator && import.meta.env.PROD) {
     navigator.serviceWorker.register("/sw.js").catch((e) => console.warn("SW registration failed", e));
   });
 }
+if (import.meta.env.PROD) {
+  if (FLAGS.offline) startOffline();
+  else stopOffline();
+}
 
 // Debug handle for the console and screenshot tests.
-(window as unknown as { antipode: unknown }).antipode = { state, openCountry, globe: () => globe, rebuildGlobe, sheet, countryName, isRareFind };
+(window as unknown as { antipode: unknown }).antipode = { state, openCountry, openState, globe: () => globe, rebuildGlobe, sheet, countryName, isRareFind };

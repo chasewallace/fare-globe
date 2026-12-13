@@ -25,7 +25,7 @@ export const ENDPOINTS = {
   /** Inbound seed: densest destination-only source (82 intl cities for one month). */
   inSeed: "/aviasales/v3/get_latest_prices", // destination=HOME, period_type=month, group_by=directions, one_way=true
   /** Catch-alls: one row per far-end city for the whole year (160 intl inbound cities in one call). */
-  catchAll: "/v2/prices/latest", // origin|destination=HOME, period_type=year, one_way=true
+  catchAll: "/v2/prices/latest", // origin|destination=HOME, period_type=year; one_way=true, plus one_way=false outbound
   /** Per-route calendar: no departure_at returns every cached date for the route in one call. */
   route: "/aviasales/v3/prices_for_dates", // origin, destination, one_way=true, unique=false
 } as const;
@@ -49,6 +49,11 @@ export const SEARCH = {
   recheckEmptyDays: 10,
   /** pages per prices_for_dates call when a response comes back capped at LIMIT rows */
   maxPages: 3,
+  /**
+   * Return-leg fill (city -> WAS, one-way) for countries with an outbound fare and no fare home, run before the
+   * outbound fill. Dec 13 cache: 43 such countries, 29 never asked per route (docs/coverage.md).
+   */
+  returnMax: 100,
 } as const;
 
 /** Weak price rule (Duet): single observation AND >= 40% above the median of the 5 nearest countries with fares. */
@@ -72,6 +77,64 @@ export const MAX_PAIR_KM = 2500;
  *   (Channel Tunnel) skip the path check.
  */
 export const GROUND = { minSavingsUsd: 500, maxKm: 2000, maxDetour: 1.5, detourSlackKm: 50 } as const;
+/**
+ * Trip builder search engine (src/tripbuilder/engine.ts, docs/trip-builder-spec.md §5). Separate from TRIPS
+ * (which is shared text across the trip-builder branches) so the branches merge cleanly.
+ * - pairOneWays: allow a trip whose way out of DC and way home are two separate real one-way fares
+ *   ("2 tickets"). Chase confirmed on Dec 13 that two real observed one-ways make a complete trip. false = the
+ *   DC legs must sit on round-trip tickets (inner one-ways between places are still allowed).
+ * - staleAfterDays / staleUsdPerDay / staleCapDays: rank penalty for old fares (§5.3).
+ * - selfTransferUsd: rank penalty per self-transfer (overnight connection on separate tickets).
+ * - viaHubs: connection cities tried when no direct fare covers a hop between two places (§6.2 step 3).
+ * - maxHubWaitDays / maxRejoinDays / maxHomeGapDays: how long a connection, a return to the round-trip city,
+ *   or a night at home between two DC round trips may last.
+ * - alternatives: how many alternatives after the best trip; maxCandidates: search safety cap.
+ */
+export const TRIP_ENGINE = {
+  pairOneWays: true,
+  staleAfterDays: 7, staleUsdPerDay: 5, staleCapDays: 30,
+  selfTransferUsd: 40,
+  viaHubs: ["LAX", "SFO", "SEA"],
+  maxHubWaitDays: 2, maxRejoinDays: 2, maxHomeGapDays: 3,
+  alternatives: 3, maxCandidates: 50_000, maxWaitingFor: 12,
+} as const;
+/**
+ * Dates pull (docs/dates-anywhere.md, src/datespull.ts). Denser real date calendars for countries that already
+ * have a fare, so the date filter and the Anywhere-by-month list have more than one date pair per month.
+ * OFF by default: the nightly spends nothing new until Chase turns it on (`enabled: true`, or `--dates` on the
+ * export). Two parts, both only when enabled:
+ * - denseSweep: the outbound sweep asks `unique=false` (every cached date to every destination) instead of
+ *   `unique=true` (one row per destination per month). Same calls; pages when a response is capped at 1,000.
+ * - per-route calendars: `prices_for_dates` with origin and destination and no `departure_at` (every cached
+ *   date for the route, all months at once), for the cheapest countries first, `citiesPerCountry` cities each:
+ *   round trip from WAS, one-way home (X -> WAS, includes BWI arrivals), one-way out from WAS, round trip from
+ *   BWI where BWI fares were seen. A cell with rows is asked again after `recheckHours`, an empty one after
+ *   `recheckEmptyDays`. At most `nightlyMax` calls, taken out of the fill (4% yield on Dec 13).
+ * - refresh runs (`--refresh`, the refresh workflow): only the `refreshTop` cheapest countries' cells that are
+ *   `refreshHours` old, at most `refreshMax` calls a run, so the trips at the top of the list are re-read from
+ *   the cache several times a day. They share the UTC day's ledger with the nightly (850 a day in total).
+ */
+export const DATES_PULL = {
+  enabled: false,
+  denseSweep: true,
+  nightlyMax: 300,
+  citiesPerCountry: 2,
+  recheckHours: 20,
+  recheckEmptyDays: 7,
+  refreshTop: 30,
+  refreshHours: 5,
+  refreshMax: 60,
+} as const;
+
+/**
+ * Freshness (docs/dates-anywhere.md). Fares are cached quotes from other people's searches, 0-7 days old when
+ * pulled and kept in SQLite for RETENTION_DAYS. With `enabled`, the export only builds trips from fares found
+ * within `maxAgeDays` (every piece of a "2 tickets" trip included), so older quotes are hidden, not shown
+ * dimmed. History and the rotation still keep everything. OFF by default (today's behaviour: shown with age).
+ * Dec 13 snapshot: round trips from DC reach 99 countries at <= 7 days, 77 at <= 4, 71 at <= 3, 56 at <= 2.
+ */
+export const FRESH = { enabled: false, maxAgeDays: 3 } as const;
+
 export const NEAR_MONTHS = 6; // months 0..5 refresh daily, the rest twice a week
 export const MONTHS_AHEAD = 12;
 
@@ -84,3 +147,54 @@ export const HUBS = [
   "DXB", "DOH", "AUH", "TLV", "AMM", "CAI", "CMN", "RAK", "ADD", "NBO", "JNB", "CPT", "LOS", "ACC", "DKR",
   "DEL", "BOM", "SYD", "MEL", "AKL",
 ];
+
+/**
+ * Non-DC origins (docs/nondc-prices.md, src/nondc.ts). Real cached Travelpayouts fares that START outside DC
+ * (e.g. HNL -> Tokyo), pulled so the trip builder can price whole trips that start and end in DC from real
+ * fares only. A non-DC fare is never shown on its own: the globe, country, combo and date exports ignore
+ * every fare without DC at one end (test/nondc.test.ts checks this).
+ *
+ * Budget: at most `nightlyMax` calls a night, taken out of the outbound fill (lowest yield: 29 of 689 cells
+ * returned fares on Dec 13). The phase runs after phase 1 and before the fill, inside BUDGET.dailyScheduled.
+ * - sweep origins: 12 monthly `prices_for_dates` sweeps (no destination, unique=false: every cached date to
+ *   every destination), near months daily, far months twice a week, plus a year catch-all daily.
+ * - catchall origins: the year catch-all only (`/v2/prices/latest`, one row per destination), daily.
+ * - routes: per-route calls (no departure_at = every cached date), re-asked after 3 days with rows, 10 empty.
+ * One-ways only: every leg the trip builder chains is its own ticket, and a non-DC round trip would also be
+ * picked up by the stitched rungs on the country cards (src/stitched.ts), which is a display change.
+ *
+ * Feature flag: `enabled` is OFF by default, so the nightly spends nothing on non-DC origins until Chase turns
+ * it on (set `enabled: true`, or pass `--nondc` to the export). `--no-nondc` forces it off either way.
+ */
+export const NONDC = {
+  enabled: false,            // off by default like every feature since v1; the trip builder's saved-trip needs still run when TRIPS.enabled
+  nightlyMax: 60,
+  origins: [
+    { city: "HNL", mode: "sweep" }, // Honolulu: the trip builder's Hawaii -> Asia case
+    { city: "OGG", mode: "catchall" }, // Maui
+    { city: "KOA", mode: "catchall" }, // Kona
+    { city: "LIH", mode: "catchall" }, // Lihue
+    { city: "LAX", mode: "catchall" }, // via-hub fallback for Hawaii -> Asia (trip-builder spec §6.2)
+    { city: "SFO", mode: "catchall" },
+    { city: "SEA", mode: "catchall" },
+  ],
+  /** Targeted routes, for pairs the sweeps may miss: Honolulu to the "Japan or nearby" region cities. */
+  routes: [{ from: "HNL", to: ["TYO", "OSA", "SEL", "TPE", "MNL", "SGN", "HAN"] }],
+  /** a daily cell counts as due this long before a full day has passed (the nightly start time drifts) */
+  dueSlackHours: 3,
+} as const satisfies {
+  enabled: boolean;
+  nightlyMax: number;
+  origins: readonly { city: string; mode: "sweep" | "catchall" }[];
+  routes: readonly { from: string; to: readonly string[] }[];
+  dueSlackHours: number;
+};
+
+export const TRIPS = {
+  enabled: false,            // backend half of the flag (§9)
+  nightlyMax: 120,           // all saved trips together
+  perTripMax: 30,            // one trip per night
+  dailyUntilDays: 60,        // trips whose first departure is within 60 days: every night; else every 2nd night
+  altMinNetSavingsUsd: 100, driveUsdPerHour: 25,
+  alertPct: 0.10, alertUsd: 75,
+} as const;

@@ -1,5 +1,6 @@
 // Generates the static assets the UI needs into ui/public/generated/ (gitignored):
 //  - countries-50m.json: world-atlas countries (Natural Earth 50m) with ISO alpha-2 ids
+//  - us-states-10m.json: the 50 US states (ui/data, us-atlas via scripts/build-us-states.ts), for FLAGS.usStates
 //  - places.json: IATA code -> [lat, lon, countryCode] from data/geo.json (for arcs and layovers)
 //  - textures/standard-{2048,4096}.jpg copied from design/
 // Run automatically by `npm run dev` and `npm run build`.
@@ -27,6 +28,9 @@ for (const g of topo.objects.countries.geometries) {
 }
 delete topo.objects.land;
 writeFileSync(join(out, "countries-50m.json"), JSON.stringify(topo));
+
+// 1b. US states (loaded by the UI only when the usStates flag is on)
+copyFileSync(join(root, "ui", "data", "us-states-10m.json"), join(out, "us-states-10m.json"));
 
 // 2. Places
 const geo = JSON.parse(readFileSync(join(root, "data", "geo.json"), "utf8"));

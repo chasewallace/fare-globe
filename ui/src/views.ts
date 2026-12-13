@@ -27,24 +27,20 @@ import { countryOfAirport, placeSync } from "./geo";
 import { countryRef, stateDeptUrl, stopoverPrograms, visaText } from "./ref";
 import { optionDelta, pinnedRareFind, rareFindLabel, tagsFor, type Tag } from "./rules";
 import { bandFor, colorFor } from "./scale";
+import { FLAGS } from "../../src/flags";
+import { historyFor, historyModel, priceHistoryHtml } from "./history";
 import { NO_WAY_HOME, ticketsLabel, type Shown } from "./shown";
 import type { DateFilter, Flex } from "./dates";
 import type { CountryResponse, Coverage, Fare, GlobeResponse, Option, Structure } from "./types";
 import { isVisited } from "./visited";
+import { US_STATES, usStateName } from "../../src/us-states";
+import { activeMonth, monthChipsHtml, rowLiveHtml, type MonthChip } from "./when";
+
+// The one flags list lives in src/flags.ts; re-exported here so existing imports keep working.
+export { FLAGS };
 
 export type View = "anywhere" | "country" | "dates";
 
-export const FLAGS = {
-  // v1 additions; each can be switched off without breaking the rest (?flags=-visa,-chains ...)
-  visited: true,
-  visa: true,
-  bestMonths: true,
-  layovers: true,
-  deals: true,
-  ladder: true,
-  // Off by default; on with ?flags=dateGrid. Per-destination calendar grid of stored round trips (ui/src/date-grid).
-  dateGrid: false,
-};
 
 const AIRPORT_NAMES: Record<string, string> = {
   IAD: "Washington Dulles",
@@ -75,7 +71,7 @@ export function fareTags(f: Fare): Tag[] {
     countryOfAirport: FLAGS.layovers ? countryOfAirport : undefined,
     programs: FLAGS.layovers ? stopoverPrograms() : undefined,
   });
-  return tags.filter((t) => (t.kind === "deal" ? FLAGS.deals : true));
+  return tags.filter((t) => (t.kind === "deal" ? FLAGS.deals : t.kind === "rare" || t.kind === "unverified" ? FLAGS.rareFind : true));
 }
 
 /**
@@ -102,7 +98,7 @@ export function ageLine(
 }
 
 /** Check live + Compare links for one fare, as ageLine options. */
-const fareLinks = (f: Fare) => {
+export const fareLinks = (f: Fare) => {
   const l = checkLinks(f);
   return { url: l.check, compare: l.compare };
 };
@@ -118,7 +114,7 @@ export function kmLine(f: Fare): string {
   return km == null ? "" : `${formatKmToGo(km)} to go`;
 }
 
-const dot = (price: number | null | undefined) => `<span class="band-dot" style="--c:${colorFor(price)}"></span>`;
+export const dot = (price: number | null | undefined) => `<span class="band-dot" style="--c:${colorFor(price)}"></span>`;
 
 // ---- home -------------------------------------------------------------------------------------
 
@@ -131,6 +127,10 @@ export interface HomeModel {
   flex: Flex;
   globe: GlobeResponse | null;
   fares: Fare[] | null; // ranked list for Anywhere/Dates
+  /** month chips on the Anywhere list (FLAGS.monthPicker); absent = no chips */
+  months?: MonthChip[] | null;
+  /** each US state's shown fare (FLAGS.usStates on and states.json loaded); listed in the Country index */
+  states?: Map<string, Fare | null> | null;
   loading: boolean;
   error: string | null;
   cached: boolean;
@@ -171,12 +171,13 @@ export function homeHtml(m: HomeModel): string {
   }`;
   let body = "";
   if (m.view === "dates") body += dateSheet(m.dates, m.flex);
+  if (m.view === "anywhere" && FLAGS.monthPicker && m.months) body += monthChipsHtml(m.months, activeMonth(m.dates));
   if (m.error && !m.fares) {
     body += `<div class="empty"><div class="empty-title">Couldn't load fares</div><div class="empty-sub">${esc(
       m.error,
     )}</div><button type="button" class="link" data-action="retry">Try again</button></div>`;
   } else if (m.view === "country") {
-    body += countryIndex(m.shown, m.globe?.coverage);
+    body += countryIndex(m.shown, m.globe?.coverage) + (m.states ? stateIndex(m.states) : "");
   } else if (m.loading && !m.fares) {
     body += `<div class="footnote">Loading fares…</div>` + skeletonRows(6);
   } else if (m.view === "dates" && !m.dates) {
@@ -184,11 +185,17 @@ export function homeHtml(m: HomeModel): string {
   } else if (m.fares && !m.fares.length) {
     body += `<div class="empty"><div class="empty-title">${m.dates ? "Nothing seen for these dates" : "No fares"}</div><div class="empty-sub">${m.dates ? "Try a wider window or another month" : ""}</div></div>`;
   } else if (m.fares) {
-    const rare = pinnedRareFind(m.fares);
+    const rare = FLAGS.rareFind ? pinnedRareFind(m.fares) : null;
     if (rare) body += rareSlotHtml(rare);
     body += `<ol class="rank-list">${m.fares.map((f, i) => rowHtml(f, i + 1)).join("")}</ol>`;
   }
-  return segmented(m.view) + meta + body;
+  return segmented(m.view) + meta + tripEntry() + body;
+}
+
+/** "Plan a trip" and "Trips" on home, only with the tripBuilder flag on. */
+export function tripEntry(): string {
+  if (!FLAGS.tripBuilder) return "";
+  return `<div class="tb-entry"><button type="button" class="tb-plan" data-action="plan-trip"><span class="tb-mag" aria-hidden="true"></span>Plan a trip</button><button type="button" class="link small" data-action="saved-trips">Trips</button></div>`;
 }
 
 function skeletonRows(n: number) {
@@ -198,17 +205,22 @@ function skeletonRows(n: number) {
 export function rowHtml(f: Fare, rank: number | null): string {
   const tags = fareTags(f).slice(0, 2);
   const sub = `${esc(f.originAirport)} · ${esc(formatDateRange(f.depart, f.return))}`;
-  return `<li><button type="button" class="row" data-action="open" data-cc="${esc(f.countryCode)}">
+  // A US state row (FLAGS.usStates) opens the state card; everything else opens a country.
+  const target = f.state ? `data-action="state" data-st="${esc(f.state)}"` : `data-action="open" data-cc="${esc(f.countryCode)}"`;
+  // liveCheck: the fare's age on the row, and a live search for the same trip and dates under it (a link
+  // can't sit inside the row's button, so it follows it in the same list item).
+  const live = FLAGS.liveCheck ? rowLiveHtml(f) : { age: "", link: "" };
+  return `<li${live.link ? ` class="has-live"` : ""}><button type="button" class="row" ${target}>
     <span class="rank">${rank ?? "·"}</span>
-    <span class="main"><span class="name">${esc(countryName(f.countryCode))}</span><span class="sub">${tags
+    <span class="main"><span class="name">${esc(f.state ? usStateName(f.state) : countryName(f.countryCode))}</span><span class="sub">${tags
       .filter((t) => t.kind === "deal")
       .map(tagHtml)
       .join("")}<span>${sub}</span>${tags
       .filter((t) => t.kind !== "deal")
       .map((t) => `<span class="tag tag-${t.kind}">${esc(t.text)}</span>`)
-      .join("")}${ticketsTag(f)}${weakTag(f)}</span></span>
+      .join("")}${ticketsTag(f)}${weakTag(f)}${live.age}</span></span>
     <span class="right">${dot(f.price)}<span class="price">${esc(formatPrice(f.price))}</span></span>
-  </button></li>`;
+  </button>${live.link}</li>`;
 }
 
 /** The one rare-find row above the ranked list: set apart, no rank number. */
@@ -247,6 +259,19 @@ function countryIndex(shown: Map<string, Shown>, coverage?: Coverage): string {
     .join("");
   const cov = coverageText(coverage);
   return `<div class="caption">Tap a country on the globe, or pick one</div>${cov ? `<div class="footnote muted">${esc(cov)}</div>` : ""}<ol class="rank-list index">${rows}</ol>`;
+}
+
+/** US states A–Z under the countries (FLAGS.usStates): each state's real round trip or "No fare". */
+function stateIndex(states: Map<string, Fare | null>): string {
+  const rows = US_STATES.map((st) => {
+    const f = states.get(st.code) ?? null;
+    return `<li><button type="button" class="row row-compact" data-action="state" data-st="${st.code}">
+        <span class="main"><span class="name">${esc(st.name)}</span></span>
+        <span class="right">${dot(f?.price)}<span class="price${f ? "" : " none"}">${f ? esc(formatPrice(f.price)) : "No fare"}</span></span>
+      </button></li>`;
+  }).join("");
+  const n = [...states.values()].filter(Boolean).length;
+  return `<div class="caption">US states</div><div class="footnote muted">Round-trip fares for ${n} of ${US_STATES.length} states</div><ol class="rank-list index">${rows}</ol>`;
 }
 
 /**
@@ -343,6 +368,7 @@ export function countryHtml(m: CountryModel): string {
     if (fare.unusual) html += `<div class="soft-flag">Unusually cheap, check live before you plan around it</div>`;
     const tags = fareTags(fare);
     if (tags.length) html += `<div class="tags">${tags.map(tagHtml).join("")}</div>`;
+    if (FLAGS.priceHistory) html += priceHistoryHtml(historyModel(historyFor(cc) ?? null, fare, !!dated));
     html += piecesHtml(fare, asOf);
   } else if (dated?.nothing) {
     html += `<div class="nofare"><div class="nofare-title">${esc(dated.nothing)}</div><div class="sub">Clear the dates to see it, or widen the window.</div></div>`;
@@ -436,7 +462,7 @@ export function piecesHtml(f: Fare, asOf: string | null): string {
 /** One ticket's Check live: its Aviasales link when it has one, else a one-way Google Flights search. */
 const aviasalesOr = (p: Fare) => checkLinks({ ...p, trip: undefined }).check ?? googleFlightsLink(p);
 
-function routeLine(f: Fare): string {
+export function routeLine(f: Fare): string {
   return `<div class="route-line"><div class="rl-end"><div class="code">${esc(f.originAirport)}</div><div class="rl-name">${esc(
     AIRPORT_NAMES[f.originAirport] ?? "Washington",
   )}</div></div><div class="rl-mid"><span class="rl-plane">✈</span></div><div class="rl-end right"><div class="code">${esc(
@@ -501,6 +527,8 @@ export interface AntipodeModel {
   closest: Fare | null;
   /** Antipode Ladder rungs, cheapest first */
   ladder: LadderRung[];
+  /** Antipode progress block (ui/src/progress/), shown under the header when FLAGS.antipodeProgress is on */
+  progressHtml?: string;
 }
 
 export interface LadderRung {
@@ -537,6 +565,7 @@ const PERTH = { destAirport: "PER", destCity: "PER" };
 
 export function antipodeHtml(m: AntipodeModel): string {
   let html = cardHeader("Antipode", "38.907° S, 102.963° E · Indian Ocean", null);
+  if (FLAGS.antipodeProgress && m.progressHtml) html += m.progressHtml;
   const perthKm = kmToGo(PERTH, placeLatLng);
   const perthKmText = perthKm != null ? `${formatKmToGo(perthKm)} from the antipode` : "";
   if (m.perth) {
