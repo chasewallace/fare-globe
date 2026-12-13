@@ -8,12 +8,13 @@ import { fetchedText, formatPrice } from "./format";
 import { countryAt, loadPlaces, loadWorld, nearestCountry, ORIGIN, placeSync, type World } from "./geo";
 import { GlobeView, type GlobeViewOptions, type Pill, type RouteDraw } from "./globe";
 import { createPainter, type CountryStyle, type Painter } from "./paint";
-import { dedupeByCountry, isRareFind } from "./rules";
+import { isRareFind } from "./rules";
+import { homeList } from "./selection";
 import { cheapCutoff, colorFor, GLOBE_OLD_FARE_DAYS, isDeal, withAlpha } from "./scale";
 import { Sheet } from "./sheet";
 import { buildRoute, groundCombos } from "./trip";
 import { cheapestMatches, chipText, DEFAULT_FLEX, matches, monthsFor, nothingText, parseFilter, rowToFare, undatedCheapest, writeFilter, type DateFilter, type DatesFile, type Flex } from "./dates";
-import { otherTypeLabel, rankedShown, shownMap, type Shown, type TripType } from "./triptype";
+import { otherTypeLabel, shownMap, type Shown, type TripType } from "./triptype";
 import type { Combo, Fare, GlobeResponse, Stitched, Structure } from "./types";
 import {
   airportLatLng,
@@ -87,6 +88,8 @@ const state = {
   dateFiles: new Map<string, DatesFile | null>(),
   globe: null as GlobeResponse | null, // all dates
   fares: null as Fare[] | null,
+  /** countries with only the other trip type, listed after the ranked fares */
+  otherFares: [] as Fare[],
   loading: true,
   error: null as string | null,
   cached: false,
@@ -328,6 +331,7 @@ function render() {
       flex: state.flex,
       globe: state.globe,
       fares: state.fares,
+      otherFares: state.otherFares,
       loading: state.loading,
       error: state.error,
       cached: state.cached,
@@ -394,14 +398,17 @@ async function loadHome() {
 }
 
 /**
- * The ranked list (Anywhere): one row per country, fares of the selected trip type only, cheapest first.
- * Countries that only have the other type stay on the globe and in the Country index with their label,
- * but are not ranked against fares of a different kind.
+ * The Anywhere list (ui/src/selection.ts): fares of the selected trip type ranked cheapest first, then every
+ * country that only has the other type, unranked, with its label. Every country with a fare appears.
  */
 function listFares(): Fare[] {
-  if (!state.globe) return [];
-  const own = new Map([...shown()].filter(([, s]) => !s.otherType));
-  return dedupeByCountry(rankedShown(own, NOT_A_DESTINATION, 50).map((x) => x.fare));
+  if (!state.globe) {
+    state.otherFares = [];
+    return [];
+  }
+  const list = homeList(shown());
+  state.otherFares = list.otherType;
+  return list.ranked;
 }
 
 function globeFareFor(cc: string): Fare | null {

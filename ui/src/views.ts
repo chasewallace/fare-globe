@@ -165,6 +165,8 @@ export interface HomeModel {
   flex: Flex;
   globe: GlobeResponse | null;
   fares: Fare[] | null; // ranked list for Anywhere/Dates
+  /** countries with only the other trip type, listed after the ranked fares with their label */
+  otherFares?: Fare[];
   loading: boolean;
   error: string | null;
   cached: boolean;
@@ -221,12 +223,18 @@ export function homeHtml(m: HomeModel): string {
     body += `<div class="footnote">Loading fares…</div>` + skeletonRows(6);
   } else if (m.view === "dates" && !m.dates) {
     body += `<div class="footnote muted">Pick a departure date. Fares are matched on the dates seen in the last snapshot.</div>`;
-  } else if (m.fares && !m.fares.length) {
+  } else if (m.fares && !m.fares.length && !m.otherFares?.length) {
     body += `<div class="empty"><div class="empty-title">${m.dates ? "Nothing seen for these dates" : "No fares"}</div><div class="empty-sub">${m.dates ? "Try a wider window or another month" : ""}</div></div>`;
   } else if (m.fares) {
     const rare = pinnedRareFind(m.fares);
     if (rare) body += rareSlotHtml(rare);
-    body += `<ol class="rank-list">${m.fares.map((f, i) => rowHtml(f, i + 1, m.trip)).join("")}</ol>`;
+    if (m.fares.length) body += `<ol class="rank-list">${m.fares.map((f, i) => rowHtml(f, i + 1, m.trip)).join("")}</ol>`;
+    // Countries with only the other trip type: listed, unranked, with their label (never dropped).
+    if (m.otherFares?.length) {
+      body += `<div class="caption">${m.trip === "rt" ? "Only one-way fares seen" : "Only round-trip fares seen"}</div><ol class="rank-list other-type">${m.otherFares
+        .map((f) => rowHtml(f, null, m.trip))
+        .join("")}</ol>`;
+    }
   }
   return segmented(m.view) + meta + body;
 }
@@ -235,11 +243,11 @@ function skeletonRows(n: number) {
   return `<div class="skeleton">${Array.from({ length: n }, () => `<div class="sk-row"><i></i><i></i><i></i></div>`).join("")}</div>`;
 }
 
-export function rowHtml(f: Fare, rank: number, trip: TripType = "rt"): string {
+export function rowHtml(f: Fare, rank: number | null, trip: TripType = "rt"): string {
   const tags = fareTags(f).slice(0, 2);
   const sub = `${esc(f.originAirport)} · ${esc(formatDateRange(f.depart, f.return))}`;
   return `<li><button type="button" class="row" data-action="open" data-cc="${esc(f.countryCode)}">
-    <span class="rank">${rank}</span>
+    <span class="rank">${rank ?? "·"}</span>
     <span class="main"><span class="name">${esc(countryName(f.countryCode))}</span><span class="sub">${tags
       .filter((t) => t.kind === "deal")
       .map(tagHtml)
