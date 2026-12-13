@@ -175,73 +175,16 @@ export function bestMonthsText(months: number[]): string {
     .join(" · ");
 }
 
-/** Google Flights search link built from a fare (used when the backend gives no deep link). */
-export function googleFlightsLink(f: {
-  originAirport: string;
-  destAirport: string;
-  depart: string;
-  return: string | null;
-}): string {
-  const q = f.return
-    ? `Flights from ${f.originAirport} to ${f.destAirport} on ${f.depart} through ${f.return}`
-    : `One way flights from ${f.originAirport} to ${f.destAirport} on ${f.depart}`;
-  return `https://www.google.com/travel/flights?q=${encodeURIComponent(q)}`;
-}
-
-/** Google Flights multi-city search for a ticket made of several one-way legs. */
-export function googleFlightsMultiCity(legs: { originAirport: string; destAirport: string; depart: string }[]): string {
-  const parts = legs.map((l) => `${l.originAirport} to ${l.destAirport} on ${l.depart}`);
-  const q = `Multi-city flights ${parts.join(", ")}`;
-  return `https://www.google.com/travel/flights?q=${encodeURIComponent(q)}`;
-}
-
-const GF = /^https:\/\/www\.google\.com\/travel\/flights/;
-
-/**
- * Which site the primary "Check live" button opens (docs/antipode-v1.md). Aviasales carries the exact
- * fare the backend saw; Google Flights is the "Compare" button. If Aviasales links misbehave on iOS,
- * flip this to "google" and Google Flights becomes the only button.
- */
-export const CHECK_LIVE_PRIMARY: "aviasales" | "google" = "aviasales";
-
-/** Aviasales link for a fare's `link` path. Only a plain site-relative path is accepted. */
-export function aviasalesUrl(link: string | undefined): string | null {
-  if (!link || !link.startsWith("/") || link.startsWith("//") || /[\s\\]/.test(link)) return null;
-  return "https://www.aviasales.com" + link;
-}
-
-export interface CheckLinks {
-  check: string; // primary "Check live"
-  compare: string | null; // secondary "Compare"
-}
-
-/** "Check live" (Aviasales when the fare has a link) and "Compare" (Google Flights, same route and dates). */
-export function checkLinks(f: Parameters<typeof googleFlightsLink>[0] & { link?: string }): CheckLinks {
-  const gf = googleFlightsLink(f);
-  const av = CHECK_LIVE_PRIMARY === "aviasales" ? aviasalesUrl(f.link) : null;
-  return av ? { check: av, compare: gf } : { check: gf, compare: null };
-}
-
-/** Primary "Check live" URL for one fare. */
-export function checkLiveUrl(f: Parameters<typeof checkLinks>[0]): string {
-  return checkLinks(f).check;
-}
-
-/**
- * "Check live" for a trip option. A single round-trip ticket gets the plain route search; anything
- * made of several tickets gets a multi-city search. The backend's googleFlightsUrl wins when it is a
- * Google Flights URL.
- */
-export function optionCheckLiveUrl(o: {
-  structure: string;
-  googleFlightsUrl?: string;
-  legs: { originAirport: string; destAirport: string; depart: string; return: string | null }[];
-}): string | null {
-  if (o.googleFlightsUrl && GF.test(o.googleFlightsUrl)) return o.googleFlightsUrl;
-  if (!o.legs.length) return null;
-  if (o.legs.length === 1) return googleFlightsLink(o.legs[0]);
-  return googleFlightsMultiCity(o.legs);
-}
+// Link shapes moved to ./links (one module, one set of tests); re-exported for existing imports.
+export {
+  aviasalesUrl,
+  CHECK_LIVE_PRIMARY,
+  checkLinks,
+  checkLiveUrl,
+  googleFlightsLink,
+  optionCheckLiveUrl,
+} from "./links";
+export type { CheckLinks } from "./links";
 
 /**
  * Provenance line (docs/antipode-v1.md): market, seller, round trip or one way, and "only fare seen".

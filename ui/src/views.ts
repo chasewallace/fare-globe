@@ -13,18 +13,17 @@ import {
   formatKm,
   formatPopulation,
   formatPrice,
-  googleFlightsMultiCity,
   isSeenOld,
   joinLanguages,
   monthShort,
   nights,
   nightsLabel,
-  optionCheckLiveUrl,
   provenanceText,
   seenTag,
 } from "./format";
 import { AIRPORT_COORDS, formatKmToGo, isNested, kmToGo, ladder } from "./antipode";
 import { countryOfAirport, placeSync } from "./geo";
+import { GOOGLE_FLIGHTS, legsText, optionLink } from "./links";
 import { countryRef, stateDeptUrl, stopoverPrograms, visaText } from "./ref";
 import {
   FOUR_STRUCTURES,
@@ -116,7 +115,7 @@ export function fareTags(f: Fare): Tag[] {
 export function ageLine(
   asOf: string | null,
   seenDaysAgo: number | null | undefined,
-  opts: { estimate?: boolean; url?: string | null; compare?: string | null; extraTags?: Tag[] } = {},
+  opts: { estimate?: boolean; url?: string | null; compare?: string | null; extraTags?: Tag[]; legs?: string | null } = {},
 ): string {
   const old = isSeenOld(seenDaysAgo) || (opts.estimate && seenDaysAgo != null);
   const age = old
@@ -129,7 +128,15 @@ export function ageLine(
     opts.url,
     "Check live",
     "link checklive",
-  )}${extLink(opts.compare, "Compare", "link compare")}</div>`;
+  )}${extLink(opts.compare, "Compare", "link compare")}</div>${
+    opts.legs ? `<div class="legs-text">Search these flights on Google Flights: ${esc(opts.legs)}</div>` : ""
+  }`;
+}
+
+/** Check live for a trip option; several tickets open the Google Flights page with the legs as text. */
+function optionLinkOpts(o: Option): { url: string | null; legs: string | null } {
+  const l = optionLink(o);
+  return { url: l?.url ?? null, legs: l?.multiCity ? legsText(o.legs, (d) => formatDateRange(d, null)) : null };
 }
 
 /** Check live + Compare links for one fare, as ageLine options. */
@@ -416,7 +423,7 @@ function optionsList(options: Option[], asOf: string | null): string {
     .map(
       (o) => `<li class="opt"><div class="opt-main"><div class="opt-name">${esc(structureName(o))}</div>${ageLine(asOf, maxSeen(o), {
         estimate: o.estimate,
-        url: optionCheckLiveUrl(o),
+        ...optionLinkOpts(o),
       })}</div><div class="opt-right">${o.total == null ? `<span class="none">No recent fare</span>` : `<span class="opt-total">${esc(formatPrice(o.total, o.estimate))}</span>`}</div></li>`,
     )
     .join("")}</ol>`;
@@ -518,9 +525,9 @@ export function comboHtml(m: ComboModel): string {
   let html = cardHeader(title, sub, null, "back");
   if (!opt) {
     html += `<div class="nofare"><div class="nofare-title">No recent fare</div><div class="sub">Needs both flights</div>${extLink(
-      multiCityFor(c, null),
+      multiCityFor(c, null).url,
       "Multi-city ›",
-    )}</div>`;
+    )}<div class="legs-text">Search these flights on Google Flights: ${esc(multiCityFor(c, null).legs)}</div></div>`;
     return html;
   }
   const route = buildRoute(c, opt);
@@ -528,7 +535,7 @@ export function comboHtml(m: ComboModel): string {
   const flights = route.segments.filter((s) => s.kind === "flight").length;
   html += `<div class="total"><div class="t-left"><div class="t-label">Total of ${flights} flights</div>${ageLine(m.asOf, maxSeen(opt), {
     estimate: opt.estimate,
-    url: optionCheckLiveUrl(opt),
+    ...optionLinkOpts(opt),
   })}</div><div class="t-price${isChain ? " chain" : ""}">${esc(opt.total == null ? "—" : formatPrice(opt.total, opt.estimate))}</div></div>`;
   const kms = opt.legs.map((l) => kmToGo(l, placeLatLng)).filter((k): k is number => k != null);
   if (kms.length) html += `<div class="prov"><span class="kmgo">${esc(formatKmToGo(Math.min(...kms)))} to go</span> at the closest stop</div>`;
@@ -542,15 +549,19 @@ export function comboHtml(m: ComboModel): string {
   return html;
 }
 
-function multiCityFor(c: Combo, opt: Option | null): string {
+/** A missing structure: the Google Flights page plus the legs to search, as text (no reliable multi-city deep link). */
+function multiCityFor(c: Combo, opt: Option | null): { url: string; legs: string } {
   const legs = opt?.legs ?? headlineOf(c)?.legs ?? [];
-  const out = legs[0]?.depart;
+  const out = legs[0]?.depart ?? "";
   const back = legs.find((l) => l.return)?.return ?? legs[legs.length - 1]?.depart ?? out;
-  if (!out) return googleFlightsMultiCity([{ originAirport: "WAS", destAirport: c.cityA, depart: "" }]).replace(/%20on%20/, "");
-  return googleFlightsMultiCity([
-    { originAirport: "WAS", destAirport: c.cityA, depart: out },
-    { originAirport: c.cityB, destAirport: "WAS", depart: back ?? out },
-  ]);
+  const text = legsText(
+    [
+      { originAirport: "WAS", destAirport: c.cityA, depart: out },
+      { originAirport: c.cityB, destAirport: "WAS", depart: back ?? "" },
+    ],
+    (d) => formatDateRange(d, null),
+  );
+  return { url: GOOGLE_FLIGHTS, legs: text };
 }
 
 function waysRows(m: ComboModel, current: Option): string {
@@ -575,13 +586,14 @@ function waysRows(m: ComboModel, current: Option): string {
     )}</span>${delta != null ? `<span class="delta">${esc(formatDelta(delta))}</span>` : isHead ? `<span class="delta">Cheapest shown</span>` : ""}</div></button>${ageLine(
       m.asOf,
       maxSeen(o),
-      { estimate: o.estimate, url: optionCheckLiveUrl(o) },
+      { estimate: o.estimate, ...optionLinkOpts(o) },
     )}</li>`);
   }
   for (const s of missing) {
+    const mc = multiCityFor(c, current);
     rows.push(`<li class="opt"><div class="opt-btn static"><div class="opt-main"><div class="opt-name">${esc(
       structureName({ structure: s }, c),
-    )}</div></div><div class="opt-right"><span class="none">No recent fare</span>${extLink(multiCityFor(c, current), "Multi-city ›", "link small")}</div></div></li>`);
+    )}</div></div><div class="opt-right"><span class="none">No recent fare</span>${extLink(mc.url, "Multi-city ›", "link small")}</div></div><div class="legs-text">Search these flights on Google Flights: ${esc(mc.legs)}</div></li>`);
   }
   return rows.join("");
 }

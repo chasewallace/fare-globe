@@ -1291,3 +1291,9 @@ body.card-open .legend {
   margin-left: auto;
   font-variant-numeric: tabular-nums;
 }
+.legs-text {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--l2);
+  margin-top: 2px;
+}
