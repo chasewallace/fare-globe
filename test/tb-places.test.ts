@@ -114,8 +114,8 @@ describe("resolve regions", () => {
     expect(r.cities.some((c) => ["CN", "RU", "GU", "US"].includes(c.country))).toBe(false);
   });
 
-  it("takes the first 4 ranked cities, with the hand overrides for KR, VN and PH", () => {
-    expect(byCountry("JP")).toEqual(["OSA", "NGO", "TYO", "SPK"]);
+  it("takes the first 4 ranked cities, with the hand overrides for JP, KR, VN and PH", () => {
+    expect(byCountry("JP")).toEqual(["OSA", "NGO", "TYO", "SPK", "OKA"]); // override used whole: OKA has cached fares
     expect(byCountry("KR")).toEqual(["SEL", "PUS", "CJU"]);
     expect(byCountry("TW")).toEqual((commercialJson as { countries: Record<string, { cities: string[] }> }).countries.TW.cities.slice(0, 4));
     expect(byCountry("VN")).toEqual(["SGN", "HAN", "DAD", "NHA"]);
@@ -187,7 +187,7 @@ describe("alternate-airport rule (§5.4)", () => {
 
   it("canonical copy: SAT saves $212 net after the drive", () => {
     // fares: AUS $611, SAT $334 (both real totals); 277 - 65 = 212
-    const r = checkAlternateAirport({ city: "AUS", totalUsd: 611 }, { city: "SAT", totalUsd: 334 }, 1.3)!;
+    const r = checkAlternateAirport({ city: "AUS", totalUsd: 611 }, { city: "SAT", totalUsd: 334 }, 1.3, { direction: "from" })!;
     expect(r.fareSavingsUsd).toBe(277);
     expect(r.driveCostUsd).toBe(65);
     expect(r.netSavingsUsd).toBe(212);
@@ -195,6 +195,12 @@ describe("alternate-airport rule (§5.4)", () => {
     expect(r.copy).toBe("Fly from SAT instead of AUS · save $212 after 1h 20m drive");
     expect(r.detail).toBe("$277 less on fares; 2 × 1h 20m drive at $25/h = $65");
     expect(r.nearMiss).toBeNull();
+  });
+
+  it("the verb follows the direction: into where the trip lands (the default), from where it starts", () => {
+    const into = checkAlternateAirport({ city: "AUS", totalUsd: 611 }, { city: "SAT", totalUsd: 334 }, 1.3)!;
+    expect(into.copy).toBe("Fly into SAT instead of AUS · save $212 after 1h 20m drive");
+    expect(savingsCopy("SAT", "AUS", 212, 1.3, "from")).toBe("Fly from SAT instead of AUS · save $212 after 1h 20m drive");
   });
 
   it("spec example: 2 travellers, AUS $330 each vs DFW $255 each -> $0 net, not shown", () => {
@@ -243,6 +249,6 @@ describe("alternate-airport rule (§5.4)", () => {
     expect(formatDrive(2.7)).toBe("2h 40m");
     expect(formatDrive(0.5)).toBe("30m");
     expect(formatDrive(6)).toBe("6h");
-    expect(savingsCopy("DFW", "AUS", 1234, 3)).toBe("Fly from DFW instead of AUS · save $1,234 after 3h drive");
+    expect(savingsCopy("DFW", "AUS", 1234, 3)).toBe("Fly into DFW instead of AUS · save $1,234 after 3h drive");
   });
 });

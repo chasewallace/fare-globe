@@ -34,7 +34,7 @@ export interface RegionDef {
   preferredCountries?: Country[];
   preferUsd?: number;
   maxCitiesPerCountry?: number;
-  /** replaces the commercial-airports ranking for a country */
+  /** replaces the commercial-airports ranking for a country, used whole (not cut to maxCitiesPerCountry) */
   cityOverrides?: Record<Country, CityCode[]>;
 }
 
@@ -143,8 +143,9 @@ export function loadPlaces(
       const preferredCountries = r.preferredCountries ?? [];
       const cities: ResolvedPlace["cities"] = [];
       for (const cc of r.countries) {
-        const list = r.cityOverrides?.[cc] ?? commercial.countries[cc]?.cities ?? [];
-        for (const c of list.slice(0, max))
+        // A hand override is used whole; the ranking is cut to maxCitiesPerCountry.
+        const list = r.cityOverrides?.[cc] ?? (commercial.countries[cc]?.cities ?? []).slice(0, max);
+        for (const c of list)
           cities.push({ city: c, country: cc, preferred: preferredCountries.includes(cc), extraDriveHours: 0 });
       }
       return { ref: p, label: r.label, cities, preferredCountries, preferUsd: r.preferUsd ?? 0, sameExitCity: true };
@@ -213,7 +214,7 @@ export interface AlternateAirportCheck {
   driveCostUsd: number;       // driveHoursTotal x rate, once per party
   netSavingsUsd: number;      // fareSavingsUsd - driveCostUsd
   show: boolean;              // netSavingsUsd >= minNetSavingsUsd
-  /** savings line when shown: "Fly from SAT instead of AUS · save $212 after 1h 20m drive" */
+  /** savings line when shown: "Fly into SAT instead of AUS · save $212 after 1h 20m drive" */
   copy: string | null;
   /** how the drive was counted, for a details line: "$277 less on fares; 2 × 1h 20m drive at $25/h = $65" */
   detail: string;
@@ -221,7 +222,13 @@ export interface AlternateAirportCheck {
   nearMiss: string | null;
 }
 
-export interface AlternateOptions { usdPerHour?: number; minNetSavingsUsd?: number }
+/**
+ * "into" when the alternate is where the trip lands (an airport group at the far end, the usual case),
+ * "from" when it is where the trip starts. The verb in the savings line follows it.
+ */
+export type AlternateDirection = "into" | "from";
+
+export interface AlternateOptions { usdPerHour?: number; minNetSavingsUsd?: number; direction?: AlternateDirection }
 
 /** Drive cost for an alternate airport: there and back, once per party, at Chase's rate. */
 export function driveCostUsd(extraDriveHours: number, usdPerHour: number = TRIPS.driveUsdPerHour): number {
@@ -243,6 +250,7 @@ export function checkAlternateAirport(
   if (!Number.isFinite(extraDriveHours) || extraDriveHours < 0) throw new Error(`Bad drive hours for ${alternate.city}`);
   const usdPerHour = opts.usdPerHour ?? TRIPS.driveUsdPerHour;
   const minNet = opts.minNetSavingsUsd ?? TRIPS.altMinNetSavingsUsd;
+  const direction = opts.direction ?? "into";
 
   const fareSavingsUsd = Math.round(preferred.totalUsd - alternate.totalUsd);
   const drive = driveCostUsd(extraDriveHours, usdPerHour);
@@ -260,7 +268,7 @@ export function checkAlternateAirport(
     driveCostUsd: drive,
     netSavingsUsd,
     show,
-    copy: show ? savingsCopy(alternate.city, preferred.city, netSavingsUsd, extraDriveHours) : null,
+    copy: show ? savingsCopy(alternate.city, preferred.city, netSavingsUsd, extraDriveHours, direction) : null,
     detail: `${usd(fareSavingsUsd)} ${fareSavingsUsd >= 0 ? "less" : "more"} on fares; 2 × ${oneWay} drive at ${usd(usdPerHour)}/h = ${usd(drive)}`,
     nearMiss:
       !show && fareSavingsUsd > 0
@@ -293,9 +301,18 @@ export function bestAlternateAirport(
   return best;
 }
 
-/** The canonical savings line: "Fly from SAT instead of AUS · save $212 after 1h 20m drive". */
-export function savingsCopy(alternate: CityCode, preferred: CityCode, netSavingsUsd: number, extraDriveHours: number): string {
-  return `Fly from ${alternate} instead of ${preferred} · save ${usd(netSavingsUsd)} after ${formatDrive(extraDriveHours)} drive`;
+/**
+ * The canonical savings line, "Fly from SAT instead of AUS · save $212 after 1h 20m drive", with the verb
+ * following the direction (Duet decision, Dec 13): "Fly into SAT" when SAT is where the trip lands.
+ */
+export function savingsCopy(
+  alternate: CityCode,
+  preferred: CityCode,
+  netSavingsUsd: number,
+  extraDriveHours: number,
+  direction: AlternateDirection = "into",
+): string {
+  return `Fly ${direction} ${alternate} instead of ${preferred} · save ${usd(netSavingsUsd)} after ${formatDrive(extraDriveHours)} drive`;
 }
 
 /** 1.3 -> "1h 20m", 3 -> "3h", 0.5 -> "30m"; rounded to the nearest 5 minutes. */
