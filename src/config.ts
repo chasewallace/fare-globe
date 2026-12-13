@@ -48,7 +48,7 @@ export const MONTHS_AHEAD = 12;
 export const HUBS = [
   "LON", "PAR", "AMS", "MAD", "LIS", "DUB", "REK", "IST", "ROM", "MIL", "BCN", "FRA", "MUC", "ZRH", "VIE", "CPH", "STO", "OSL", "HEL", "WAW", "PRG", "BUD", "ATH",
   "MEX", "CUN", "GDL", "BOG", "MDE", "PTY", "SJO", "SAL", "GUA", "LIM", "UIO", "SAO", "RIO", "BUE", "SCL", "MVD", "ASU", "LPB",
-  "YTO", "YMQ", "YVR", "YOW", "NAS", "SJU", "PUJ", "SDQ", "MBJ", "KIN", "HAV",
+  "YTO", "YMQ", "YVR", "YOW", "NAS", "PUJ", "SDQ", "MBJ", "KIN", "HAV",
   "TYO", "OSA", "SEL", "BJS", "SHA", "HKG", "TPE", "BKK", "SGN", "HAN", "MNL", "SIN", "KUL", "DPS", "JKT",
   "DXB", "DOH", "AUH", "TLV", "AMM", "CAI", "CMN", "RAK", "ADD", "NBO", "JNB", "CPT", "LOS", "ACC", "DKR",
   "DEL", "BOM", "SYD", "MEL", "AKL",
