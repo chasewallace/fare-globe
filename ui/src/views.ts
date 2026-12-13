@@ -23,7 +23,7 @@ import {
   provenanceText,
   seenTag,
 } from "./format";
-import { formatKmToGo, kmToGo } from "./antipode";
+import { AIRPORT_COORDS, formatKmToGo, isNested, kmToGo, ladder } from "./antipode";
 import { countryOfAirport, placeSync } from "./geo";
 import { countryRef, stopoverPrograms, visaText } from "./ref";
 import {
@@ -38,7 +38,7 @@ import {
 } from "./rules";
 import { bandFor, colorFor } from "./scale";
 import { buildRoute, comboTitle, headlineOf, sortOptions, ticketCount, type Route } from "./trip";
-import type { Combo, CountryResponse, Fare, GlobeResponse, Option, Range, Structure } from "./types";
+import type { Combo, CountryResponse, Fare, GlobeResponse, Option, Range, Stitched, Structure } from "./types";
 import { isVisited } from "./visited";
 
 export type View = "anywhere" | "country" | "dates";
@@ -52,6 +52,8 @@ export const FLAGS = {
   chains: true,
   positioning: true,
   deals: true,
+  stitched: true,
+  ladder: true,
 };
 
 const AIRPORT_NAMES: Record<string, string> = {
@@ -366,6 +368,11 @@ export function countryHtml(m: CountryModel): string {
       .join("")}</ol></section>`;
   }
 
+  const stitched = validStitched(m.data?.stitched);
+  if (FLAGS.stitched && stitched.length) {
+    html += `<section class="block"><div class="caption">Two separate tickets</div>${stitched.map((x) => stitchedHtml(x, asOf)).join("")}</section>`;
+  }
+
   if (facts) {
     if (facts.summary) html += `<section class="block"><div class="caption">About ${esc(name)}</div><p class="blurb">${esc(facts.summary)}</p></section>`;
     const rows: [string, string][] = [
@@ -620,12 +627,45 @@ export interface AntipodeModel {
   perth: Fare | null;
   /** Closest-to-the-antipode priced fare among what is loaded, when there is no Perth fare */
   closest: Fare | null;
+  /** Cheapest two-ticket rung that lands in Perth */
+  perthStitched: Stitched | null;
+  /** Antipode Ladder rungs, cheapest first */
+  ladder: LadderRung[];
+}
+
+export interface LadderRung {
+  price: number;
+  km: number;
+  name: string; // city name
+  cc: string;
+  tickets: 1 | 2;
+  estimate: boolean;
 }
 
 /** Fares sorted by km to go (unknown km last). */
 export function byKmToGo(fares: Fare[]): Fare[] {
   const km = (f: Fare) => kmToGo(f, placeLatLng) ?? Infinity;
   return [...fares].sort((a, b) => km(a) - km(b) || a.price - b.price);
+}
+
+/** Where an airport is: the airport table first (city coordinates are too coarse for the antipode), then places. */
+export function airportLatLng(code: string): [number, number] | null {
+  return AIRPORT_COORDS[code] ?? placeLatLng(code);
+}
+
+/** Antipode Ladder rungs from single fares and two-ticket rungs: each rung is cheaper or closer than everything else. */
+export function ladderRungs(fares: Fare[], stitched: Stitched[]): LadderRung[] {
+  const pts: LadderRung[] = [];
+  for (const f of fares) {
+    const km = kmToGo(f, placeLatLng);
+    if (km != null) pts.push({ price: f.price, km, name: f.destCityName, cc: f.countryCode, tickets: 1, estimate: f.estimate });
+  }
+  for (const x of validStitched(stitched)) {
+    const b = x.legs[1];
+    const km = kmToGo(b, placeLatLng);
+    if (km != null) pts.push({ price: x.total, km, name: b.destCityName, cc: b.countryCode, tickets: 2, estimate: x.legs[0].estimate || b.estimate });
+  }
+  return ladder(pts);
 }
 
 const PERTH = { destAirport: "PER", destCity: "PER" };
@@ -641,6 +681,9 @@ export function antipodeHtml(m: AntipodeModel): string {
     )} · ${esc(f.airline)}</div></div><div class="pr-right"><div class="hero-price">${esc(formatPrice(f.price, f.estimate))}</div></div></div>`;
     html += ageLine(m.asOf, f.seenDaysAgo, { estimate: f.estimate, ...fareLinks(f) });
     html += `<div class="prov">${esc(provenanceText(f))}</div>`;
+  } else if (m.perthStitched && FLAGS.stitched) {
+    html += `<div class="nofare"><div class="nofare-title">Perth${perthKmText ? ` · ${esc(perthKmText)}` : ""}</div><div class="sub">No single ticket seen, but two separate tickets get there</div></div>`;
+    html += stitchedHtml(m.perthStitched, m.asOf);
   } else if (m.loading) {
     html += `<div class="skeleton card-sk"><div class="sk-row"><i></i><i></i></div></div>`;
   } else {
@@ -654,6 +697,43 @@ export function antipodeHtml(m: AntipodeModel): string {
       html += ageLine(m.asOf, c.seenDaysAgo, { estimate: c.estimate, ...fareLinks(c) });
     }
   }
+  if (FLAGS.ladder && m.ladder.length > 1) html += ladderHtml(m.ladder);
   html += `<p class="blurb muted">The point on Earth opposite Washington, in the Indian Ocean southwest of Perth. Perth is the closest city with an airport.</p>`;
   return html;
+}
+
+/** Stitched rungs the UI trusts: dates nest and the total is the sum of the two tickets. */
+export function validStitched(list: Stitched[] | undefined): Stitched[] {
+  return (list ?? []).filter(
+    (x) => x.legs?.length === 2 && isNested(x.legs[0], x.legs[1]) && Math.abs(x.total - (x.legs[0].price + x.legs[1].price)) < 1,
+  );
+}
+
+/** "2 separate tickets": both tickets, "$1,144 + $288", one Check live per ticket (docs/antipode-v1.md). */
+export function stitchedHtml(x: Stitched, asOf: string | null): string {
+  const [a, b] = x.legs;
+  const km = kmLine(b);
+  const est = a.estimate || b.estimate;
+  const ticket = (n: number, f: Fare) =>
+    `<li class="ticket"><div class="t-row"><span class="t-n">Ticket ${n}</span><span>${esc(f.originAirport)} ⇄ ${esc(f.destAirport)} · ${esc(
+      formatDateRange(f.depart, f.return),
+    )}</span><span class="price">${esc(formatPrice(f.price, f.estimate))}</span></div>${ageLine(asOf, f.seenDaysAgo, { estimate: f.estimate, ...fareLinks(f) })}</li>`;
+  return `<div class="stitched"><div class="st-head"><div><div class="name">${esc(a.destCityName)} → ${esc(b.destCityName)}</div><div class="sub"><span class="tag">2 separate tickets</span> ${esc(
+    formatPrice(a.price),
+  )} + ${esc(formatPrice(b.price))}${km ? ` · ${esc(km)}` : ""}</div></div><div class="hero-price">${esc(formatPrice(x.total, est))}</div></div>
+  <ol class="tickets">${ticket(1, a)}${ticket(2, b)}</ol>
+  <div class="footnote muted">Separate tickets: if the first is late, the second airline doesn't have to rebook you.</div></div>`;
+}
+
+/** Antipode Ladder: each rung costs more and gets closer. */
+function ladderHtml(rungs: LadderRung[]): string {
+  return `<section class="block"><div class="caption">Antipode Ladder</div><ol class="rank-list ladder">${rungs
+    .map(
+      (r) => `<li><button type="button" class="row" data-action="open" data-cc="${esc(r.cc)}"><span class="main"><span class="name">${esc(r.name)}${
+        r.tickets === 2 ? ` <span class="tag">2 tickets</span>` : ""
+      }</span><span class="sub">${esc(formatKmToGo(r.km))} to go</span></span><span class="right">${dot(r.price)}<span class="price">${esc(
+        formatPrice(r.price, r.estimate),
+      )}</span></span></button></li>`,
+    )
+    .join("")}</ol></section>`;
 }

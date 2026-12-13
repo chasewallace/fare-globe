@@ -1,5 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { AIRPORT_COORDS, kmToAntipode, kmToGo, ladder } from "./antipode";
+import { AIRPORT_COORDS, isNested, kmToAntipode, kmToGo, ladder, stitch } from "./antipode";
+import type { Fare } from "./types";
+
+const rt = (origin: string, dest: string, price: number, depart: string, ret: string): Fare => ({
+  price,
+  depart,
+  return: ret,
+  oneWay: false,
+  originAirport: origin,
+  destAirport: dest,
+  destCity: dest,
+  destCityName: dest,
+  countryCode: "AU",
+  airline: "QF",
+  stops: 0,
+  market: "us",
+  seenDaysAgo: 1,
+  stale: false,
+  estimate: false,
+});
 
 const place = (code: string) => AIRPORT_COORDS[code] ?? null;
 
@@ -42,5 +61,26 @@ describe("Antipode Ladder", () => {
   });
   it("drops a pricier option that is no closer", () => {
     expect(ladder([{ price: 900, km: 5000 }, { price: 1000, km: 5000 }]).length).toBe(1);
+  });
+});
+
+describe("stitched two-ticket rungs", () => {
+  const dcMel = rt("IAD", "MEL", 1144, "2027-03-04", "2027-03-18");
+  it("IAD-MEL Mar 4-18 + MEL-PER Mar 6-15 is one rung equal to the sum", () => {
+    const r = stitch([dcMel], [rt("MEL", "PER", 288, "2027-03-06", "2027-03-15")]);
+    expect(r.length).toBe(1);
+    expect(r[0].total).toBe(1144 + 288);
+    expect(r[0].via).toBe("MEL");
+  });
+  it("MEL-PER Mar 3-10 starts before the DC ticket, so no rung", () => {
+    expect(stitch([dcMel], [rt("MEL", "PER", 288, "2027-03-03", "2027-03-10")])).toEqual([]);
+  });
+  it("the hub ticket must leave from the hub and come back before the flight home", () => {
+    expect(isNested(dcMel, rt("SYD", "PER", 1, "2027-03-06", "2027-03-15"))).toBe(false);
+    expect(isNested(dcMel, rt("MEL", "PER", 1, "2027-03-06", "2027-03-18"))).toBe(false);
+  });
+  it("keeps the cheapest pair per destination", () => {
+    const r = stitch([dcMel], [rt("MEL", "PER", 300, "2027-03-06", "2027-03-15"), rt("MEL", "PER", 250, "2027-03-07", "2027-03-14")]);
+    expect(r.map((x) => x.total)).toEqual([1394]);
   });
 });

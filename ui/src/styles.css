@@ -1250,3 +1250,44 @@ body.card-open .legend {
   text-decoration: underline;
   text-decoration-color: rgba(235, 235, 245, 0.3);
 }
+.stitched {
+  margin: 4px 0 10px;
+}
+.st-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.st-head .name {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+.st-head .sub {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--l2);
+}
+.tickets {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+.ticket {
+  border-top: 0.5px solid var(--sep);
+  padding-top: 6px;
+}
+.t-row {
+  display: flex;
+  gap: 8px;
+  font-size: 15px;
+  line-height: 20px;
+}
+.t-row .t-n {
+  color: var(--l2);
+}
+.t-row .price {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}

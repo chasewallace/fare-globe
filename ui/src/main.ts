@@ -12,10 +12,13 @@ import { dedupeByCountry, isRareFind } from "./rules";
 import { cheapCutoff, colorFor, GLOBE_OLD_FARE_DAYS, isDeal, withAlpha } from "./scale";
 import { Sheet } from "./sheet";
 import { buildRoute } from "./trip";
-import type { Combo, Fare, GlobeResponse, Range, Structure } from "./types";
+import type { Combo, Fare, GlobeResponse, Range, Stitched, Structure } from "./types";
 import {
+  airportLatLng,
   antipodeHtml,
   byKmToGo,
+  ladderRungs,
+  validStitched,
   comboHtml,
   countryHtml,
   currentOption,
@@ -358,7 +361,7 @@ async function openCountry(cc: string, opts: { fly?: boolean } = {}) {
 /** The antipode pin: Perth's fare if one was seen, otherwise the closest priced fare (docs/antipode-v1.md). */
 async function openAntipode() {
   if (!state.card) state.savedPov = globe.g.pointOfView();
-  state.card = { kind: "antipode", loading: true, asOf: state.globe?.asOf ?? null, perth: null, closest: null };
+  state.card = { kind: "antipode", loading: true, asOf: state.globe?.asOf ?? null, perth: null, closest: null, perthStitched: null, ladder: [] };
   globe.setRoute({ arcs: [{ from: [ORIGIN.lat, ORIGIN.lng], to: [ANTIPODE.lat, ANTIPODE.lng], style: "dotted" }], ground: [], nodes: [] });
   sheet.setHalfHeight(400);
   render();
@@ -379,10 +382,30 @@ async function openAntipode() {
     ...(state.fares ?? []),
     ...Object.values(state.globe?.countries ?? {}).flatMap((v) => (v.cheapest ? [v.cheapest] : [])),
   ];
+  const stitched = au.status === "fulfilled" ? au.value.data.stitched ?? [] : [];
+  const toPerth = validStitched(stitched).filter((x) => x.legs[1].destAirport === "PER" || x.legs[1].destCity === "PER");
   card.perth = perth;
-  card.closest = perth ? null : byKmToGo(pool)[0] ?? null;
+  card.perthStitched = perth ? null : toPerth[0] ?? null;
+  card.closest = perth || card.perthStitched ? null : byKmToGo(pool)[0] ?? null;
+  card.ladder = ladderRungs(pool, stitched);
   card.loading = false;
+  if (card.perthStitched) drawStitchedRoute(card.perthStitched);
   render();
+}
+
+/** Two-ticket route: DC to the hub solid, hub onward dashed, so the change of ticket shows. */
+function drawStitchedRoute(x: Stitched) {
+  const hub = airportLatLng(x.legs[0].destAirport) ?? airportLatLng(x.legs[0].destCity);
+  const end = airportLatLng(x.legs[1].destAirport) ?? airportLatLng(x.legs[1].destCity);
+  if (!hub || !end) return;
+  globe.setRoute({
+    arcs: [
+      { from: [ORIGIN.lat, ORIGIN.lng], to: hub, style: "solid" },
+      { from: hub, to: end, style: "dashed" },
+    ],
+    ground: [],
+    nodes: [],
+  });
 }
 
 function flyToCountry(cc: string) {
