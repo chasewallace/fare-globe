@@ -7,6 +7,7 @@
   "cleanUrls": false,
   "trailingSlash": false,
   "rewrites": [
+    { "source": "/api/verify", "destination": "/api/verify" },
     { "source": "/api/(.*)", "destination": "/api/$1.json" }
   ],
   "headers": [

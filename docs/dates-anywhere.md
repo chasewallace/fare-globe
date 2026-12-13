@@ -188,7 +188,7 @@ checks a day, or 4 "2 tickets" checks. A second tap on the same trip within the 
 3. A second variable `VERIFY_PASSCODE`, so the public site can't spend his 250 searches: the button only works
    on a device where he has entered the passcode once.
 
-### "Verify live" flow (sketch, not built)
+### "Verify live" flow (built behind `verifyLive`: see [verify-live.md](verify-live.md))
 
 1. On a trip's card, Chase taps **Verify live**.
 2. The page calls a Vercel serverless function `/api/verify` with the trip's airports and dates, plus the

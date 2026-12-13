@@ -1,0 +1,6 @@
+{
+  "search_parameters": { "engine": "google_flights", "departure_id": "LIS", "arrival_id": "DCA", "outbound_date": "2027-02-12", "type": "2", "currency": "USD" },
+  "best_flights": [
+    { "flights": [ { "departure_airport": { "id": "LIS", "time": "2027-02-12 11:00" }, "arrival_airport": { "id": "JFK", "time": "2027-02-12 14:00" }, "airline": "TAP Air Portugal" }, { "departure_airport": { "id": "JFK", "time": "2027-02-12 17:00" }, "arrival_airport": { "id": "DCA", "time": "2027-02-12 18:30" }, "airline": "American" } ], "price": 333, "type": "One way" }
+  ]
+}

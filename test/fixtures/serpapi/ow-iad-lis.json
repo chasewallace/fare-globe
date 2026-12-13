@@ -1,0 +1,6 @@
+{
+  "search_parameters": { "engine": "google_flights", "departure_id": "IAD", "arrival_id": "LIS", "outbound_date": "2027-02-03", "type": "2", "currency": "USD" },
+  "best_flights": [
+    { "flights": [ { "departure_airport": { "id": "IAD", "time": "2027-02-03 18:05" }, "arrival_airport": { "id": "LIS", "time": "2027-02-04 06:40" }, "airline": "TAP Air Portugal" } ], "price": 289, "type": "One way" }
+  ]
+}

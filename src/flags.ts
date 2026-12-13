@@ -41,6 +41,11 @@ export const FLAGS = {
   // Live check on every list row (ui/src/when.ts): the fare's age and a "Check live" link that opens a new live
   // search for the same trip and dates. Off by default; ?flags=liveCheck
   liveCheck: false,
+  // Verify live (ui/src/verify-live.ts, api/verify.ts): a "Verify live" button on the trip card runs one live
+  // Google Flights search through Chase's free SerpApi key and shows the confirmed price and time, or that the
+  // trip is gone. Needs SERPAPI_KEY and VERIFY_PASSCODE set in Vercel and the passcode on the device
+  // (docs/verify-live.md); without them only "Check live" shows. Off by default; ?flags=verifyLive
+  verifyLive: false,
 };
 
 export type FeatureName = keyof typeof FLAGS;
