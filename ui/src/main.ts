@@ -5,7 +5,7 @@ import { countryName, countryShort, NOT_A_DESTINATION, toIso2 } from "./countrie
 import { $, esc } from "./dom";
 import { addMonths, fetchedText, formatPrice } from "./format";
 import { countryAt, loadPlaces, loadWorld, nearestCountry, ORIGIN, placeSync, type World } from "./geo";
-import { GlobeView, type Pill, type RouteDraw } from "./globe";
+import { GlobeView, type GlobeViewOptions, type Pill, type RouteDraw } from "./globe";
 import { createPainter, type CountryStyle, type Painter } from "./paint";
 import { dedupeByCountry, isRareFind } from "./rules";
 import { cheapCutoff, colorFor, GLOBE_OLD_FARE_ALPHA_FACTOR, GLOBE_OLD_FARE_DAYS, isDeal, withAlpha } from "./scale";
@@ -94,7 +94,7 @@ let world: World | null = null;
 let painter: Painter | null = null;
 let baseImage: CanvasImageSource | null = null;
 
-const globe = new GlobeView($("#globe")!, {
+const globeOptions: GlobeViewOptions = {
   onTap: (lat, lng) => {
     if (!world) return;
     const cc = countryAt(world, lng, lat) ?? nearestCountry(world, lng, lat, 0.8);
@@ -106,7 +106,19 @@ const globe = new GlobeView($("#globe")!, {
     const pts = routePoints();
     if (pts) globe.fit([[ORIGIN.lat, ORIGIN.lng], ...pts], 900, 1);
   },
-});
+  onContextLost: () => rebuildGlobe(),
+};
+let globe = new GlobeView($("#globe")!, globeOptions);
+
+/** A lost WebGL context that never came back: build a new globe and put everything back on it. */
+function rebuildGlobe() {
+  const snap = globe.snapshot();
+  globe.destroy();
+  globe = new GlobeView($("#globe")!, globeOptions);
+  globe.restore(snap);
+  if (painter) globe.setTextureCanvas(painter.canvas);
+  console.info("[antipode] WebGL context lost; globe rebuilt");
+}
 
 sheet.onChange((d, top) => {
   globe.setSheetTop(top);
@@ -667,4 +679,4 @@ if ("serviceWorker" in navigator && import.meta.env.PROD) {
 }
 
 // Debug handle for the console and screenshot tests.
-(window as unknown as { antipode: unknown }).antipode = { state, openCountry, openCombo, globe, sheet, countryName, isRareFind };
+(window as unknown as { antipode: unknown }).antipode = { state, openCountry, openCombo, globe: () => globe, rebuildGlobe, sheet, countryName, isRareFind };

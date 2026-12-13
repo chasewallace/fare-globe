@@ -54,6 +54,17 @@ export interface GlobeViewOptions {
   onTap: (lat: number, lng: number) => void;
   onPillTap: (cc: string) => void;
   onEdgeChip: () => void;
+  /** WebGL context lost and not restored within a moment: the owner should rebuild the globe. */
+  onContextLost: () => void;
+}
+
+export interface GlobeSnapshot {
+  pov: { lat: number; lng: number; altitude: number };
+  route: RouteDraw | null;
+  pills: Pill[];
+  offsetY: number;
+  rotateAllowed: boolean;
+  paused: boolean;
 }
 
 export class GlobeView {
@@ -74,12 +85,16 @@ export class GlobeView {
   private offsetY = 0;
   private paused = false;
   private seenDeal = new Set<string>();
+  private onLost: (e: Event) => void = () => {};
+  private onRestored: () => void = () => {};
+  private onResize = () => this.resize();
+  private onVisibility = () => this.applyPause();
 
   constructor(
-    el: HTMLElement,
+    private container: HTMLElement,
     private opts: GlobeViewOptions,
   ) {
-    this.g = new Globe(el, { rendererConfig: { antialias: true, alpha: false, powerPreference: "high-performance" }, animateIn: false })
+    this.g = new Globe(container, { rendererConfig: { antialias: true, alpha: false, powerPreference: "high-performance" }, animateIn: false })
       .backgroundColor("#000000")
       .showAtmosphere(true)
       .atmosphereColor("#78aaff")
@@ -122,6 +137,24 @@ export class GlobeView {
 
     const renderer = this.g.renderer();
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    // iPhone Safari drops WebGL contexts under memory pressure or after backgrounding. Ask for a restore
+    // (preventDefault); three.js re-creates its GL state on restore, but our canvas texture must be
+    // re-uploaded. If no restore arrives, the owner rebuilds the whole globe.
+    const canvas = renderer.domElement as HTMLCanvasElement;
+    let lostTimer = 0;
+    this.onLost = (e: Event) => {
+      e.preventDefault();
+      this.g.pauseAnimation();
+      lostTimer = window.setTimeout(() => this.opts.onContextLost(), 1500);
+    };
+    this.onRestored = () => {
+      window.clearTimeout(lostTimer);
+      if (this.texture) this.texture.needsUpdate = true;
+      this.material.needsUpdate = true;
+      this.applyPause();
+    };
+    canvas.addEventListener("webglcontextlost", this.onLost, false);
+    canvas.addEventListener("webglcontextrestored", this.onRestored, false);
 
     const controls = this.g.controls();
     controls.enablePan = false;
@@ -150,14 +183,55 @@ export class GlobeView {
     this.edgeChip.type = "button";
     this.edgeChip.textContent = `↑ Washington · ${ORIGIN.code}`;
     this.edgeChip.addEventListener("click", () => this.opts.onEdgeChip());
-    el.parentElement!.appendChild(this.edgeChip);
+    container.parentElement!.appendChild(this.edgeChip);
 
     this.resize();
-    window.addEventListener("resize", () => this.resize());
-    document.addEventListener("visibilitychange", () => this.applyPause());
+    window.addEventListener("resize", this.onResize);
+    document.addEventListener("visibilitychange", this.onVisibility);
     this.g.pointOfView({ lat: 22, lng: -55, altitude: this.defaultAltitude() }, 0);
     this.refreshHtml();
     this.scheduleIdle(1500);
+  }
+
+  snapshot(): GlobeSnapshot {
+    return {
+      pov: this.g.pointOfView(),
+      route: this.route,
+      pills: this.pills,
+      offsetY: this.offsetY,
+      rotateAllowed: this.rotateAllowed,
+      paused: this.paused,
+    };
+  }
+
+  restore(s: GlobeSnapshot) {
+    this.offsetY = s.offsetY;
+    this.applyOffset();
+    this.g.pointOfView(s.pov, 0);
+    this.setRoute(s.route);
+    this.setPills(s.pills);
+    this.setRotateAllowed(s.rotateAllowed);
+    this.setPaused(s.paused);
+  }
+
+  /** Tear down after a lost WebGL context; a fresh GlobeView takes its place. */
+  destroy() {
+    window.clearTimeout(this.idleTimer);
+    window.clearInterval(this.layoutTimer);
+    window.removeEventListener("resize", this.onResize);
+    document.removeEventListener("visibilitychange", this.onVisibility);
+    const canvas = this.g.renderer().domElement as HTMLCanvasElement;
+    canvas.removeEventListener("webglcontextlost", this.onLost);
+    canvas.removeEventListener("webglcontextrestored", this.onRestored);
+    this.edgeChip.remove();
+    this.texture?.dispose();
+    this.material.dispose();
+    try {
+      this.g._destructor();
+    } catch {
+      /* already gone */
+    }
+    this.container.innerHTML = "";
   }
 
   // ---- sizing / camera -------------------------------------------------------------------------
