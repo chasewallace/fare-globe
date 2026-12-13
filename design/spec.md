@@ -89,6 +89,8 @@ Timestamps ("as of 2h ago") use footnote + tabular-nums. SF Mono is optional for
 
 ### 5.0 Base maps (Standard default, Satellite option)
 
+> **Superseded for Standard by §18 Base map v2** (10m detail, depth bands, relief, labels, limb/terminator/rim). The table below stays valid for Satellite.
+
 | Token | Standard (default) | Satellite (option) |
 |---|---|---|
 | Ocean | deep blue-grey **#182434** (relief-modulated ±8%) | Blue Marble ocean, graded toward Apple satellite blue rgb(16,52,114) |
@@ -393,3 +395,110 @@ All tags share one calm family: height 18–22pt, radius 5–6, 11–12pt text, 
 - **Priority (highest first):** Deal → Rare find → Estimate → Day stop / Stopover → Unverified. "Seen N days ago" is part of the age line, not a tag, and doesn't count toward the cap.
 - **Cap:** a list row shows **at most 2 tags**, taken in priority order. Any remaining tags appear on the card, next to the price/age line, in the same priority order. Cards may show up to 3 tags; beyond that, the rest wrap to a second line.
 - Tags never replace the price or change its color. Tags fade in with the row (150ms).
+
+
+---
+
+## 18. Base map v2 (Standard base; supersedes §5.0 Standard column and §5.1 imagery notes for Standard. Satellite keeps §5.1)
+
+**Decision: Option C ("real Apple Maps globe").** Chosen by design on Dec 12 (owner delegated the pick). It is B (bathymetry + terrain relief + detail + labels) plus a soft limb, a static-light terminator, brighter ice and a crisp inner atmosphere rim with no outer glow. Renders: `map-options/final/antipode-map-v2-home.png`, `antipode-map-v2-europe-zoom.png`. Options A and B stay in `map-options/` for reference (`fare-globe-map-A-*.png`, `fare-globe-map-B-*.png`). The header in every render reads **Antipode**.
+
+Principle: the map is the quietest layer. Fare fills are the loudest thing on it; relief, depth and labels sit under or around the fills and never fight them.
+
+### 18.1 Assets (all in `apple/map-options/final/`; copy these)
+| File | Size | Use |
+|---|---|---|
+| `antipode-base-4096.jpg` / `-2048.jpg` | 584 KB / 193 KB, equirect RGB | Ocean depth bands, land color, lakes, ice. No lighting baked in. |
+| `antipode-relief-4096.jpg` / `-2048.jpg` | 343 KB / 82 KB, equirect **8-bit gray** | Terrain shade. 128 = flat. Decode: `k = (v/255 − 0.5) × 1.2`; ocean is 128. Upload as LUMINANCE (8 MB GPU at 4096). |
+| `antipode-lines-4096.png` / `-2048.png` | 1.5 MB / 575 KB, equirect RGBA | Rivers, country borders, coastline, lake outlines, pre-colored (§18.3). |
+| `labels.json` | 48 KB | 180 countries (name, label point, tier, area), 239 marine names (NE min_label), 202 capitals (point, pop). |
+| `lod2/base-{x}-{y}.jpg`, `relief-…jpg`, `lines-…png` | 1.6 / 1.2 / 2.9 MB total | 8192×4096 source cut into a 4×2 grid of 2048² tiles. Load only when zoom Z ≥ 2 (see 18.7). |
+| `compose.py`, `raster.mjs`, `lines.mjs`, `source/` | small | Re-bake pipeline (Chrome canvas rasterizes Natural Earth, numpy composes). Render pipeline for the mockups is in `source/`. |
+
+Texture mapping is plain equirect: `u = (lon+180)/360`, `v = (90−lat)/180`. Sample with bilinear + mipmaps ON for base and lines (they are used at minified sizes), OFF for relief only if LUMINANCE mips are unsupported.
+
+### 18.2 Data sources and Natural Earth scale per layer (public domain; baked offline, NOT shipped as vectors)
+| Layer | Source | Scale |
+|---|---|---|
+| Land / coastline | world-atlas `land-10m` (Natural Earth Land) | **10m** |
+| Country fills (choropleth), borders, hit-test IDs | world-atlas `countries-10m` | **10m** (borders = shared-edge mesh only; no coast doubled) |
+| Lakes | ne_10m_lakes (fill into base; outlines in lines) | **10m** |
+| Rivers | ne_10m_rivers_lake_centerlines, `scalerank ≤ 5` baked (≤ 3 reads at Z1) | **10m** |
+| Ocean depth bands | ne_10m_bathymetry_L_0 … A_10000 (12 bands) | **10m** |
+| Ice | ne_10m_glaciated_areas | **10m** |
+| Terrain relief | AWS Terrain Tiles (Terrarium, z5, SRTM/GEBCO) → Gaussian + hillshade, plus 10% of Natural Earth Gray Earth relief (`GRAY_50M_SR_OB`) for fine grain | DEM z5 (~5 km/px at equator); NE relief **50m** |
+| Vegetation tint | NASA Blue Marble used only as a classifier (green > red) | 4096 |
+| Ocean / sea / country / capital labels | ne_10m_geography_marine_polys, ne_10m_admin_0_countries (LABEL_X/Y), ne_10m_populated_places_simple (`Admin-0 capital`; Washington, D.C. is skipped because the origin dot sits there) | **10m** |
+Vectors are baked because 10m country geometry is ~3.7 MB TopoJSON plus 60 MB of bathymetry GeoJSON. None of it is parsed on device.
+
+### 18.3 Color tokens (dark, Standard)
+**Ocean depth bands** (NE bathymetry, painted shallow → deep; very subtle, one step ≈ 2 lightness points; the shelf edge at 200 m is the most visible step):
+`0 m #233950`, `200 #213650`, `1000 #20334B`, `2000 #1D3047`, `3000 #1B2C42`, `4000 #19283D`, `5000 #172539`, `6000 #152235`, `7000 #131F31`, `8000 #121C2D`, `9000 #101A2A`, `10000 #0E1726`. Lakes #223850.
+**Land:** neutral #5C605E; vegetated #4E6854 (blend by vegetation factor); highland tint toward #7C7A74 from 1200 m to 4500 m at 80%; ice/glaciers #B4BDC4 (Greenland, Antarctica, big glaciers).
+**Relief overlay** (above the choropleth, so mountains read through the fare color): where k > 0 draw white at alpha `0.45·k`; where k < 0 draw black at alpha `0.80·|k|`; ocean has none. Vertical exaggeration baked at 2.4 (Andes, Rockies, Alps, Himalaya read at default zoom; Option B used 3.2 and looked busy).
+**Choropleth:** unchanged. Fill alpha .58 (grey no-fare .34), drawn above base, below lines and relief.
+**Lines (baked in `antipode-lines`; widths are at the 8192 source):** rivers rgba(130,175,235,.34), 1.6 px source ≈ 0.6–0.8 pt on screen; country borders rgba(255,255,255,.34), 0.5 pt; coastline rgba(6,12,22,.55), 0.6 pt; lake outline rgba(6,12,22,.45).
+**Layer order (shader):** base → choropleth → lines → relief shade → terminator → limb → rim → labels (DOM/SVG) → pills → UI.
+
+### 18.4 Globe lighting (Option C)
+- No outer halo (the old atmosphere halo is removed on Standard). Inside edge only.
+- Limb darkening: black, alpha `0.36 · (1 − nz)^2.0`, where `nz` = view-space z of the surface normal.
+- Terminator: **fixed light, not clock-based**, so the home view never goes dark at night. Light `Ls = normalize(−0.62, −0.30, 0.72)`. `night = smoothstep(0.22, −0.30, n·Ls)`; overlay rgb(3,7,18) alpha `0.40·night`. It falls across the lower-right of the disc (Africa/Europe at the home pose), a soft 25-30% darkening, never more. The fare fills sit below this overlay, so the night side stays readable.
+- Rim: inside edge, rgb(120,170,250), alpha `0.55 · (1 − nz)^5`, plus a 1.1 pt hairline ring rgba(150,195,255,.55) at radius R. This replaces the halo. No glow.
+- Satellite mode keeps §5.1 shading and its outer halo; none of the above applies to it.
+
+### 18.5 Label system
+Labels are an SVG (or DOM) layer above the globe, projected with the same camera. Zoom factor `Z = R / 165` (home pose R = 165 pt = Z 1). Do not rasterize labels into the texture; they stay crisp and must be able to hide.
+
+**Fonts and style** (SF Pro; the renders use Inter as a stand-in):
+| Class | Font | Size | Color | Tracking |
+|---|---|---|---|---|
+| Ocean (e.g. "South Atlantic Ocean") | SF Pro **italic** 400 | 14 | #93B8E6 | .08em |
+| Sea / gulf / bay / strait | italic 400 | 12 if NE min_label ≤ 2 else 10.5 | #93B8E6 | .04em |
+| Country, tier 1 / 2 / 3 / 4 / 5 | **small caps** (`font-variant-caps: all-small-caps`), 600 / 600 / 600 / 500 / 500 | 13 / 12 / 11 / 10 / 9.5 | rgba(255,255,255,.86) | .16 / .14 / .12 / .10 / .08em |
+| Capital name | 500, no small caps | 10.5 | rgba(255,255,255,.90) | 0 |
+| Capital dot | circle r 2.3 | | white .95 with 1 pt rgba(0,0,0,.65) ring | |
+**Halo (all labels):** stroke rgba(5,9,15,.78) (oceans/seas .62), width 2.8 pt, `paint-order: stroke fill`, round joins. No shadows, no blur. Contrast: text is judged against its halo, not the fare fill underneath: white on the halo is ≥ 15:1 and #93B8E6 on #1B2C42 is ≈ 6.8:1, both AA. Capital names sit 5.5 pt right of the dot, vertically centered. Everything is centered on its label point except capital names.
+
+**Country tiers by area (km²):** T1 ≥ 2.0 M, T2 ≥ 500 k, T3 ≥ 120 k, T4 ≥ 25 k, T5 ≥ 3 k. Label point = Natural Earth `LABEL_X/LABEL_Y` (hand-placed). Short names: "United States", "DR Congo", "Bosnia & Herz.".
+
+**Zoom thresholds (when a class may appear):**
+| Class | Appears at |
+|---|---|
+| Oceans (7) | Z ≥ 1 |
+| Seas by NE `min_label` | ≤ 2 → Z ≥ 1 · ≤ 5 → Z ≥ 1.8 · ≤ 6 → Z ≥ 2.8 · > 6 → Z ≥ 4 (skip the rest) |
+| Countries | T1, T2 Z ≥ 1 · T3 Z ≥ 1.8 · T4 Z ≥ 2.8 · T5 Z ≥ 4 |
+| Capital dots | tier ≤ 3 countries Z ≥ 1.5 · others Z ≥ 2.5 |
+| Capital names | tier ≤ 3 Z ≥ 2.5 · others Z ≥ 3.2 |
+| Rivers (baked) | stronger weight at Z ≥ 2 (swap to LOD tile) |
+**Limb:** hide when `nz < 0.26`, fade linearly to full at `nz = 0.46` (nz of the label point).
+
+**Collision (pills win):** the placer runs on rotate end and at the end of zoom, never per frame.
+1. Obstacles first, never moved: price pills (+6 pt padding), legend, title, round buttons and island (+4), the sheet top edge (−6), the origin dot (+10), 8 pt screen edge inset.
+2. Then labels in priority order, each placed only if its box (+3.5 pt, +1.5 for dots) hits nothing already placed. Priority: country `90 − 6·tier + log10(area)`, ocean 70, sea `60 − min_label`, capital name `50 + log10(pop)`, capital dot 40.
+3. A country that has a price pill gets **no label at all** (the pill already names it).
+4. Oceans and seas (only) may try 12 nudges before giving up: (0,−22), (0,22), (±34,0), (±34,±22), (0,±44), (±60,0) pt. Everything else is hide-only; nothing is ever moved onto a pill.
+5. Max shown labels by zoom: **Z < 1.5:** 14 countries, 3 oceans, 4 seas, 0 capital names, 6 dots (≈ 27). **1.5 ≤ Z < 2.5:** 18 / 3 / 6 / 6 / 10. **Z ≥ 2.5:** 24 / 3 / 8 / 10 / 14 (≈ 59 hard cap).
+Measured in the renders: home pose (Z 1, 7 pills) shows **8** labels (5 countries, 1 ocean, 2 seas); Europe at Z 3 shows **55** (24 countries, 2 oceans, 8 seas, 7 capital names, 14 dots).
+**Motion:** on drag start fade labels out over 100 ms (opacity only); on rotate end re-place and fade in over 150 ms. Reduced motion: switch instantly.
+
+### 18.6 Satellite mode interaction
+Labels stay on in Satellite, same classes, thresholds, collision rules and budgets. Changes: oceans/seas use #B8D4F5 and a heavier halo rgba(0,0,0,.70); country labels unchanged (white on halo is fine over imagery). Borders stay on at rgba(255,255,255,.30) 0.5 pt (§5.0). Rivers, lake outlines, bathymetry bands, relief overlay, terminator, limb and rim from §18.4 are all OFF (the imagery already carries them); Satellite uses its own §5.1 shading. Labels crossfade with the base in the 250 ms layer swap (they do not reload).
+
+### 18.7 Performance budget for iPhone Safari
+- **GPU texture budget ≤ 80 MB at default:** base 4096×2048 RGB (≈ 33 MB as RGBA) + relief 4096×2048 LUMINANCE (8 MB) + lines at **2048×1024 RGBA** (8 MB) + choropleth 2048×1024 (8 MB) + ID 2048×1024 (8 MB) ≈ 65 MB. Lines at 4096 (33 MB) only while Z < 2 has headroom (`deviceMemory ≥ 4`) — otherwise stay at 2048.
+- Download: base 584 KB + relief 343 KB + lines 575 KB + labels 48 KB ≈ **1.55 MB** for first paint, then lazily the lines 4096 (1.5 MB). LOD tiles are fetched on first zoom.
+- **LOD:** when Z ≥ 2, replace base/relief/lines with the 2048² tiles (4×2 grid, 8192 source) for the tiles intersecting the viewport, max 4 tiles resident (≈ 70 MB of RGBA tiles; use the RGB path and drop the unused neighbors) and fall back to the global texture when memory is tight. At Z 3 (Europe, R 495) the 4096 global texture is ≈ 2.3× soft; the 8192 source is what the crop render uses.
+- Fragment shader: one extra texture read for relief (LUMINANCE) and ≈ 20 ALU ops for terminator/limb/rim. No extra draw calls (still ≤ 3 overlay passes).
+- Labels: ≤ 59 SVG groups, placed at rotate end; collision is a single sort + greedy loop over ≤ 400 candidates (< 2 ms). Candidates are pre-filtered by zoom and `nz` first.
+- **Auto-fallback ladder (never re-upgrade within a session):** (1) FPS moving average < 50 for 2 s: drop the relief overlay and the terminator (keep limb + rim). (2) Still < 50 after another 2 s: lines to 2048, capital dots off, label budget halved. (3) < 40: base to the 2048 set and stop LOD. **Cold-start low-power** (iOS Low Power Mode via a ≤ 30 fps rAF measurement, `deviceMemory ≤ 3`, or `prefers-reduced-data`): start at step (2) with the 2048 set, no relief, no terminator.
+- Relief and bathymetry are baked, so "dropping bathymetry" means loading the Option A-style base (`map-options/A-base-2048.jpg`, 155 KB, flat ocean) instead of the depth-banded one. Treat it as the last-resort base.
+- Release the 4096/LOD textures on `pagehide` and re-create on `pageshow`, as in §13.
+
+### 18.8 Why C (and what the others cost)
+| Option | Look | Cost vs today (50m, flat) |
+|---|---|---|
+| A. Detail + labels | Same flat base; crisp 10m coast and borders, lakes, faint rivers, labels. Clean but flat. | Base 462 KB (4096). No extra texture. ≈ 59 label cap. |
+| B. + depth + relief | A plus subtle stepped bathymetry and visible mountains under the fills. Reads as a real map. | + relief 8 MB GPU, 1 extra texel read. Base 258 KB, shade 343 KB. |
+| **C. Real Apple Maps globe** | B plus limb, terminator, brighter ice, crisp rim, no halo. Reads as a sphere, not a disc. | Same textures as B; ≈ 20 extra ALU ops. |
+Recommended and specified: **C.** Everything above is C unless a fallback step says otherwise.
