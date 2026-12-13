@@ -1,0 +1,46 @@
+/* Price history block (ui/src/history). */
+.ph {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 6px;
+}
+.ph-spark {
+  flex: none;
+  overflow: visible;
+}
+.ph-spark path {
+  fill: none;
+  stroke: var(--l2);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.ph-spark circle {
+  fill: var(--l1);
+}
+.ph-spark .ph-now {
+  stroke: var(--blue);
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+}
+.ph-text {
+  min-width: 0;
+}
+.ph-verdict {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--l2);
+}
+.ph-verdict.low {
+  color: #30d158;
+}
+.ph-verdict.high {
+  color: #ff9f0a;
+}
+.ph-sub {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--l3);
+}

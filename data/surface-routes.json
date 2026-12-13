@@ -1,0 +1,84 @@
+{
+ "version": 1,
+ "generatedAt": "2026-12-13T15:03:24.814Z",
+ "attribution": [
+  "Bus, train and ferry facts from each operator's own published pages (sourceUrl per route), read on checkedOn"
+ ],
+ "routes": [
+  {
+   "from": "ATH",
+   "to": "JTR",
+   "mode": "ferry",
+   "minutes": 366,
+   "priceUsd": null,
+   "operator": "Blue Star Ferries",
+   "source": "operator",
+   "sourceUrl": "https://www.bluestarferries.com/en-gb/destinations/why-should-i-visit-santorini",
+   "checkedOn": "2026-12-13",
+   "note": "Piraeus to Santorini, 'from 6 hours and 6 minutes'. No fare on the page."
+  },
+  {
+   "from": "BKK",
+   "to": "SAI",
+   "mode": "bus",
+   "minutes": 300,
+   "priceUsd": null,
+   "operator": "Giant Ibis",
+   "source": "operator",
+   "sourceUrl": "https://www.giantibis.com/routes/bangkok-to-siem-reap",
+   "checkedOn": "2026-12-13",
+   "note": "Duration as the operator page states it (5 hours, border crossing included); it looks short for ~400 km. No fare on the page."
+  },
+  {
+   "from": "LON",
+   "to": "AMS",
+   "mode": "train",
+   "minutes": 232,
+   "priceUsd": null,
+   "operator": "Eurostar",
+   "source": "operator",
+   "sourceUrl": "https://www.eurostar.com/us-en/train/london-to-amsterdam",
+   "checkedOn": "2026-12-13",
+   "note": "The page's only fare is an expired offer (travel to 12/02/2025, needs a return), so no price. The page gives both 3h 52m and 3h 57m."
+  },
+  {
+   "from": "LON",
+   "to": "BRU",
+   "mode": "train",
+   "minutes": 113,
+   "priceUsd": 55,
+   "priceKind": "from",
+   "priceNote": "from, one way, Standard class, subject to availability ($ on Eurostar's US English site)",
+   "operator": "Eurostar",
+   "source": "operator",
+   "sourceUrl": "https://www.eurostar.com/us-en/train/london-to-brussels",
+   "checkedOn": "2026-12-13"
+  },
+  {
+   "from": "LON",
+   "to": "PAR",
+   "mode": "train",
+   "minutes": 136,
+   "priceUsd": 55,
+   "priceKind": "from",
+   "priceNote": "from, one way, Standard class, subject to availability ($ on Eurostar's US English site)",
+   "operator": "Eurostar",
+   "source": "operator",
+   "sourceUrl": "https://www.eurostar.com/us-en/train/london-to-paris",
+   "checkedOn": "2026-12-13"
+  },
+  {
+   "from": "PAR",
+   "to": "BRU",
+   "mode": "train",
+   "minutes": 82,
+   "priceUsd": 34,
+   "priceKind": "from",
+   "priceNote": "from, one way, Standard class, Paris Nord, subject to availability ($ on Eurostar's US English site)",
+   "operator": "Eurostar",
+   "source": "operator",
+   "sourceUrl": "https://www.eurostar.com/us-en/train/paris-to-brussels",
+   "checkedOn": "2026-12-13"
+  }
+ ]
+}

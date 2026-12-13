@@ -17,6 +17,7 @@ declare module "d3-geo" {
   export function geoPath(projection?: GeoProjection, context?: GeoPathContext): (object: unknown) => unknown;
   export function geoDistance(a: [number, number], b: [number, number]): number;
   export function geoInterpolate(a: [number, number], b: [number, number]): (t: number) => [number, number];
+  export function geoContains(object: unknown, point: [number, number]): boolean; // scripts/build-us-states.ts
 }
 
 declare module "topojson-client" {
