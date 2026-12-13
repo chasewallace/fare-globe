@@ -1,0 +1,2086 @@
+{
+ "asOf": "2026-12-13T12:00:00Z",
+ "countries": {
+  "AF": {
+   "cheapest": null
+  },
+  "AX": {
+   "cheapest": null
+  },
+  "AL": {
+   "cheapest": {
+    "price": 812,
+    "depart": "2027-05-06",
+    "return": "2027-05-15",
+    "oneWay": false,
+    "originAirport": "IAD",
+    "destAirport": "TIA",
+    "destCity": "TIA",
+    "destCityName": "Tirana",
+    "countryCode": "AL",
+    "airline": "TK",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 2,
+    "stale": false,
+    "estimate": false,
+    "link": "/search/IAD0605TIA15051",
+    "gate": "airline site"
+   }
+  },
+  "DZ": {
+   "cheapest": null
+  },
+  "AS": {
+   "cheapest": null
+  },
+  "AD": {
+   "cheapest": null
+  },
+  "AO": {
+   "cheapest": null
+  },
+  "AI": {
+   "cheapest": null
+  },
+  "AQ": {
+   "cheapest": null
+  },
+  "AG": {
+   "cheapest": {
+    "price": 586,
+    "depart": "2027-05-03",
+    "return": "2027-05-10",
+    "oneWay": false,
+    "originAirport": "IAD",
+    "destAirport": "ANU",
+    "destCity": "ANU",
+    "destCityName": "Saint John's",
+    "countryCode": "AG",
+    "airline": "AA",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 2,
+    "stale": false,
+    "estimate": false,
+    "link": "/search/IAD0305ANU10051",
+    "gate": "Kiwi.com"
+   }
+  },
+  "AR": {
+   "cheapest": {
+    "price": 1074,
+    "depart": "2027-05-08",
+    "return": "2027-05-19",
+    "oneWay": false,
+    "originAirport": "BWI",
+    "destAirport": "EZE",
+    "destCity": "BUE",
+    "destCityName": "Buenos Aires",
+    "countryCode": "AR",
+    "airline": "AR",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 0,
+    "stale": false,
+    "estimate": false,
+    "link": "/search/BWI0805EZE19051",
+    "gate": "Kiwi.com"
+   }
+  },
+  "AM": {
+   "cheapest": null
+  },
+  "AW": {
+   "cheapest": null
+  },
+  "AU": {
+   "cheapest": {
+    "price": 1810,
+    "depart": "2027-05-09",
+    "return": "2027-05-23",
+    "oneWay": false,
+    "originAirport": "IAD",
+    "destAirport": "MEL",
+    "destCity": "MEL",
+    "destCityName": "Melbourne",
+    "countryCode": "AU",
+    "airline": "UA",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 1,
+    "stale": false,
+    "estimate": false,
+    "link": "/search/IAD0905MEL23051",
+    "gate": "Priceline"
+   }
+  },
+  "AT": {
+   "cheapest": null
+  },
+  "AZ": {
+   "cheapest": null
+  },
+  "BS": {
+   "cheapest": null
+  },
+  "BH": {
+   "cheapest": {
+    "price": 1265,
+    "depart": "2027-05-14",
+    "return": "2027-05-23",
+    "oneWay": false,
+    "originAirport": "DCA",
+    "destAirport": "BAH",
+    "destCity": "BAH",
+    "destCityName": "Manama",
+    "countryCode": "BH",
+    "airline": "QR",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 7,
+    "stale": false,
+    "estimate": false,
+    "link": "/search/DCA1405BAH23051",
+    "gate": "Kiwi.com"
+   }
+  },
+  "BD": {
+   "cheapest": {
+    "price": 1416,
+    "depart": "2027-05-22",
+    "return": "2027-06-05",
+    "oneWay": false,
+    "originAirport": "DCA",
+    "destAirport": "DAC",
+    "destCity": "DAC",
+    "destCityName": "Dhaka",
+    "countryCode": "BD",
+    "airline": "EK",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 9,
+    "stale": true,
+    "estimate": true,
+    "link": "/search/DCA2205DAC05061",
+    "gate": "Priceline"
+   }
+  },
+  "BB": {
+   "cheapest": {
+    "price": 675,
+    "depart": "2027-05-22",
+    "return": "2027-05-29",
+    "oneWay": false,
+    "originAirport": "DCA",
+    "destAirport": "BGI",
+    "destCity": "BGI",
+    "destCityName": "Bridgetown",
+    "countryCode": "BB",
+    "airline": "UA",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 8,
+    "stale": true,
+    "estimate": false,
+    "link": "/search/DCA2205BGI29051",
+    "gate": "Trip.com"
+   }
+  },
+  "BY": {
+   "cheapest": null
+  },
+  "BE": {
+   "cheapest": {
+    "price": 663,
+    "depart": "2027-05-20",
+    "return": "2027-05-26",
+    "oneWay": false,
+    "originAirport": "DCA",
+    "destAirport": "BRU",
+    "destCity": "BRU",
+    "destCityName": "Brussels",
+    "countryCode": "BE",
+    "airline": "UA",
+    "stops": 0,
+    "market": "us",
+    "seenDaysAgo": 0,
+    "stale": false,
+    "estimate": false,
+    "link": "/search/DCA2005BRU26051",
+    "gate": "Trip.com"
+   }
+  },
+  "BZ": {
+   "cheapest": null
+  },
+  "BJ": {
+   "cheapest": null
+  },
+  "BM": {
+   "cheapest": {
+    "price": 362,
+    "depart": "2027-05-09",
+    "return": "2027-05-13",
+    "oneWay": false,
+    "originAirport": "DCA",
+    "destAirport": "BDA",
+    "destCity": "BDA",
+    "destCityName": "Bermuda",
+    "countryCode": "BM",
+    "airline": "UA",
+    "stops": 0,
+    "market": "us",
+    "seenDaysAgo": 11,
+    "stale": true,
+    "estimate": false,
+    "link": "/search/DCA0905BDA13051",
+    "gate": "airline site"
+   }
+  },
+  "BT": {
+   "cheapest": null
+  },
+  "BO": {
+   "cheapest": null
+  },
+  "BQ": {
+   "cheapest": null
+  },
+  "BA": {
+   "cheapest": null
+  },
+  "BW": {
+   "cheapest": null
+  },
+  "BV": {
+   "cheapest": null
+  },
+  "BR": {
+   "cheapest": {
+    "price": 951,
+    "depart": "2027-05-05",
+    "return": "2027-05-15",
+    "oneWay": false,
+    "originAirport": "BWI",
+    "destAirport": "GRU",
+    "destCity": "SAO",
+    "destCityName": "São Paulo",
+    "countryCode": "BR",
+    "airline": "LA",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 9,
+    "stale": true,
+    "estimate": true,
+    "link": "/search/BWI0505GRU15051",
+    "gate": "Kiwi.com"
+   }
+  },
+  "IO": {
+   "cheapest": null
+  },
+  "BN": {
+   "cheapest": null
+  },
+  "BG": {
+   "cheapest": null
+  },
+  "BF": {
+   "cheapest": null
+  },
+  "BI": {
+   "cheapest": null
+  },
+  "CV": {
+   "cheapest": {
+    "price": 780,
+    "depart": "2027-05-09",
+    "return": "2027-05-17",
+    "oneWay": false,
+    "originAirport": "DCA",
+    "destAirport": "SID",
+    "destCity": "SID",
+    "destCityName": "Sal",
+    "countryCode": "CV",
+    "airline": "TP",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 4,
+    "stale": false,
+    "estimate": false,
+    "link": "/search/DCA0905SID17051",
+    "gate": "Trip.com"
+   }
+  },
+  "KH": {
+   "cheapest": {
+    "price": 1933,
+    "depart": "2027-05-08",
+    "return": "2027-05-22",
+    "oneWay": false,
+    "originAirport": "BWI",
+    "destAirport": "PNH",
+    "destCity": "PNH",
+    "destCityName": "Phnom Penh",
+    "countryCode": "KH",
+    "airline": "EK",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 8,
+    "stale": true,
+    "estimate": false,
+    "link": "/search/BWI0805PNH22051",
+    "gate": "Expedia"
+   }
+  },
+  "CM": {
+   "cheapest": null
+  },
+  "CA": {
+   "cheapest": {
+    "price": 142,
+    "depart": "2027-05-12",
+    "return": "2027-05-17",
+    "oneWay": false,
+    "originAirport": "DCA",
+    "destAirport": "YYZ",
+    "destCity": "YTO",
+    "destCityName": "Toronto",
+    "countryCode": "CA",
+    "airline": "AC",
+    "stops": 0,
+    "market": "us",
+    "seenDaysAgo": 9,
+    "stale": true,
+    "estimate": false,
+    "link": "/search/DCA1205YYZ17051",
+    "gate": "airline site"
+   }
+  },
+  "KY": {
+   "cheapest": {
+    "price": 539,
+    "depart": "2027-05-19",
+    "return": "2027-05-24",
+    "oneWay": false,
+    "originAirport": "IAD",
+    "destAirport": "GCM",
+    "destCity": "GCM",
+    "destCityName": "Georgetown",
+    "countryCode": "KY",
+    "airline": "AA",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 4,
+    "stale": false,
+    "estimate": false,
+    "link": "/search/IAD1905GCM24051",
+    "gate": "Mytrip"
+   }
+  },
+  "CF": {
+   "cheapest": null
+  },
+  "TD": {
+   "cheapest": null
+  },
+  "CL": {
+   "cheapest": null
+  },
+  "CN": {
+   "cheapest": null
+  },
+  "CX": {
+   "cheapest": null
+  },
+  "CC": {
+   "cheapest": null
+  },
+  "CO": {
+   "cheapest": {
+    "price": 374,
+    "depart": "2027-05-22",
+    "return": "2027-05-29",
+    "oneWay": false,
+    "originAirport": "DCA",
+    "destAirport": "BOG",
+    "destCity": "BOG",
+    "destCityName": "Bogotá",
+    "countryCode": "CO",
+    "airline": "AV",
+    "stops": 0,
+    "market": "us",
+    "seenDaysAgo": 0,
+    "stale": false,
+    "estimate": false,
+    "link": "/search/DCA2205BOG29051",
+    "gate": "airline site"
+   }
+  },
+  "KM": {
+   "cheapest": null
+  },
+  "CG": {
+   "cheapest": null
+  },
+  "CD": {
+   "cheapest": null
+  },
+  "CK": {
+   "cheapest": null
+  },
+  "CR": {
+   "cheapest": {
+    "price": 359,
+    "depart": "2027-05-03",
+    "return": "2027-05-10",
+    "oneWay": false,
+    "originAirport": "IAD",
+    "destAirport": "SJO",
+    "destCity": "SJO",
+    "destCityName": "San Jose",
+    "countryCode": "CR",
+    "airline": "UA",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 9,
+    "stale": true,
+    "estimate": false,
+    "link": "/search/IAD0305SJO10051",
+    "gate": "Kiwi.com"
+   }
+  },
+  "CI": {
+   "cheapest": null
+  },
+  "HR": {
+   "cheapest": {
+    "price": 720,
+    "depart": "2027-05-02",
+    "return": "2027-05-10",
+    "oneWay": false,
+    "originAirport": "IAD",
+    "destAirport": "DBV",
+    "destCity": "DBV",
+    "destCityName": "Dubrovnik",
+    "countryCode": "HR",
+    "airline": "UA",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 3,
+    "stale": false,
+    "estimate": false,
+    "link": "/search/IAD0205DBV10051",
+    "gate": "Mytrip"
+   }
+  },
+  "CU": {
+   "cheapest": {
+    "price": 548,
+    "depart": "2027-05-09",
+    "return": "2027-05-14",
+    "oneWay": false,
+    "originAirport": "DCA",
+    "destAirport": "HAV",
+    "destCity": "HAV",
+    "destCityName": "Havana",
+    "countryCode": "CU",
+    "airline": "AA",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 7,
+    "stale": false,
+    "estimate": false,
+    "link": "/search/DCA0905HAV14051",
+    "gate": "Expedia"
+   }
+  },
+  "CW": {
+   "cheapest": {
+    "price": 574,
+    "depart": "2027-05-06",
+    "return": "2027-05-12",
+    "oneWay": false,
+    "originAirport": "BWI",
+    "destAirport": "CUR",
+    "destCity": "CUR",
+    "destCityName": "Willemstad",
+    "countryCode": "CW",
+    "airline": "UA",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 5,
+    "stale": false,
+    "estimate": true,
+    "link": "/search/BWI0605CUR12051",
+    "gate": "airline site"
+   }
+  },
+  "CY": {
+   "cheapest": {
+    "price": 868,
+    "depart": "2027-05-10",
+    "return": "2027-05-19",
+    "oneWay": false,
+    "originAirport": "IAD",
+    "destAirport": "LCA",
+    "destCity": "LCA",
+    "destCityName": "Larnaca",
+    "countryCode": "CY",
+    "airline": "UA",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 3,
+    "stale": false,
+    "estimate": false,
+    "link": "/search/IAD1005LCA19051",
+    "gate": "Priceline"
+   }
+  },
+  "CZ": {
+   "cheapest": {
+    "price": 950,
+    "depart": "2027-05-14",
+    "return": "2027-05-21",
+    "oneWay": false,
+    "originAirport": "DCA",
+    "destAirport": "PRG",
+    "destCity": "PRG",
+    "destCityName": "Prague",
+    "countryCode": "CZ",
+    "airline": "UA",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 3,
+    "stale": false,
+    "estimate": false,
+    "link": "/search/DCA1405PRG21051",
+    "gate": "Trip.com"
+   }
+  },
+  "DK": {
+   "cheapest": {
+    "price": 761,
+    "depart": "2027-05-11",
+    "return": "2027-05-18",
+    "oneWay": false,
+    "originAirport": "BWI",
+    "destAirport": "CPH",
+    "destCity": "CPH",
+    "destCityName": "Copenhagen",
+    "countryCode": "DK",
+    "airline": "SK",
+    "stops": 0,
+    "market": "us",
+    "seenDaysAgo": 11,
+    "stale": true,
+    "estimate": false,
+    "link": "/search/BWI1105CPH18051",
+    "gate": "Trip.com"
+   }
+  },
+  "DJ": {
+   "cheapest": null
+  },
+  "DM": {
+   "cheapest": null
+  },
+  "DO": {
+   "cheapest": {
+    "price": 199,
+    "depart": "2027-05-18",
+    "return": "2027-05-25",
+    "oneWay": false,
+    "originAirport": "IAD",
+    "destAirport": "PUJ",
+    "destCity": "PUJ",
+    "destCityName": "Punta Cana",
+    "countryCode": "DO",
+    "airline": "B6",
+    "stops": 0,
+    "market": "us",
+    "seenDaysAgo": 9,
+    "stale": true,
+    "estimate": true,
+    "link": "/search/IAD1805PUJ25051",
+    "gate": "Mytrip"
+   }
+  },
+  "EC": {
+   "cheapest": {
+    "price": 684,
+    "depart": "2027-05-14",
+    "return": "2027-05-22",
+    "oneWay": false,
+    "originAirport": "IAD",
+    "destAirport": "UIO",
+    "destCity": "UIO",
+    "destCityName": "Quito",
+    "countryCode": "EC",
+    "airline": "UA",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 5,
+    "stale": false,
+    "estimate": true,
+    "link": "/search/IAD1405UIO22051",
+    "gate": "Expedia"
+   }
+  },
+  "EG": {
+   "cheapest": {
+    "price": 933,
+    "depart": "2027-05-07",
+    "return": "2027-05-16",
+    "oneWay": false,
+    "originAirport": "IAD",
+    "destAirport": "CAI",
+    "destCity": "CAI",
+    "destCityName": "Cairo",
+    "countryCode": "EG",
+    "airline": "MS",
+    "stops": 0,
+    "market": "us",
+    "seenDaysAgo": 1,
+    "stale": false,
+    "estimate": false,
+    "link": "/search/IAD0705CAI16051",
+    "gate": "Expedia"
+   }
+  },
+  "SV": {
+   "cheapest": null
+  },
+  "GQ": {
+   "cheapest": null
+  },
+  "ER": {
+   "cheapest": null
+  },
+  "EE": {
+   "cheapest": {
+    "price": 1132,
+    "depart": "2027-05-05",
+    "return": "2027-05-12",
+    "oneWay": false,
+    "originAirport": "DCA",
+    "destAirport": "TLL",
+    "destCity": "TLL",
+    "destCityName": "Tallinn",
+    "countryCode": "EE",
+    "airline": "AY",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 11,
+    "stale": true,
+    "estimate": true,
+    "link": "/search/DCA0505TLL12051",
+    "gate": "Mytrip"
+   }
+  },
+  "SZ": {
+   "cheapest": null
+  },
+  "ET": {
+   "cheapest": null
+  },
+  "FK": {
+   "cheapest": null
+  },
+  "FO": {
+   "cheapest": null
+  },
+  "FJ": {
+   "cheapest": {
+    "price": 1190,
+    "depart": "2027-05-15",
+    "return": "2027-05-25",
+    "oneWay": false,
+    "originAirport": "IAD",
+    "destAirport": "NAN",
+    "destCity": "NAN",
+    "destCityName": "Nadi",
+    "countryCode": "FJ",
+    "airline": "FJ",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 6,
+    "stale": false,
+    "estimate": false,
+    "link": "/search/IAD1505NAN25051",
+    "gate": "Kiwi.com"
+   }
+  },
+  "FI": {
+   "cheapest": {
+    "price": 687,
+    "depart": "2027-05-14",
+    "return": "2027-05-21",
+    "oneWay": false,
+    "originAirport": "IAD",
+    "destAirport": "HEL",
+    "destCity": "HEL",
+    "destCityName": "Helsinki",
+    "countryCode": "FI",
+    "airline": "AY",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 2,
+    "stale": false,
+    "estimate": false,
+    "link": "/search/IAD1405HEL21051",
+    "gate": "Mytrip"
+   }
+  },
+  "FR": {
+   "cheapest": {
+    "price": 678,
+    "depart": "2027-05-17",
+    "return": "2027-05-24",
+    "oneWay": false,
+    "originAirport": "DCA",
+    "destAirport": "CDG",
+    "destCity": "PAR",
+    "destCityName": "Paris",
+    "countryCode": "FR",
+    "airline": "AF",
+    "stops": 0,
+    "market": "us",
+    "seenDaysAgo": 10,
+    "stale": true,
+    "estimate": false,
+    "link": "/search/DCA1705CDG24051",
+    "gate": "Kiwi.com"
+   }
+  },
+  "GF": {
+   "cheapest": null
+  },
+  "PF": {
+   "cheapest": {
+    "price": 1360,
+    "depart": "2027-05-20",
+    "return": "2027-05-30",
+    "oneWay": false,
+    "originAirport": "IAD",
+    "destAirport": "PPT",
+    "destCity": "PPT",
+    "destCityName": "Papeete",
+    "countryCode": "PF",
+    "airline": "TN",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 8,
+    "stale": true,
+    "estimate": false,
+    "link": "/search/IAD2005PPT30051",
+    "gate": "Expedia"
+   }
+  },
+  "TF": {
+   "cheapest": null
+  },
+  "GA": {
+   "cheapest": null
+  },
+  "GM": {
+   "cheapest": null
+  },
+  "GE": {
+   "cheapest": null
+  },
+  "DE": {
+   "cheapest": null
+  },
+  "GH": {
+   "cheapest": {
+    "price": 1467,
+    "depart": "2027-05-09",
+    "return": "2027-05-21",
+    "oneWay": false,
+    "originAirport": "BWI",
+    "destAirport": "ACC",
+    "destCity": "ACC",
+    "destCityName": "Accra",
+    "countryCode": "GH",
+    "airline": "UA",
+    "stops": 0,
+    "market": "us",
+    "seenDaysAgo": 6,
+    "stale": false,
+    "estimate": false,
+    "link": "/search/BWI0905ACC21051",
+    "gate": "Kiwi.com"
+   }
+  },
+  "GI": {
+   "cheapest": null
+  },
+  "GR": {
+   "cheapest": {
+    "price": 700,
+    "depart": "2027-05-05",
+    "return": "2027-05-15",
+    "oneWay": false,
+    "originAirport": "BWI",
+    "destAirport": "ATH",
+    "destCity": "ATH",
+    "destCityName": "Athens",
+    "countryCode": "GR",
+    "airline": "UA",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 9,
+    "stale": true,
+    "estimate": false,
+    "link": "/search/BWI0505ATH15051",
+    "gate": "airline site"
+   }
+  },
+  "GL": {
+   "cheapest": null
+  },
+  "GD": {
+   "cheapest": null
+  },
+  "GP": {
+   "cheapest": null
+  },
+  "GU": {
+   "cheapest": null
+  },
+  "GT": {
+   "cheapest": null
+  },
+  "GG": {
+   "cheapest": null
+  },
+  "GN": {
+   "cheapest": null
+  },
+  "GW": {
+   "cheapest": null
+  },
+  "GY": {
+   "cheapest": {
+    "price": 755,
+    "depart": "2027-05-05",
+    "return": "2027-05-13",
+    "oneWay": false,
+    "originAirport": "IAD",
+    "destAirport": "GEO",
+    "destCity": "GEO",
+    "destCityName": "Georgetown",
+    "countryCode": "GY",
+    "airline": "BW",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 6,
+    "stale": false,
+    "estimate": true,
+    "link": "/search/IAD0505GEO13051",
+    "gate": "Kiwi.com"
+   }
+  },
+  "HT": {
+   "cheapest": null
+  },
+  "HM": {
+   "cheapest": null
+  },
+  "VA": {
+   "cheapest": null
+  },
+  "HN": {
+   "cheapest": {
+    "price": 408,
+    "depart": "2027-05-03",
+    "return": "2027-05-09",
+    "oneWay": false,
+    "originAirport": "BWI",
+    "destAirport": "TGU",
+    "destCity": "TGU",
+    "destCityName": "Tegucigalpa",
+    "countryCode": "HN",
+    "airline": "UA",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 3,
+    "stale": false,
+    "estimate": false,
+    "link": "/search/BWI0305TGU09051",
+    "gate": "Trip.com"
+   }
+  },
+  "HK": {
+   "cheapest": {
+    "price": 1329,
+    "depart": "2027-05-04",
+    "return": "2027-05-14",
+    "oneWay": false,
+    "originAirport": "IAD",
+    "destAirport": "HKG",
+    "destCity": "HKG",
+    "destCityName": "Hong Kong",
+    "countryCode": "HK",
+    "airline": "CX",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 10,
+    "stale": true,
+    "estimate": false,
+    "link": "/search/IAD0405HKG14051",
+    "gate": "airline site"
+   }
+  },
+  "HU": {
+   "cheapest": null
+  },
+  "IS": {
+   "cheapest": {
+    "price": 404,
+    "depart": "2027-05-11",
+    "return": "2027-05-18",
+    "oneWay": false,
+    "originAirport": "IAD",
+    "destAirport": "KEF",
+    "destCity": "REK",
+    "destCityName": "Reykjavik",
+    "countryCode": "IS",
+    "airline": "FI",
+    "stops": 0,
+    "market": "us",
+    "seenDaysAgo": 2,
+    "stale": false,
+    "estimate": false,
+    "link": "/search/IAD1105KEF18051",
+    "gate": "Trip.com"
+   }
+  },
+  "IN": {
+   "cheapest": {
+    "price": 1436,
+    "depart": "2027-05-13",
+    "return": "2027-05-27",
+    "oneWay": false,
+    "originAirport": "IAD",
+    "destAirport": "DEL",
+    "destCity": "DEL",
+    "destCityName": "New Delhi",
+    "countryCode": "IN",
+    "airline": "TK",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 9,
+    "stale": true,
+    "estimate": false,
+    "link": "/search/IAD1305DEL27051",
+    "gate": "Kiwi.com"
+   }
+  },
+  "ID": {
+   "cheapest": {
+    "price": 1859,
+    "depart": "2027-05-05",
+    "return": "2027-05-19",
+    "oneWay": false,
+    "originAirport": "DCA",
+    "destAirport": "CGK",
+    "destCity": "JKT",
+    "destCityName": "Jakarta",
+    "countryCode": "ID",
+    "airline": "QR",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 11,
+    "stale": true,
+    "estimate": false,
+    "link": "/search/DCA0505CGK19051",
+    "gate": "Mytrip"
+   }
+  },
+  "IR": {
+   "cheapest": null
+  },
+  "IQ": {
+   "cheapest": null
+  },
+  "IE": {
+   "cheapest": {
+    "price": 523,
+    "depart": "2027-05-12",
+    "return": "2027-05-18",
+    "oneWay": false,
+    "originAirport": "BWI",
+    "destAirport": "DUB",
+    "destCity": "DUB",
+    "destCityName": "Dublin",
+    "countryCode": "IE",
+    "airline": "EI",
+    "stops": 0,
+    "market": "us",
+    "seenDaysAgo": 7,
+    "stale": false,
+    "estimate": false,
+    "link": "/search/BWI1205DUB18051",
+    "gate": "Expedia"
+   }
+  },
+  "IM": {
+   "cheapest": null
+  },
+  "IL": {
+   "cheapest": {
+    "price": 1095,
+    "depart": "2027-05-07",
+    "return": "2027-05-16",
+    "oneWay": false,
+    "originAirport": "IAD",
+    "destAirport": "TLV",
+    "destCity": "TLV",
+    "destCityName": "Tel Aviv",
+    "countryCode": "IL",
+    "airline": "LY",
+    "stops": 0,
+    "market": "us",
+    "seenDaysAgo": 0,
+    "stale": false,
+    "estimate": false,
+    "link": "/search/IAD0705TLV16051",
+    "gate": "Expedia"
+   }
+  },
+  "IT": {
+   "cheapest": null
+  },
+  "JM": {
+   "cheapest": {
+    "price": 275,
+    "depart": "2027-05-07",
+    "return": "2027-05-12",
+    "oneWay": false,
+    "originAirport": "IAD",
+    "destAirport": "MBJ",
+    "destCity": "MBJ",
+    "destCityName": "Montego Bay",
+    "countryCode": "JM",
+    "airline": "WN",
+    "stops": 0,
+    "market": "us",
+    "seenDaysAgo": 6,
+    "stale": false,
+    "estimate": false,
+    "link": "/search/IAD0705MBJ12051",
+    "gate": "Trip.com"
+   }
+  },
+  "JP": {
+   "cheapest": null
+  },
+  "JE": {
+   "cheapest": null
+  },
+  "JO": {
+   "cheapest": null
+  },
+  "KZ": {
+   "cheapest": null
+  },
+  "KE": {
+   "cheapest": {
+    "price": 1310,
+    "depart": "2027-05-10",
+    "return": "2027-05-22",
+    "oneWay": false,
+    "originAirport": "BWI",
+    "destAirport": "NBO",
+    "destCity": "NBO",
+    "destCityName": "Nairobi",
+    "countryCode": "KE",
+    "airline": "QR",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 6,
+    "stale": false,
+    "estimate": false,
+    "link": "/search/BWI1005NBO22051",
+    "gate": "Trip.com"
+   }
+  },
+  "KI": {
+   "cheapest": null
+  },
+  "KP": {
+   "cheapest": null
+  },
+  "KR": {
+   "cheapest": null
+  },
+  "KW": {
+   "cheapest": null
+  },
+  "KG": {
+   "cheapest": null
+  },
+  "LA": {
+   "cheapest": null
+  },
+  "LV": {
+   "cheapest": {
+    "price": 841,
+    "depart": "2027-05-20",
+    "return": "2027-05-27",
+    "oneWay": false,
+    "originAirport": "DCA",
+    "destAirport": "RIX",
+    "destCity": "RIX",
+    "destCityName": "Riga",
+    "countryCode": "LV",
+    "airline": "AY",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 0,
+    "stale": false,
+    "estimate": false,
+    "link": "/search/DCA2005RIX27051",
+    "gate": "Expedia"
+   }
+  },
+  "LB": {
+   "cheapest": {
+    "price": 1020,
+    "depart": "2027-05-05",
+    "return": "2027-05-14",
+    "oneWay": false,
+    "originAirport": "IAD",
+    "destAirport": "BEY",
+    "destCity": "BEY",
+    "destCityName": "Beirut",
+    "countryCode": "LB",
+    "airline": "TK",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 3,
+    "stale": false,
+    "estimate": false,
+    "link": "/search/IAD0505BEY14051",
+    "gate": "airline site"
+   }
+  },
+  "LS": {
+   "cheapest": null
+  },
+  "LR": {
+   "cheapest": null
+  },
+  "LY": {
+   "cheapest": null
+  },
+  "LI": {
+   "cheapest": null
+  },
+  "LT": {
+   "cheapest": null
+  },
+  "LU": {
+   "cheapest": null
+  },
+  "MO": {
+   "cheapest": null
+  },
+  "MG": {
+   "cheapest": null
+  },
+  "MW": {
+   "cheapest": null
+  },
+  "MY": {
+   "cheapest": {
+    "price": 1844,
+    "depart": "2027-05-04",
+    "return": "2027-05-18",
+    "oneWay": false,
+    "originAirport": "BWI",
+    "destAirport": "KUL",
+    "destCity": "KUL",
+    "destCityName": "Kuala Lumpur",
+    "countryCode": "MY",
+    "airline": "QR",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 3,
+    "stale": false,
+    "estimate": false,
+    "link": "/search/BWI0405KUL18051",
+    "gate": "Trip.com"
+   }
+  },
+  "MV": {
+   "cheapest": {
+    "price": 1617,
+    "depart": "2027-05-13",
+    "return": "2027-05-23",
+    "oneWay": false,
+    "originAirport": "DCA",
+    "destAirport": "MLE",
+    "destCity": "MLE",
+    "destCityName": "Malé",
+    "countryCode": "MV",
+    "airline": "EK",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 7,
+    "stale": false,
+    "estimate": false,
+    "link": "/search/DCA1305MLE23051",
+    "gate": "Expedia"
+   }
+  },
+  "ML": {
+   "cheapest": null
+  },
+  "MT": {
+   "cheapest": {
+    "price": 1314,
+    "depart": "2027-05-10",
+    "return": "2027-05-18",
+    "oneWay": false,
+    "originAirport": "BWI",
+    "destAirport": "MLA",
+    "destCity": "MLA",
+    "destCityName": "Malta",
+    "countryCode": "MT",
+    "airline": "UA",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 10,
+    "stale": true,
+    "estimate": false,
+    "link": "/search/BWI1005MLA18051",
+    "gate": "Mytrip"
+   }
+  },
+  "MH": {
+   "cheapest": null
+  },
+  "MQ": {
+   "cheapest": null
+  },
+  "MR": {
+   "cheapest": null
+  },
+  "MU": {
+   "cheapest": null
+  },
+  "YT": {
+   "cheapest": null
+  },
+  "MX": {
+   "cheapest": {
+    "price": 337,
+    "depart": "2027-05-22",
+    "return": "2027-05-28",
+    "oneWay": false,
+    "originAirport": "BWI",
+    "destAirport": "MEX",
+    "destCity": "MEX",
+    "destCityName": "Mexico City",
+    "countryCode": "MX",
+    "airline": "AM",
+    "stops": 0,
+    "market": "us",
+    "seenDaysAgo": 9,
+    "stale": true,
+    "estimate": false,
+    "link": "/search/BWI2205MEX28051",
+    "gate": "Priceline"
+   }
+  },
+  "FM": {
+   "cheapest": null
+  },
+  "MD": {
+   "cheapest": null
+  },
+  "MC": {
+   "cheapest": null
+  },
+  "MN": {
+   "cheapest": null
+  },
+  "ME": {
+   "cheapest": null
+  },
+  "MS": {
+   "cheapest": null
+  },
+  "MA": {
+   "cheapest": null
+  },
+  "MZ": {
+   "cheapest": null
+  },
+  "MM": {
+   "cheapest": null
+  },
+  "NA": {
+   "cheapest": null
+  },
+  "NR": {
+   "cheapest": null
+  },
+  "NP": {
+   "cheapest": {
+    "price": 1453,
+    "depart": "2027-05-17",
+    "return": "2027-05-31",
+    "oneWay": false,
+    "originAirport": "BWI",
+    "destAirport": "KTM",
+    "destCity": "KTM",
+    "destCityName": "Kathmandu",
+    "countryCode": "NP",
+    "airline": "QR",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 2,
+    "stale": false,
+    "estimate": false,
+    "link": "/search/BWI1705KTM31051",
+    "gate": "Expedia"
+   }
+  },
+  "NL": {
+   "cheapest": {
+    "price": 730,
+    "depart": "2027-05-14",
+    "return": "2027-05-21",
+    "oneWay": false,
+    "originAirport": "DCA",
+    "destAirport": "AMS",
+    "destCity": "AMS",
+    "destCityName": "Amsterdam",
+    "countryCode": "NL",
+    "airline": "KL",
+    "stops": 0,
+    "market": "us",
+    "seenDaysAgo": 8,
+    "stale": true,
+    "estimate": false,
+    "link": "/search/DCA1405AMS21051",
+    "gate": "Mytrip"
+   }
+  },
+  "NC": {
+   "cheapest": null
+  },
+  "NZ": {
+   "cheapest": {
+    "price": 1095,
+    "depart": "2027-05-11",
+    "return": "2027-05-25",
+    "oneWay": false,
+    "originAirport": "IAD",
+    "destAirport": "AKL",
+    "destCity": "AKL",
+    "destCityName": "Auckland",
+    "countryCode": "NZ",
+    "airline": "NZ",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 0,
+    "stale": false,
+    "estimate": false,
+    "rareFind": true,
+    "verified": true,
+    "link": "/search/IAD1105AKL25051",
+    "gate": "Priceline"
+   }
+  },
+  "NI": {
+   "cheapest": {
+    "price": 446,
+    "depart": "2027-05-16",
+    "return": "2027-05-23",
+    "oneWay": false,
+    "originAirport": "IAD",
+    "destAirport": "MGA",
+    "destCity": "MGA",
+    "destCityName": "Managua",
+    "countryCode": "NI",
+    "airline": "AA",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 3,
+    "stale": false,
+    "estimate": false,
+    "link": "/search/IAD1605MGA23051",
+    "gate": "Mytrip"
+   }
+  },
+  "NE": {
+   "cheapest": null
+  },
+  "NG": {
+   "cheapest": {
+    "price": 1319,
+    "depart": "2027-05-09",
+    "return": "2027-05-21",
+    "oneWay": false,
+    "originAirport": "BWI",
+    "destAirport": "LOS",
+    "destCity": "LOS",
+    "destCityName": "Lagos",
+    "countryCode": "NG",
+    "airline": "UA",
+    "stops": 0,
+    "market": "us",
+    "seenDaysAgo": 6,
+    "stale": false,
+    "estimate": true,
+    "link": "/search/BWI0905LOS21051",
+    "gate": "Priceline"
+   }
+  },
+  "NU": {
+   "cheapest": null
+  },
+  "NF": {
+   "cheapest": null
+  },
+  "MK": {
+   "cheapest": null
+  },
+  "MP": {
+   "cheapest": null
+  },
+  "NO": {
+   "cheapest": {
+    "price": 827,
+    "depart": "2027-05-19",
+    "return": "2027-05-26",
+    "oneWay": false,
+    "originAirport": "DCA",
+    "destAirport": "OSL",
+    "destCity": "OSL",
+    "destCityName": "Oslo",
+    "countryCode": "NO",
+    "airline": "SK",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 9,
+    "stale": true,
+    "estimate": false,
+    "link": "/search/DCA1905OSL26051",
+    "gate": "airline site"
+   }
+  },
+  "OM": {
+   "cheapest": null
+  },
+  "PK": {
+   "cheapest": null
+  },
+  "PW": {
+   "cheapest": null
+  },
+  "PS": {
+   "cheapest": null
+  },
+  "PA": {
+   "cheapest": {
+    "price": 428,
+    "depart": "2027-05-22",
+    "return": "2027-05-28",
+    "oneWay": false,
+    "originAirport": "IAD",
+    "destAirport": "PTY",
+    "destCity": "PTY",
+    "destCityName": "Panama City",
+    "countryCode": "PA",
+    "airline": "CM",
+    "stops": 0,
+    "market": "us",
+    "seenDaysAgo": 9,
+    "stale": true,
+    "estimate": false,
+    "link": "/search/IAD2205PTY28051",
+    "gate": "Trip.com"
+   }
+  },
+  "PG": {
+   "cheapest": null
+  },
+  "PY": {
+   "cheapest": null
+  },
+  "PE": {
+   "cheapest": {
+    "price": 766,
+    "depart": "2027-05-08",
+    "return": "2027-05-16",
+    "oneWay": false,
+    "originAirport": "DCA",
+    "destAirport": "LIM",
+    "destCity": "LIM",
+    "destCityName": "Lima",
+    "countryCode": "PE",
+    "airline": "LA",
+    "stops": 0,
+    "market": "us",
+    "seenDaysAgo": 3,
+    "stale": false,
+    "estimate": false,
+    "link": "/search/DCA0805LIM16051",
+    "gate": "Priceline"
+   }
+  },
+  "PH": {
+   "cheapest": null
+  },
+  "PN": {
+   "cheapest": null
+  },
+  "PL": {
+   "cheapest": {
+    "price": 968,
+    "depart": "2027-05-10",
+    "return": "2027-05-18",
+    "oneWay": false,
+    "originAirport": "IAD",
+    "destAirport": "WAW",
+    "destCity": "WAW",
+    "destCityName": "Warsaw",
+    "countryCode": "PL",
+    "airline": "LO",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 2,
+    "stale": false,
+    "estimate": false,
+    "link": "/search/IAD1005WAW18051",
+    "gate": "Kiwi.com"
+   }
+  },
+  "PT": {
+   "cheapest": {
+    "price": 667,
+    "depart": "2027-05-11",
+    "return": "2027-05-18",
+    "oneWay": false,
+    "originAirport": "BWI",
+    "destAirport": "LIS",
+    "destCity": "LIS",
+    "destCityName": "Lisbon",
+    "countryCode": "PT",
+    "airline": "TP",
+    "stops": 0,
+    "market": "us",
+    "seenDaysAgo": 7,
+    "stale": false,
+    "estimate": false,
+    "link": "/search/BWI1105LIS18051",
+    "gate": "Priceline"
+   }
+  },
+  "PR": {
+   "cheapest": null
+  },
+  "QA": {
+   "cheapest": null
+  },
+  "RE": {
+   "cheapest": null
+  },
+  "RO": {
+   "cheapest": null
+  },
+  "RU": {
+   "cheapest": null
+  },
+  "RW": {
+   "cheapest": {
+    "price": 1340,
+    "depart": "2027-05-09",
+    "return": "2027-05-21",
+    "oneWay": false,
+    "originAirport": "IAD",
+    "destAirport": "KGL",
+    "destCity": "KGL",
+    "destCityName": "Kigali",
+    "countryCode": "RW",
+    "airline": "QR",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 4,
+    "stale": false,
+    "estimate": false,
+    "link": "/search/IAD0905KGL21051",
+    "gate": "Trip.com"
+   }
+  },
+  "BL": {
+   "cheapest": null
+  },
+  "SH": {
+   "cheapest": null
+  },
+  "KN": {
+   "cheapest": null
+  },
+  "LC": {
+   "cheapest": {
+    "price": 744,
+    "depart": "2027-05-21",
+    "return": "2027-05-28",
+    "oneWay": false,
+    "originAirport": "IAD",
+    "destAirport": "UVF",
+    "destCity": "SLU",
+    "destCityName": "Castries",
+    "countryCode": "LC",
+    "airline": "AA",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 10,
+    "stale": true,
+    "estimate": false,
+    "link": "/search/IAD2105UVF28051",
+    "gate": "airline site"
+   }
+  },
+  "MF": {
+   "cheapest": null
+  },
+  "PM": {
+   "cheapest": null
+  },
+  "VC": {
+   "cheapest": null
+  },
+  "WS": {
+   "cheapest": null
+  },
+  "SM": {
+   "cheapest": null
+  },
+  "ST": {
+   "cheapest": null
+  },
+  "SA": {
+   "cheapest": {
+    "price": 1745,
+    "depart": "2027-05-15",
+    "return": "2027-05-24",
+    "oneWay": false,
+    "originAirport": "IAD",
+    "destAirport": "RUH",
+    "destCity": "RUH",
+    "destCityName": "Riyadh",
+    "countryCode": "SA",
+    "airline": "SV",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 2,
+    "stale": false,
+    "estimate": false,
+    "link": "/search/IAD1505RUH24051",
+    "gate": "Mytrip"
+   }
+  },
+  "SN": {
+   "cheapest": {
+    "price": 960,
+    "depart": "2027-05-16",
+    "return": "2027-05-26",
+    "oneWay": false,
+    "originAirport": "IAD",
+    "destAirport": "DKR",
+    "destCity": "DKR",
+    "destCityName": "Dakar",
+    "countryCode": "SN",
+    "airline": "HF",
+    "stops": 0,
+    "market": "us",
+    "seenDaysAgo": 9,
+    "stale": true,
+    "estimate": false,
+    "link": "/search/IAD1605DKR26051",
+    "gate": "Kiwi.com"
+   }
+  },
+  "RS": {
+   "cheapest": {
+    "price": 897,
+    "depart": "2027-05-18",
+    "return": "2027-05-26",
+    "oneWay": false,
+    "originAirport": "IAD",
+    "destAirport": "BEG",
+    "destCity": "BEG",
+    "destCityName": "Belgrade",
+    "countryCode": "RS",
+    "airline": "TK",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 0,
+    "stale": false,
+    "estimate": false,
+    "link": "/search/IAD1805BEG26051",
+    "gate": "airline site"
+   }
+  },
+  "SC": {
+   "cheapest": null
+  },
+  "SL": {
+   "cheapest": null
+  },
+  "SG": {
+   "cheapest": {
+    "price": 1817,
+    "depart": "2027-05-12",
+    "return": "2027-05-22",
+    "oneWay": false,
+    "originAirport": "IAD",
+    "destAirport": "SIN",
+    "destCity": "SIN",
+    "destCityName": "Singapore",
+    "countryCode": "SG",
+    "airline": "SQ",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 2,
+    "stale": false,
+    "estimate": false,
+    "link": "/search/IAD1205SIN22051",
+    "gate": "airline site"
+   }
+  },
+  "SX": {
+   "cheapest": null
+  },
+  "SK": {
+   "cheapest": null
+  },
+  "SI": {
+   "cheapest": {
+    "price": 776,
+    "depart": "2027-05-13",
+    "return": "2027-05-20",
+    "oneWay": false,
+    "originAirport": "IAD",
+    "destAirport": "LJU",
+    "destCity": "LJU",
+    "destCityName": "Ljubljana",
+    "countryCode": "SI",
+    "airline": "UA",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 7,
+    "stale": false,
+    "estimate": false,
+    "link": "/search/IAD1305LJU20051",
+    "gate": "airline site"
+   }
+  },
+  "SB": {
+   "cheapest": null
+  },
+  "SO": {
+   "cheapest": null
+  },
+  "ZA": {
+   "cheapest": null
+  },
+  "GS": {
+   "cheapest": null
+  },
+  "SS": {
+   "cheapest": null
+  },
+  "ES": {
+   "cheapest": null
+  },
+  "LK": {
+   "cheapest": null
+  },
+  "SD": {
+   "cheapest": null
+  },
+  "SR": {
+   "cheapest": {
+    "price": 932,
+    "depart": "2027-05-07",
+    "return": "2027-05-15",
+    "oneWay": false,
+    "originAirport": "DCA",
+    "destAirport": "PBM",
+    "destCity": "PBM",
+    "destCityName": "Paramaribo",
+    "countryCode": "SR",
+    "airline": "CM",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 5,
+    "stale": false,
+    "estimate": false,
+    "link": "/search/DCA0705PBM15051",
+    "gate": "Trip.com"
+   }
+  },
+  "SJ": {
+   "cheapest": null
+  },
+  "SE": {
+   "cheapest": null
+  },
+  "CH": {
+   "cheapest": {
+    "price": 890,
+    "depart": "2027-05-05",
+    "return": "2027-05-12",
+    "oneWay": false,
+    "originAirport": "BWI",
+    "destAirport": "ZRH",
+    "destCity": "ZRH",
+    "destCityName": "Zurich",
+    "countryCode": "CH",
+    "airline": "LX",
+    "stops": 0,
+    "market": "us",
+    "seenDaysAgo": 3,
+    "stale": false,
+    "estimate": true,
+    "link": "/search/BWI0505ZRH12051",
+    "gate": "Kiwi.com"
+   }
+  },
+  "SY": {
+   "cheapest": null
+  },
+  "TW": {
+   "cheapest": {
+    "price": 1570,
+    "depart": "2027-05-17",
+    "return": "2027-05-29",
+    "oneWay": false,
+    "originAirport": "DCA",
+    "destAirport": "TPE",
+    "destCity": "TPE",
+    "destCityName": "Taipei",
+    "countryCode": "TW",
+    "airline": "BR",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 6,
+    "stale": false,
+    "estimate": false,
+    "link": "/search/DCA1705TPE29051",
+    "gate": "Priceline"
+   }
+  },
+  "TJ": {
+   "cheapest": null
+  },
+  "TZ": {
+   "cheapest": {
+    "price": 1959,
+    "depart": "2027-05-07",
+    "return": "2027-05-21",
+    "oneWay": false,
+    "originAirport": "BWI",
+    "destAirport": "DAR",
+    "destCity": "DAR",
+    "destCityName": "Dar es Salaam",
+    "countryCode": "TZ",
+    "airline": "ET",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 1,
+    "stale": false,
+    "estimate": false,
+    "link": "/search/BWI0705DAR21051",
+    "gate": "Kiwi.com"
+   }
+  },
+  "TH": {
+   "cheapest": null
+  },
+  "TL": {
+   "cheapest": null
+  },
+  "TG": {
+   "cheapest": null
+  },
+  "TK": {
+   "cheapest": null
+  },
+  "TO": {
+   "cheapest": null
+  },
+  "TT": {
+   "cheapest": {
+    "price": 576,
+    "depart": "2027-05-12",
+    "return": "2027-05-19",
+    "oneWay": false,
+    "originAirport": "IAD",
+    "destAirport": "POS",
+    "destCity": "POS",
+    "destCityName": "Port of Spain",
+    "countryCode": "TT",
+    "airline": "UA",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 3,
+    "stale": false,
+    "estimate": false,
+    "link": "/search/IAD1205POS19051",
+    "gate": "Trip.com"
+   }
+  },
+  "TN": {
+   "cheapest": {
+    "price": 1061,
+    "depart": "2027-05-19",
+    "return": "2027-05-28",
+    "oneWay": false,
+    "originAirport": "IAD",
+    "destAirport": "TUN",
+    "destCity": "TUN",
+    "destCityName": "Tunis",
+    "countryCode": "TN",
+    "airline": "TK",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 2,
+    "stale": false,
+    "estimate": true,
+    "link": "/search/IAD1905TUN28051",
+    "gate": "Kiwi.com"
+   }
+  },
+  "TR": {
+   "cheapest": {
+    "price": 689,
+    "depart": "2027-05-16",
+    "return": "2027-05-25",
+    "oneWay": false,
+    "originAirport": "IAD",
+    "destAirport": "IST",
+    "destCity": "IST",
+    "destCityName": "Istanbul",
+    "countryCode": "TR",
+    "airline": "TK",
+    "stops": 0,
+    "market": "us",
+    "seenDaysAgo": 5,
+    "stale": false,
+    "estimate": false,
+    "link": "/search/IAD1605IST25051",
+    "gate": "Trip.com"
+   }
+  },
+  "TM": {
+   "cheapest": null
+  },
+  "TC": {
+   "cheapest": null
+  },
+  "TV": {
+   "cheapest": null
+  },
+  "UG": {
+   "cheapest": null
+  },
+  "UA": {
+   "cheapest": null
+  },
+  "AE": {
+   "cheapest": null
+  },
+  "GB": {
+   "cheapest": {
+    "price": 413,
+    "depart": "2027-05-14",
+    "return": "2027-05-21",
+    "oneWay": false,
+    "originAirport": "DCA",
+    "destAirport": "LHR",
+    "destCity": "LON",
+    "destCityName": "London",
+    "countryCode": "GB",
+    "airline": "BA",
+    "stops": 0,
+    "market": "us",
+    "seenDaysAgo": 9,
+    "stale": true,
+    "estimate": false,
+    "link": "/search/DCA1405LHR21051",
+    "gate": "Expedia"
+   }
+  },
+  "US": {
+   "cheapest": null
+  },
+  "UM": {
+   "cheapest": null
+  },
+  "UY": {
+   "cheapest": {
+    "price": 1037,
+    "depart": "2027-05-05",
+    "return": "2027-05-15",
+    "oneWay": false,
+    "originAirport": "DCA",
+    "destAirport": "MVD",
+    "destCity": "MVD",
+    "destCityName": "Montevideo",
+    "countryCode": "UY",
+    "airline": "UA",
+    "stops": 1,
+    "market": "us",
+    "seenDaysAgo": 0,
+    "stale": false,
+    "estimate": false,
+    "link": "/search/DCA0505MVD15051",
+    "gate": "Trip.com"
+   }
+  },
+  "UZ": {
+   "cheapest": null
+  },
+  "VU": {
+   "cheapest": null
+  },
+  "VE": {
+   "cheapest": null
+  },
+  "VN": {
+   "cheapest": null
+  },
+  "VG": {
+   "cheapest": null
+  },
+  "VI": {
+   "cheapest": null
+  },
+  "WF": {
+   "cheapest": null
+  },
+  "EH": {
+   "cheapest": null
+  },
+  "YE": {
+   "cheapest": null
+  },
+  "ZM": {
+   "cheapest": null
+  },
+  "ZW": {
+   "cheapest": null
+  }
+ }
+}

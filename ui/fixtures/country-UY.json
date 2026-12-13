@@ -1,0 +1,118 @@
+{
+ "asOf": "2026-12-13T12:00:00Z",
+ "country": {
+  "cc": "UY",
+  "name": "Uruguay"
+ },
+ "fares": [
+  {
+   "price": 845,
+   "depart": "2027-03-12",
+   "return": "2027-03-22",
+   "oneWay": false,
+   "originAirport": "IAD",
+   "destAirport": "MVD",
+   "destCity": "MVD",
+   "destCityName": "Montevideo",
+   "countryCode": "UY",
+   "airline": "UA",
+   "stops": 1,
+   "market": "us",
+   "seenDaysAgo": 3,
+   "stale": false,
+   "estimate": true,
+   "link": "/search/IAD1203MVD22031",
+   "gate": "Trip.com",
+   "options": [
+    {
+     "structure": "round-trip",
+     "label": "round trip",
+     "total": 845,
+     "legs": [
+      {
+       "price": 845,
+       "depart": "2027-03-12",
+       "return": "2027-03-22",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "MVD",
+       "destCity": "MVD",
+       "destCityName": "Montevideo",
+       "countryCode": "UY",
+       "airline": "UA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 3,
+       "stale": false,
+       "estimate": true,
+       "link": "/search/IAD1203MVD22031",
+       "gate": "Trip.com"
+      }
+     ],
+     "estimate": true,
+     "missingLeg": false,
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20MVD%20on%202027-03-12%20through%202027-03-22"
+    },
+    {
+     "structure": "two-one-ways",
+     "label": "est., two one-ways",
+     "total": 870,
+     "legs": [
+      {
+       "price": 452,
+       "depart": "2027-03-12",
+       "return": null,
+       "oneWay": true,
+       "originAirport": "IAD",
+       "destAirport": "MVD",
+       "destCity": "MVD",
+       "destCityName": "Montevideo",
+       "countryCode": "UY",
+       "airline": "UA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 4,
+       "stale": false,
+       "estimate": false,
+       "link": "/search/IAD1203MVD1",
+       "gate": "Trip.com"
+      },
+      {
+       "price": 418,
+       "depart": "2027-03-22",
+       "return": null,
+       "oneWay": true,
+       "originAirport": "MVD",
+       "destAirport": "IAD",
+       "destCity": "WAS",
+       "destCityName": "Washington",
+       "countryCode": "US",
+       "airline": "UA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 5,
+       "stale": false,
+       "estimate": false,
+       "link": "/search/IAD2203IAD1",
+       "gate": "Priceline"
+      }
+     ],
+     "estimate": true,
+     "missingLeg": false,
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Multi-city%20flights%20IAD%20to%20MVD%20on%202027-03-12%20and%20MVD%20to%20IAD%20on%202027-03-22"
+    }
+   ]
+  }
+ ],
+ "facts": {
+  "capital": "Montevideo",
+  "population": 3400000,
+  "currency": "Uruguayan peso (UYU)",
+  "languages": [
+   "Spanish"
+  ],
+  "flagEmoji": "🇺🇾",
+  "summary": "A small, easygoing country of beaches and old stone towns, a short ferry ride across the Río de la Plata from Buenos Aires.",
+  "wikiUrl": "https://en.wikipedia.org/wiki/Uruguay"
+ }
+}

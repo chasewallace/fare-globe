@@ -1,0 +1,283 @@
+{
+ "asOf": "2026-12-13T12:00:00Z",
+ "country": {
+  "cc": "PT",
+  "name": "Portugal"
+ },
+ "fares": [
+  {
+   "price": 412,
+   "depart": "2027-03-06",
+   "return": "2027-03-13",
+   "oneWay": false,
+   "originAirport": "IAD",
+   "destAirport": "LIS",
+   "destCity": "LIS",
+   "destCityName": "Lisbon",
+   "countryCode": "PT",
+   "airline": "TP",
+   "stops": 0,
+   "market": "us",
+   "seenDaysAgo": 0,
+   "stale": false,
+   "estimate": false,
+   "link": "/search/IAD0603LIS13031",
+   "gate": "Priceline",
+   "deepLink": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20LIS%20on%202027-03-06%20through%202027-03-13",
+   "options": [
+    {
+     "structure": "round-trip",
+     "label": "round trip",
+     "total": 412,
+     "legs": [
+      {
+       "price": 412,
+       "depart": "2027-03-06",
+       "return": "2027-03-13",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "LIS",
+       "destCity": "LIS",
+       "destCityName": "Lisbon",
+       "countryCode": "PT",
+       "airline": "TP",
+       "stops": 0,
+       "market": "us",
+       "seenDaysAgo": 0,
+       "stale": false,
+       "estimate": false,
+       "link": "/search/IAD0603LIS13031",
+       "gate": "Priceline",
+       "deepLink": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20LIS%20on%202027-03-06%20through%202027-03-13"
+      }
+     ],
+     "estimate": false,
+     "missingLeg": false,
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20LIS%20on%202027-03-06%20through%202027-03-13",
+     "positioning": {
+      "origin": "PHL",
+      "groundCost": 32,
+      "groundHint": "Amtrak",
+      "savings": 124
+     }
+    },
+    {
+     "structure": "two-one-ways",
+     "label": "est., two one-ways",
+     "total": 455,
+     "legs": [
+      {
+       "price": 237,
+       "depart": "2027-03-06",
+       "return": null,
+       "oneWay": true,
+       "originAirport": "IAD",
+       "destAirport": "LIS",
+       "destCity": "LIS",
+       "destCityName": "Lisbon",
+       "countryCode": "PT",
+       "airline": "UA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 1,
+       "stale": false,
+       "estimate": false,
+       "link": "/search/IAD0603LIS1",
+       "gate": "Priceline"
+      },
+      {
+       "price": 218,
+       "depart": "2027-03-13",
+       "return": null,
+       "oneWay": true,
+       "originAirport": "LIS",
+       "destAirport": "IAD",
+       "destCity": "WAS",
+       "destCityName": "Washington",
+       "countryCode": "US",
+       "airline": "UA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 2,
+       "stale": false,
+       "estimate": false,
+       "link": "/search/IAD1303IAD1",
+       "gate": "Priceline"
+      }
+     ],
+     "estimate": true,
+     "missingLeg": false,
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Multi-city%20flights%20IAD%20to%20LIS%20on%202027-03-06%20and%20LIS%20to%20IAD%20on%202027-03-13"
+    }
+   ]
+  },
+  {
+   "price": 448,
+   "depart": "2027-03-12",
+   "return": "2027-03-19",
+   "oneWay": false,
+   "originAirport": "IAD",
+   "destAirport": "OPO",
+   "destCity": "OPO",
+   "destCityName": "Porto",
+   "countryCode": "PT",
+   "airline": "TP",
+   "stops": 1,
+   "market": "us",
+   "seenDaysAgo": 2,
+   "stale": false,
+   "estimate": false,
+   "link": "/search/IAD1203OPO19031",
+   "gate": "Expedia",
+   "options": [
+    {
+     "structure": "round-trip",
+     "label": "round trip",
+     "total": 448,
+     "legs": [
+      {
+       "price": 448,
+       "depart": "2027-03-12",
+       "return": "2027-03-19",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "OPO",
+       "destCity": "OPO",
+       "destCityName": "Porto",
+       "countryCode": "PT",
+       "airline": "TP",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 2,
+       "stale": false,
+       "estimate": false,
+       "link": "/search/IAD1203OPO19031",
+       "gate": "Expedia"
+      }
+     ],
+     "estimate": false,
+     "missingLeg": false,
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20OPO%20on%202027-03-12%20through%202027-03-19"
+    },
+    {
+     "structure": "two-one-ways",
+     "label": "est., two one-ways",
+     "total": 470,
+     "legs": [
+      {
+       "price": 244,
+       "depart": "2027-03-12",
+       "return": null,
+       "oneWay": true,
+       "originAirport": "IAD",
+       "destAirport": "OPO",
+       "destCity": "OPO",
+       "destCityName": "Porto",
+       "countryCode": "PT",
+       "airline": "UA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 3,
+       "stale": false,
+       "estimate": false,
+       "link": "/search/IAD1203OPO1",
+       "gate": "Expedia"
+      },
+      {
+       "price": 226,
+       "depart": "2027-03-19",
+       "return": null,
+       "oneWay": true,
+       "originAirport": "OPO",
+       "destAirport": "IAD",
+       "destCity": "WAS",
+       "destCityName": "Washington",
+       "countryCode": "US",
+       "airline": "UA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 4,
+       "stale": false,
+       "estimate": false,
+       "link": "/search/IAD1903IAD1",
+       "gate": "Priceline"
+      }
+     ],
+     "estimate": true,
+     "missingLeg": false,
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Multi-city%20flights%20IAD%20to%20OPO%20on%202027-03-12%20and%20OPO%20to%20IAD%20on%202027-03-19"
+    }
+   ]
+  },
+  {
+   "price": 521,
+   "depart": "2027-04-09",
+   "return": "2027-04-16",
+   "oneWay": false,
+   "originAirport": "IAD",
+   "destAirport": "FAO",
+   "destCity": "FAO",
+   "destCityName": "Faro",
+   "countryCode": "PT",
+   "airline": "TP",
+   "stops": 1,
+   "market": "us",
+   "seenDaysAgo": 10,
+   "stale": true,
+   "estimate": false,
+   "link": "/search/IAD0904FAO16041",
+   "gate": "airline site",
+   "options": [
+    {
+     "structure": "round-trip",
+     "label": "round trip",
+     "total": 521,
+     "legs": [
+      {
+       "price": 521,
+       "depart": "2027-04-09",
+       "return": "2027-04-16",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "FAO",
+       "destCity": "FAO",
+       "destCityName": "Faro",
+       "countryCode": "PT",
+       "airline": "TP",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 10,
+       "stale": true,
+       "estimate": false,
+       "link": "/search/IAD0904FAO16041",
+       "gate": "airline site"
+      }
+     ],
+     "estimate": false,
+     "missingLeg": false,
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20FAO%20on%202027-04-09%20through%202027-04-16"
+    },
+    {
+     "structure": "two-one-ways",
+     "label": "two one-ways",
+     "total": null,
+     "legs": [],
+     "estimate": false,
+     "missingLeg": true,
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=One%20way%20flights%20from%20IAD%20to%20FAO%20on%202027-04-09"
+    }
+   ]
+  }
+ ],
+ "facts": {
+  "capital": "Lisbon",
+  "population": 10400000,
+  "currency": "Euro (€)",
+  "languages": [
+   "Portuguese"
+  ],
+  "flagEmoji": "🇵🇹",
+  "summary": "Europe's westernmost mainland: tiled hills and trams in Lisbon, port cellars in Porto.",
+  "wikiUrl": "https://en.wikipedia.org/wiki/Portugal"
+ }
+}

@@ -1,0 +1,120 @@
+{
+ "asOf": "2026-12-13T12:00:00Z",
+ "country": {
+  "cc": "IS",
+  "name": "Iceland"
+ },
+ "fares": [
+  {
+   "price": 289,
+   "depart": "2027-03-06",
+   "return": "2027-03-13",
+   "oneWay": false,
+   "originAirport": "IAD",
+   "destAirport": "KEF",
+   "destCity": "REK",
+   "destCityName": "Reykjavik",
+   "countryCode": "IS",
+   "airline": "FI",
+   "stops": 0,
+   "market": "us",
+   "seenDaysAgo": 0,
+   "stale": false,
+   "estimate": false,
+   "pctBelowUsual": 34,
+   "link": "/search/IAD0603KEF13031",
+   "gate": "Trip.com",
+   "options": [
+    {
+     "structure": "round-trip",
+     "label": "round trip",
+     "total": 289,
+     "legs": [
+      {
+       "price": 289,
+       "depart": "2027-03-06",
+       "return": "2027-03-13",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "KEF",
+       "destCity": "REK",
+       "destCityName": "Reykjavik",
+       "countryCode": "IS",
+       "airline": "FI",
+       "stops": 0,
+       "market": "us",
+       "seenDaysAgo": 0,
+       "stale": false,
+       "estimate": false,
+       "pctBelowUsual": 34,
+       "link": "/search/IAD0603KEF13031",
+       "gate": "Trip.com"
+      }
+     ],
+     "estimate": false,
+     "missingLeg": false,
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20KEF%20on%202027-03-06%20through%202027-03-13"
+    },
+    {
+     "structure": "two-one-ways",
+     "label": "est., two one-ways",
+     "total": 330,
+     "legs": [
+      {
+       "price": 172,
+       "depart": "2027-03-06",
+       "return": null,
+       "oneWay": true,
+       "originAirport": "IAD",
+       "destAirport": "KEF",
+       "destCity": "REK",
+       "destCityName": "Reykjavik",
+       "countryCode": "IS",
+       "airline": "UA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 1,
+       "stale": false,
+       "estimate": false,
+       "link": "/search/IAD0603KEF1",
+       "gate": "Trip.com"
+      },
+      {
+       "price": 158,
+       "depart": "2027-03-13",
+       "return": null,
+       "oneWay": true,
+       "originAirport": "KEF",
+       "destAirport": "IAD",
+       "destCity": "WAS",
+       "destCityName": "Washington",
+       "countryCode": "US",
+       "airline": "UA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 2,
+       "stale": false,
+       "estimate": false,
+       "link": "/search/IAD1303IAD1",
+       "gate": "Priceline"
+      }
+     ],
+     "estimate": true,
+     "missingLeg": false,
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Multi-city%20flights%20IAD%20to%20KEF%20on%202027-03-06%20and%20KEF%20to%20IAD%20on%202027-03-13"
+    }
+   ]
+  }
+ ],
+ "facts": {
+  "capital": "Reykjavík",
+  "population": 390000,
+  "currency": "Icelandic króna (ISK)",
+  "languages": [
+   "Icelandic"
+  ],
+  "flagEmoji": "🇮🇸",
+  "summary": "Volcanoes, waterfalls and hot springs a five-hour flight from DC; northern lights from September to April.",
+  "wikiUrl": "https://en.wikipedia.org/wiki/Iceland"
+ }
+}

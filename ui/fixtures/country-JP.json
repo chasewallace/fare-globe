@@ -1,0 +1,181 @@
+{
+ "asOf": "2026-12-13T12:00:00Z",
+ "country": {
+  "cc": "JP",
+  "name": "Japan"
+ },
+ "fares": [
+  {
+   "price": 680,
+   "depart": "2027-01-26",
+   "return": "2027-02-05",
+   "oneWay": false,
+   "originAirport": "IAD",
+   "destAirport": "HND",
+   "destCity": "TYO",
+   "destCityName": "Tokyo",
+   "countryCode": "JP",
+   "airline": "NH",
+   "stops": 0,
+   "market": "us",
+   "seenDaysAgo": 0,
+   "stale": false,
+   "estimate": false,
+   "rareFind": true,
+   "verified": false,
+   "link": "/search/IAD2601HND05021",
+   "gate": "Expedia",
+   "options": [
+    {
+     "structure": "round-trip",
+     "label": "round trip",
+     "total": 680,
+     "legs": [
+      {
+       "price": 680,
+       "depart": "2027-01-26",
+       "return": "2027-02-05",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "HND",
+       "destCity": "TYO",
+       "destCityName": "Tokyo",
+       "countryCode": "JP",
+       "airline": "NH",
+       "stops": 0,
+       "market": "us",
+       "seenDaysAgo": 0,
+       "stale": false,
+       "estimate": false,
+       "rareFind": true,
+       "verified": false,
+       "link": "/search/IAD2601HND05021",
+       "gate": "Expedia"
+      }
+     ],
+     "estimate": false,
+     "missingLeg": false,
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20HND%20on%202027-01-26%20through%202027-02-05"
+    },
+    {
+     "structure": "two-one-ways",
+     "label": "two one-ways",
+     "total": null,
+     "legs": [],
+     "estimate": false,
+     "missingLeg": true,
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=One%20way%20flights%20from%20IAD%20to%20HND%20on%202027-01-26"
+    }
+   ]
+  },
+  {
+   "price": 912,
+   "depart": "2027-03-28",
+   "return": "2027-04-07",
+   "oneWay": false,
+   "originAirport": "IAD",
+   "destAirport": "KIX",
+   "destCity": "OSA",
+   "destCityName": "Osaka",
+   "countryCode": "JP",
+   "airline": "NH",
+   "stops": 1,
+   "market": "us",
+   "seenDaysAgo": 2,
+   "stale": false,
+   "estimate": false,
+   "link": "/search/IAD2803KIX07041",
+   "gate": "Trip.com",
+   "options": [
+    {
+     "structure": "round-trip",
+     "label": "round trip",
+     "total": 912,
+     "legs": [
+      {
+       "price": 912,
+       "depart": "2027-03-28",
+       "return": "2027-04-07",
+       "oneWay": false,
+       "originAirport": "IAD",
+       "destAirport": "KIX",
+       "destCity": "OSA",
+       "destCityName": "Osaka",
+       "countryCode": "JP",
+       "airline": "NH",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 2,
+       "stale": false,
+       "estimate": false,
+       "link": "/search/IAD2803KIX07041",
+       "gate": "Trip.com"
+      }
+     ],
+     "estimate": false,
+     "missingLeg": false,
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20KIX%20on%202027-03-28%20through%202027-04-07"
+    },
+    {
+     "structure": "two-one-ways",
+     "label": "est., two one-ways",
+     "total": 980,
+     "legs": [
+      {
+       "price": 510,
+       "depart": "2027-03-28",
+       "return": null,
+       "oneWay": true,
+       "originAirport": "IAD",
+       "destAirport": "KIX",
+       "destCity": "OSA",
+       "destCityName": "Osaka",
+       "countryCode": "JP",
+       "airline": "UA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 3,
+       "stale": false,
+       "estimate": false,
+       "link": "/search/IAD2803KIX1",
+       "gate": "Trip.com"
+      },
+      {
+       "price": 470,
+       "depart": "2027-04-07",
+       "return": null,
+       "oneWay": true,
+       "originAirport": "KIX",
+       "destAirport": "IAD",
+       "destCity": "WAS",
+       "destCityName": "Washington",
+       "countryCode": "US",
+       "airline": "UA",
+       "stops": 1,
+       "market": "us",
+       "seenDaysAgo": 4,
+       "stale": false,
+       "estimate": false,
+       "link": "/search/IAD0704IAD1",
+       "gate": "Priceline"
+      }
+     ],
+     "estimate": true,
+     "missingLeg": false,
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Multi-city%20flights%20IAD%20to%20KIX%20on%202027-03-28%20and%20KIX%20to%20IAD%20on%202027-04-07"
+    }
+   ]
+  }
+ ],
+ "facts": {
+  "capital": "Tokyo",
+  "population": 124000000,
+  "currency": "Japanese yen (JPY)",
+  "languages": [
+   "Japanese"
+  ],
+  "flagEmoji": "🇯🇵",
+  "summary": "Neon Tokyo, temple-filled Kyoto and fast trains between them; cherry blossom season is late March to early April.",
+  "wikiUrl": "https://en.wikipedia.org/wiki/Japan"
+ }
+}
