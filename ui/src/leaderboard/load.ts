@@ -1,11 +1,10 @@
-// Collects what the leaderboard ranks: every country file and combos file for the countries on the globe
-// that have a fare. Only runs when the leaderboard is opened (FLAGS.leaderboard): about two small files
-// per country, a few at a time; index.ts keeps the result for the session.
+// Collects what the leaderboard ranks: the country file of every country on the globe with a complete
+// trip. Only runs when the leaderboard is opened (FLAGS.leaderboard): one small file per country, a few at a time; index.ts keeps the result for the session.
 //
 // Snapshot files are read through createStaticApi with the globe already in hand, so the country handler
 // doesn't re-read globe.json for every country (api.country would). Fixtures mode passes api's own readers.
 import { createStaticApi, snapshotUrl, type Loader } from "../static-api";
-import type { CombosResponse, CountryResponse, GlobeResponse } from "../types";
+import type { CountryResponse, GlobeResponse } from "../types";
 import type { Snapshot } from "./rank";
 
 const CONCURRENCY = 6;
@@ -39,24 +38,22 @@ export async function pool<T, R>(items: T[], limit: number, fn: (item: T) => Pro
   return out;
 }
 
-/** Countries on the globe with any fare (a trip needs at least one). */
+/** Countries on the globe with a complete trip (legacy snapshots: a round trip). */
 export const pricedCountries = (g: GlobeResponse) =>
   Object.entries(g.countries)
-    .filter(([, v]) => v.cheapest || v.cheapestRoundTrip || v.cheapestOneWay)
+    .filter(([, v]) => v.cheapestTrip || v.cheapestRoundTrip)
     .map(([cc]) => cc)
     .sort();
 
 export interface Readers {
   country: (cc: string) => Promise<CountryResponse | null>;
-  combos: (cc: string) => Promise<CombosResponse | null>;
 }
 
-/** Readers over snapshot documents ("country-AR", "combos-AR"), with the globe already loaded. */
+/** Readers over snapshot documents ("country-AR"), with the globe already loaded. */
 export function snapshotReaders(globe: GlobeResponse, load: Loader): Readers {
   const handle = createStaticApi(<U,>(name: string) => (name === "globe" ? Promise.resolve(globe as U) : load<U>(name)));
   return {
     country: async (cc) => (await handle(`/country/${cc}`)) as CountryResponse,
-    combos: async (cc) => (await handle(`/combos/${cc}`)) as CombosResponse,
   };
 }
 
@@ -75,10 +72,6 @@ export async function collectSnapshot(globe: GlobeResponse, read: Readers): Prom
       return null;
     }
   };
-  const rows = await pool(pricedCountries(globe), CONCURRENCY, (cc) => Promise.all([safe(read.country(cc)), safe(read.combos(cc))]));
-  return {
-    countries: rows.map((r) => r[0]).filter((x): x is CountryResponse => !!x),
-    combos: rows.map((r) => r[1]).filter((x): x is CombosResponse => !!x),
-    failed,
-  };
+  const rows = await pool(pricedCountries(globe), CONCURRENCY, (cc) => safe(read.country(cc)));
+  return { countries: rows.filter((x): x is CountryResponse => !!x), failed };
 }

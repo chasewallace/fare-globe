@@ -20,7 +20,7 @@ export interface Candidate {
 }
 
 export const fareIsComplete = (f: Fare): boolean =>
-  isCompleteRoundTrip({ origin: f.originAirport, depart: f.depart, return: f.return, oneWay: f.oneWay, price: f.price, estimate: f.estimate });
+  isCompleteRoundTrip({ origin: f.originAirport, depart: f.depart, return: f.return, oneWay: f.oneWay, price: f.price });
 
 /** The cheap pool the pick is drawn from, cheapest first. */
 export function surprisePool(cands: Candidate[], exclude: Set<string> = new Set()): Candidate[] {

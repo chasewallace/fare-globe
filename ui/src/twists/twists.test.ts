@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { FLAGS } from "../views";
 import type { DateRow, DatesFile } from "../dates";
 import type { Fare, GlobeResponse } from "../types";
-import { shownMap } from "../triptype";
+import { shownMap } from "../shown";
 import { beenThereCount, parseBeenThere, withBeenThere } from "./been-there";
 import { DC_AIRPORTS, isCompleteRoundTrip } from "./complete";
 import { fareIsComplete, pickSurprise, surprisePool, SURPRISE, type Candidate } from "./surprise";
@@ -31,7 +31,6 @@ function fare(cc: string, price: number, over: Partial<Fare> = {}): Fare {
     market: "us",
     seenDaysAgo: 1,
     stale: false,
-    estimate: false,
     ...over,
   };
 }
@@ -94,8 +93,8 @@ describe("surprise me", () => {
     const pool = surprisePool([cand("OW", 100, { oneWay: true, return: null }), cand("NR", 110, { return: null }), cand("PH", 120, { originAirport: "PHL" }), cand("OK", 900)]);
     expect(pool.map((c) => c.cc)).toEqual(["OK"]);
   });
-  it("never picks an estimate, even the cheapest", () => {
-    const pool = surprisePool([cand("ES", 50, { estimate: true }), cand("NP", 60, { price: Number.NaN }), cand("OK", 900)]);
+  it("never picks an unpriced trip, even the cheapest", () => {
+    const pool = surprisePool([cand("NP", 60, { price: Number.NaN }), cand("OK", 900)]);
     expect(pool.map((c) => c.cc)).toEqual(["OK"]);
   });
   it("leaves visited countries out unless nothing else is left", () => {
@@ -194,7 +193,7 @@ describe.skipIf(!read("globe.json") || !existsSync(datesDir))("twists on the rea
   });
 
   it("surprise picks only complete round trips from the cheap end", () => {
-    const cands = [...shownMap(globe, "rt")].flatMap(([cc, s]) => (s.fare ? [{ cc, fare: s.fare }] : []));
+    const cands = [...shownMap(globe)].flatMap(([cc, s]) => (s.fare ? [{ cc, fare: s.fare }] : []));
     const pool = surprisePool(cands);
     const complete = cands.filter((c) => fareIsComplete(c.fare));
     expect(pool.length).toBe(Math.max(SURPRISE.poolMin, Math.ceil(complete.length * SURPRISE.poolShare)));
@@ -203,7 +202,7 @@ describe.skipIf(!read("globe.json") || !existsSync(datesDir))("twists on the rea
     for (let i = 0; i < 40; i++) {
       const p = pickSurprise(cands, { random: () => i / 40 })!;
       expect(fareIsComplete(p.fare)).toBe(true);
-      expect(p.fare.estimate).toBe(false);
+      expect(p.fare.oneWay).toBe(false);
       expect(p.fare.price).toBeLessThanOrEqual(max);
       seen.add(p.cc);
     }

@@ -61,8 +61,9 @@ export const WEAK = { aboveMedian: 0.4, neighbors: 5, minNeighbors: 3 } as const
 
 export const BACKOFF_DAYS = [7, 14, 28] as const; // after 1st / 2nd / 3rd+ consecutive empty result
 export const STALE_DAYS = 7; // fare age above this is shown as stale
-export const STAY_DAYS = { min: 3, max: 21 } as const; // used when both legs have per-day data
-export const FLEX_MAX_STAY_DAYS = 45; // sanity bound for "flexible dates" combos built from monthly data
+/** Complete trips (src/complete.ts): false = round-trip tickets only, no "2 tickets" one-way pairs. */
+export const COMPLETE_TRIPS = { oneWayPairs: true } as const;
+export const STAY_DAYS = { min: 3, max: 21 } as const; // every paired trip, daily or monthly data (issue #11)
 export const MAX_PAIR_KM = 2500;
 
 /**

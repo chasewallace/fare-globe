@@ -3,9 +3,9 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import type { Combo, CombosResponse, CountryResponse, Fare, GlobeResponse, Option } from "../types";
+import type { CountryResponse, Fare, GlobeResponse, Option } from "../types";
 import { collectSnapshot, pool, snapshotReaders } from "./load";
-import { comboEntries, destinationCountries, isCompleteDcTrip, isRealOption, rankTrips, singleEntries, type PlaceLookup } from "./rank";
+import { destinationCountries, isCompleteDcTrip, isRealOption, rankTrips, singleEntries, type PlaceLookup } from "./rank";
 import { fuzzyScore } from "./score";
 import { boardHtml, emptyBoard } from "./view";
 
@@ -24,15 +24,12 @@ const fare = (o: Partial<Fare> = {}): Fare => ({
   market: "us",
   seenDaysAgo: 2,
   stale: false,
-  estimate: false,
   ...o,
 });
 const opt = (o: Partial<Option> & { legs: Fare[] }): Option => ({
   structure: "round-trip",
   label: "round trip",
   total: o.legs.reduce((s, l) => s + l.price, 0),
-  estimate: false,
-  missingLeg: false,
   googleFlightsUrl: "",
   ...o,
 });
@@ -80,18 +77,18 @@ describe("real fares only", () => {
   it("keeps a real round trip", () => {
     expect(isRealOption(opt({ legs: [fare()] }))).toBe(true);
   });
-  it("drops estimates, guessed structures, missing legs and totals that aren't the sum of the legs", () => {
-    expect(isRealOption(opt({ legs: [fare()], estimate: true }))).toBe(false);
-    expect(isRealOption(opt({ legs: [fare({ estimate: true })] }))).toBe(false);
+  it("drops unpriced legs, empty options, other structures and totals that aren't the sum of the legs", () => {
+    expect(isRealOption(opt({ legs: [fare({ price: Number.NaN })] }))).toBe(false);
     expect(isRealOption(opt({ legs: [fare()], total: 520 }))).toBe(false); // e.g. a guessed ground cost added
-    expect(isRealOption(opt({ legs: [], total: null, missingLeg: true }))).toBe(false);
-    for (const s of ["open-jaw-estimate", "rt-a-ground-back", "rt-b-ground-start"] as const)
-      expect(isRealOption(opt({ structure: s, legs: [fare()] }))).toBe(false);
+    expect(isRealOption(opt({ legs: [], total: 0 }))).toBe(false);
+    // older snapshots carried guessed structures (open jaws, round trip + ground); never ranked
+    for (const s of ["open-jaw-estimate", "rt-a-ground-back", "rt-b-ground-start"])
+      expect(isRealOption(opt({ structure: s as Option["structure"], legs: [fare()] }))).toBe(false);
   });
-  const owOut = (o: Partial<Fare> = {}) => fare({ oneWay: true, return: null, price: 150, depart: "2027-03-01", estimate: true, ...o });
+  const owOut = (o: Partial<Fare> = {}) => fare({ oneWay: true, return: null, price: 150, depart: "2027-03-01", ...o });
   const owHome = (o: Partial<Fare> = {}) =>
-    fare({ oneWay: true, return: null, price: 150, depart: "2027-03-09", originAirport: "LIS", destAirport: "WAS", destCity: "WAS", countryCode: "US", estimate: true, ...o });
-  const pair = (out: Fare, home: Fare) => opt({ structure: "two-one-ways", label: "est., two one-ways", estimate: true, legs: [out, home] });
+    fare({ oneWay: true, return: null, price: 150, depart: "2027-03-09", originAirport: "LIS", destAirport: "WAS", destCity: "WAS", countryCode: "US", ...o });
+  const pair = (out: Fare, home: Fare) => opt({ structure: "two-one-ways", label: "2 tickets", legs: [out, home] });
 
   it("ranks two real one-ways paired into one DC trip as 2 tickets", () => {
     const row = fare({ options: [opt({ legs: [fare()] }), pair(owOut(), owHome())] });
@@ -99,7 +96,7 @@ describe("real fares only", () => {
     expect(out).toHaveLength(2);
     const two = out.find((e) => e.legs.length === 2)!;
     expect(two).toMatchObject({ price: 300, countries: ["PT"], label: "2 tickets", depart: "2027-03-01", return: "2027-03-09" });
-    expect(rankTrips({ countries: [countryFile([row])], combos: [] }, place)[0].label).toBe("2 tickets"); // cheaper wins
+    expect(rankTrips({ countries: [countryFile([row])] }, place)[0].label).toBe("2 tickets"); // cheaper wins
   });
   it("rejects one-way pairs that don't make a complete DC trip", () => {
     expect(isRealOption(pair(owOut(), owHome({ destAirport: "JFK", destCity: "NYC" })))).toBe(false); // not home to DC
@@ -107,31 +104,12 @@ describe("real fares only", () => {
     expect(isRealOption(pair(owOut(), owHome({ depart: "2027-02-27" })))).toBe(false); // home before out
     expect(isRealOption(pair(owOut(), owHome({ oneWay: false, return: "2027-03-20" })))).toBe(false);
     expect(isRealOption({ ...pair(owOut(), owHome()), total: 320 })).toBe(false);
-    expect(isRealOption({ ...pair(owOut(), owHome()), missingLeg: true })).toBe(false);
   });
-  it("ranks no combo built on a ground leg or half round trips", () => {
-    const rtMad = fare({ destAirport: "MAD", destCity: "MAD", destCityName: "Madrid", countryCode: "ES", estimate: true });
-    const c: Combo = {
-      cityA: "LIS", cityAName: "Lisbon", countryA: "PT", cityB: "MAD", cityBName: "Madrid", countryB: "ES", groundKm: 600, groundHint: "by ground ~10 h",
-      options: [
-        opt({ structure: "rt-b-ground-start", label: "round trip to MAD + bus out (~$42 est.)", estimate: true, legs: [rtMad], total: 542, savings: 600 }),
-        opt({ structure: "open-jaw-estimate", estimate: true, legs: [fare({ estimate: true }), rtMad] }),
-      ],
-      headline: null,
-    };
-    expect(comboEntries({ asOf: "", allFlight: null, combos: [c] } as CombosResponse, place)).toEqual([]);
-  });
-  it("would rank a multi-country trip once every leg is a real fare", () => {
-    const out = fare({ oneWay: true, return: null, price: 300 });
-    const home = fare({ oneWay: true, return: null, price: 250, originAirport: "MAD", destAirport: "IAD", destCity: "WAS", countryCode: "US" });
-    const c: Combo = {
-      cityA: "LIS", cityAName: "Lisbon", countryA: "PT", cityB: "MAD", cityBName: "Madrid", countryB: "ES", groundKm: 600, groundHint: "",
-      options: [opt({ structure: "three-city-chain", label: "open jaw", legs: [out, home] })],
-      headline: null,
-    };
-    const got = comboEntries({ asOf: "", allFlight: null, combos: [c] } as CombosResponse, place);
-    expect(got).toHaveLength(1);
-    expect(got[0]).toMatchObject({ countries: ["PT", "ES"], price: 550, kind: "multi" });
+  it("reads a complete-trip row (trip.pieces) as one entry: round trip or 2 tickets", () => {
+    const rt = fare({ trip: { kind: "round-trip", pieces: [fare()], googleFlightsUrl: "" } });
+    const two = fare({ price: 300, oneWay: false, return: "2027-03-09", trip: { kind: "two-one-ways", pieces: [owOut(), owHome()], googleFlightsUrl: "" } });
+    expect(singleEntries(countryFile([rt]), place)).toMatchObject([{ price: 500, label: "round trip" }]);
+    expect(singleEntries(countryFile([two]), place)).toMatchObject([{ price: 300, label: "2 tickets", countries: ["PT"] }]);
   });
 });
 
@@ -140,7 +118,7 @@ describe("rankTrips", () => {
     const a = fare({ price: 400 });
     const b = fare({ price: 450 }); // same city, worse
     const c = fare({ price: 900, destAirport: "SYD", destCity: "SYD", destCityName: "Sydney", countryCode: "AU" });
-    const r = rankTrips({ countries: [countryFile([a, b, c])], combos: [] }, place);
+    const r = rankTrips({ countries: [countryFile([a, b, c])] }, place);
     expect(r.map((e) => e.price)).toEqual([400, 900]);
     expect(r[0].score).toBeGreaterThan(r[1].score);
   });
@@ -157,7 +135,7 @@ const ROOT = join(import.meta.dirname, "..", "..", "..");
 const API = join(ROOT, "public", "api");
 const GEO = join(ROOT, "data", "geo.json");
 const readDoc = async <T,>(name: string): Promise<T | null> => {
-  const m = name.match(/^(country|combos)-(.+)$/);
+  const m = name.match(/^(country)-(.+)$/);
   const p = join(API, m ? `${m[1]}/${m[2]}.json` : `${name}.json`);
   return existsSync(p) ? (JSON.parse(readFileSync(p, "utf8")) as T) : null;
 };
@@ -176,9 +154,8 @@ describe.skipIf(!existsSync(join(API, "globe.json")) || !existsSync(GEO))("leade
   it("ranks only complete DC trips priced entirely from real fares", () => {
     for (const e of board) {
       expect(isCompleteDcTrip(e.legs)).toBe(true);
-      // two one-ways carry estimate flags that only mean "separate searches"
-      if (e.label !== "2 tickets") expect(e.legs.every((l) => !l.estimate)).toBe(true);
-      else expect(e.legs.every((l) => l.oneWay)).toBe(true);
+      if (e.label === "2 tickets") expect(e.legs.every((l) => l.oneWay)).toBe(true);
+      else expect(e.legs).toHaveLength(1);
       expect(Math.abs(e.legs.reduce((s, l) => s + l.price, 0) - e.price)).toBeLessThan(1);
       expect(e.countries).not.toContain("US");
     }

@@ -18,11 +18,10 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { BUDGET, GROUND, SEARCH } from "../src/config";
-import type { ApiCombo } from "../src/trips";
+import { BUDGET, SEARCH } from "../src/config";
 import type { Coverage } from "../src/coverage";
 import { getLedger, loadFares } from "../src/db";
-import { buildSnapshot, type SnapshotStats } from "../src/export";
+import { buildSnapshot, type PlannerTarget, type SnapshotStats } from "../src/export";
 import { createGeo } from "../src/geo";
 import { loadHistory, recordHistory } from "../src/history";
 import { buildHistoryFiles } from "../src/price-history";
@@ -164,8 +163,9 @@ export async function runExport(o: ExportOptions): Promise<ExportReport> {
     if (snap.status) await saveCountryStatus(d, snap.status, new Date(t).toISOString());
     if (snap.stats.countriesWithFare === 0) throw new ExportError("export produced zero countries with a fare");
 
-    saveTopCombos(d.raw, snap.plannerCombos, new Date(t).toISOString());
-    log(`ground pairs: ${snap.stats.groundPairsOnLand} priced on one landmass, ${snap.stats.groundPairsShown} shown (save >= $${GROUND.minSavingsUsd} vs flying)`);
+    savePlannerTargets(d.raw, snap.plannerTargets, new Date(t).toISOString());
+    const k = snap.stats.completeTripsByKind;
+    log(`complete trips: ${snap.stats.countriesWithCompleteTrip} countries (round trip ${k["round-trip"]}, 2 tickets ${k["two-one-ways"]}), no way home ${snap.stats.noWayHome}`);
 
     rmSync(o.outDir, { recursive: true, force: true });
     for (const [rel, doc] of snap.files) {
@@ -203,20 +203,21 @@ export function prune(raw: ReturnType<typeof sqliteD1>["raw"], now: number): voi
   }
 }
 
-/** The planner pulls outbound calendars for the A cities of the best combos: keep a short list in `combos`. */
-function saveTopCombos(raw: ReturnType<typeof sqliteD1>["raw"], combos: ApiCombo[], nowIso: string): void {
-  const seen = new Map<string, { a: string; b: string; total: number; label: string; structure: string; km: number }>();
-  for (const c of combos) {
-    if (!c.headline || c.headline.total === null) continue;
-    seen.set(`${c.cityA}|${c.cityB}`, { a: c.cityA, b: c.cityB, total: c.headline.total, label: c.headline.label, structure: c.headline.structure, km: c.groundKm });
-  }
-  const top = [...seen.values()].sort((x, y) => x.total - y.total).slice(0, TOP_COMBOS_FOR_PLANNER);
+/**
+ * The planner (src/pipeline.ts desiredRoutes) pulls per-day outbound calendars for the cities in `combos`.
+ * Two-city ground combos are gone (no estimates), so the list is now the cities of real complete trips that
+ * hang on one-ways: the best "2 tickets" trips, then one-ways out with no way home yet. Stored as a = b = city.
+ */
+function savePlannerTargets(raw: ReturnType<typeof sqliteD1>["raw"], targets: PlannerTarget[], nowIso: string): void {
+  const seen = new Map<string, PlannerTarget>();
+  for (const t of targets) if (!seen.has(t.city)) seen.set(t.city, t);
+  const top = [...seen.values()].sort((x, y) => (x.total ?? Infinity) - (y.total ?? Infinity)).slice(0, TOP_COMBOS_FOR_PLANNER);
   raw.exec("BEGIN");
   try {
     raw.exec("DELETE FROM combos");
     const ins = raw.prepare(`INSERT INTO combos (a_city, b_city, month, kind, total_usd, flexible_dates, estimate, stale, label, km, computed_at)
-      VALUES (?, ?, '', ?, ?, 0, ?, 0, ?, ?, ?)`);
-    for (const c of top) ins.run(c.a, c.b, c.structure === "two-one-ways" ? "real" : "estimate", c.total, c.structure === "two-one-ways" ? 0 : 1, c.label, c.km, nowIso);
+      VALUES (?, ?, '', 'real', ?, 0, 0, 0, ?, 0, ?)`);
+    for (const c of top) ins.run(c.city, c.city, c.total ?? 999_999, c.label, nowIso);
     raw.exec("COMMIT");
   } catch (e) {
     raw.exec("ROLLBACK");

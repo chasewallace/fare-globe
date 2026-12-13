@@ -172,7 +172,7 @@ describe("export with fill (synthetic API)", () => {
     // return cells do not move the outbound fill's country rotation
     expect((raw.prepare("SELECT count(*) n FROM fares WHERE origin_city = 'PDP' AND dest_city = 'WAS'").get() as any).n).toBe(1);
     const globe = JSON.parse(readFileSync(join(out, "globe.json"), "utf8"));
-    expect(globe.countries.GH.cheapestRoundTrip).toMatchObject({ price: 1150, oneWay: false });
+    expect(globe.countries.GH.cheapestTrip).toMatchObject({ price: 1150, oneWay: false, trip: { kind: "round-trip" } }); // complete trip (PR #24)
     raw.close();
 
     // Next night: PT is complete, so it is not a target; cells checked yesterday are not repeated.

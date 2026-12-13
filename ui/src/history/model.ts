@@ -35,11 +35,14 @@ export interface HistoryModel {
  */
 export function historyModel(
   file: HistoryFile | null,
-  fare: Pick<Fare, "originAirport" | "destCity" | "oneWay" | "price"> & { estimate?: boolean },
+  fare: Pick<Fare, "originAirport" | "destCity" | "oneWay" | "price" | "trip"> & { estimate?: boolean },
   dated = false,
 ): HistoryModel | null {
   // Real observed fares only (Chase, Dec 13): no history or rating next to an estimated price.
   if (!file || fare.estimate) return null;
+  // Complete trips (PR #24): only a single round-trip ticket has a route history to compare with. A
+  // "2 tickets" total is two separate fares, so it gets no rating, and a lone one-way is never shown.
+  if (fare.oneWay || (fare.trip && fare.trip.kind !== "round-trip")) return null;
   const key = fareRouteKey(fare);
   const obs = routeObs(file, key);
   if (!obs.length) return null;

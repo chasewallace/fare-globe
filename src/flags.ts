@@ -1,5 +1,6 @@
 // The one feature-flag list for Antipode, read by the UI (and by the backend where a feature needs it).
-// The v1 entries (visited ... ladder) shipped on and stay on; every feature added since is off by default.
+// The v1 entries (visited ... ladder) shipped on and stay on (chains, positioning and stitched went with
+// complete-trip pricing, PR #24, since they only ever showed estimates); every feature added since is off by default.
 // A URL switches one for a session with ?flags=+name or ?flags=-name (bare name = on).
 // Keep one line per flag with a comment saying where the feature lives.
 export const FLAGS = {
@@ -8,10 +9,7 @@ export const FLAGS = {
   visa: true,
   bestMonths: true,
   layovers: true,
-  chains: true,
-  positioning: true,
   deals: true,
-  stitched: true,
   ladder: true,
   // off by default; turn on with ?flags=leaderboard (ui/src/leaderboard/)
   leaderboard: false,

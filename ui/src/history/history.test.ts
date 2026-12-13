@@ -120,6 +120,14 @@ describe("price history on the card (ui/src/history)", () => {
     expect(gap.d).toBe("M0 20L10 0M40 20");
   });
 
+  it("rates only single round-trip tickets: no history next to 2 tickets or a one-way", () => {
+    const file = { start: "2026-11-01", routes: { "DC-LIS-rt": [[0, 400]], "DC-LIS-ow": [[0, 200]] } } as unknown as HistoryFile;
+    const base = { originAirport: "IAD", destCity: "LIS", oneWay: false, price: 350 };
+    expect(historyModel(file, base)).not.toBeNull();
+    expect(historyModel(file, { ...base, oneWay: true })).toBeNull();
+    expect(historyModel(file, { ...base, trip: { kind: "two-one-ways", pieces: [], googleFlightsUrl: "" } })).toBeNull();
+  });
+
   it("the flag is off by default and ?flags=+priceHistory turns it on", () => {
     expect(FLAGS.priceHistory).toBe(false);
     const f = { priceHistory: false, other: true };

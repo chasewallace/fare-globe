@@ -15,7 +15,6 @@ function readers(globe: GlobeResponse): Readers {
   if (!usingFixtures()) return snapshotReaders(globe, fetchJson);
   return {
     country: async (cc) => (await api.country(cc, null)).data,
-    combos: async (cc) => (await api.combos(cc, null)).data,
   };
 }
 
