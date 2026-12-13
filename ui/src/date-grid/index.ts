@@ -2,7 +2,7 @@
 // shown month per country, and turns a tapped cell into exact dates for the existing date filter.
 // The grid itself (model.ts, view.ts) knows nothing about countries or files and can be reused elsewhere.
 import type { DateRow, DatesFile } from "../dates";
-import { googleFlightsLink } from "../format";
+import { googleFlightsLink, googleFlightsMultiCity } from "../format";
 import { buildGridModel, type GridCellData } from "./model";
 import { gridHtml, gridStatusHtml } from "./view";
 
@@ -13,12 +13,16 @@ export { gridHtml, gridStatusHtml, type GridViewOptions } from "./view";
 export interface GridFile {
   generatedAt: string;
   country: string;
-  /** [depart, return, price, seenDay, dest, origin] */
-  cells: [string, string, number, string, string, string][];
+  /** [depart, return, price, seenDay, dest, origin, pieces?]; pieces only on "2 tickets" cells */
+  cells: GridTuple[];
   names?: Record<string, string>;
 }
 
-export const GRID_CAPTION = "Cheapest dates · round trips from DC";
+/** One ticket of a "2 tickets" cell: [origin, dest, depart, price]. */
+export type GridPiece = [string, string, string, number];
+export type GridTuple = [string, string, number, string, string, string] | [string, string, number, string, string, string, [GridPiece, GridPiece]];
+
+export const GRID_CAPTION = "Cheapest dates · whole trips from DC";
 
 type Entry = { state: "loading" } | { state: "ready"; cells: GridCellData[]; file: GridFile } | { state: "none" } | { state: "error" };
 const cache = new Map<string, Entry>();
@@ -27,7 +31,10 @@ let datesMemo: DatesFile | null = null; // gridDatesFile(), rebuilt when a grid 
 
 /** A grid file's tuples as grid cells, labelled with the destination city name. */
 export function cellsFromFile(file: GridFile): GridCellData[] {
-  return file.cells.map(([depart, ret, price, seenAt, dest]) => ({ depart, return: ret, price, seenAt, label: file.names?.[dest] ?? dest }));
+  return file.cells.map(([depart, ret, price, seenAt, dest, , pieces]) => {
+    const city = file.names?.[dest] ?? dest;
+    return { depart, return: ret, price, seenAt, label: pieces ? `${city} · 2 tickets` : city };
+  });
 }
 
 export const gridUrl = (cc: string) => `/api/grid/${encodeURIComponent(cc.toUpperCase())}.json`;
@@ -60,7 +67,7 @@ export function gridSectionHtml(cc: string, selected?: { depart: string; return:
   if (!e) return "";
   if (e.state === "loading") return gridStatusHtml(GRID_CAPTION, "Loading dates…");
   if (e.state === "error") return gridStatusHtml(GRID_CAPTION, "Couldn't load the date grid.");
-  if (e.state === "none") return gridStatusHtml(GRID_CAPTION, "No complete round trips from DC stored for this country yet.");
+  if (e.state === "none") return gridStatusHtml(GRID_CAPTION, "No complete trips from DC stored for this country yet.");
   const model = buildGridModel(e.cells, { month: monthShown.get(cc) });
   return gridHtml(model, { id: cc, now, selected });
 }
@@ -90,9 +97,9 @@ export function gridDatesFile(): DatesFile {
   const out: DatesFile = { generatedAt: "", month: "grid", countries: {}, names: {} };
   for (const [cc, e] of cache) {
     if (e.state !== "ready") continue;
-    out.countries[cc] = e.file.cells.map(([depart, ret, price, seenDay, dest, origin]): DateRow => {
-      out.names![dest] ??= e.file.names?.[dest] ?? dest;
-      return {
+    out.countries[cc] = e.file.cells.map(([depart, ret, price, seenDay, dest, origin, pieces]): DateRow => {
+      for (const c of [dest, ...(pieces ?? []).flatMap((p) => [p[0], p[1]])]) out.names![c] ??= e.file.names?.[c] ?? c;
+      const row: DateRow = {
         origin,
         dest,
         depart,
@@ -100,8 +107,13 @@ export function gridDatesFile(): DatesFile {
         type: "rt",
         price,
         seenAt: `${seenDay}T00:00:00.000Z`,
-        deepLink: googleFlightsLink({ originAirport: origin, destAirport: dest, depart, return: ret }),
+        deepLink: pieces
+          ? googleFlightsMultiCity(pieces.map(([o, d, day]) => ({ originAirport: o, destAirport: d, depart: day })))
+          : googleFlightsLink({ originAirport: origin, destAirport: dest, depart, return: ret }),
+        kind: pieces ? "two-one-ways" : "round-trip",
       };
+      if (pieces) row.pieces = pieces.map(([o, d, day, p]) => ({ origin: o, dest: d, depart: day, return: null, price: p }));
+      return row;
     });
   }
   return (datesMemo = out);
