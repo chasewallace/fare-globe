@@ -2,7 +2,7 @@
 
 **Base map: Standard (Apple Maps vector look, dark). Satellite is an option** in the layers button (Chase, Dec 12). Renders 1–3 are Standard; the old satellite renders are kept as `*-satellite.png`; render 4 shows the layers popover.
 
-Renders: `fare-globe-apple-1-home.png`, `-2-country.png`, `-3-combo.png` (Standard base) and `fare-globe-apple-4-layers.png` (layers popover open), all 393×852 @3x, in this folder. Satellite reference: `fare-globe-apple-1-home-satellite.png`, `-2-country-satellite.png`, `-3-combo-satellite.png`. Reproducible via `bash make.sh` (build.mjs + Chrome). The renders are the visual source of truth; this doc is the numbers behind them.
+Renders: `fare-globe-apple-1-home.png`, `-2-country.png`, `-3-combo.png` (Standard base) and `fare-globe-apple-4-layers.png` (layers popover open), all 393×852 `3x, in this folder. Satellite reference: `fare-globe-apple-1-home-satellite.png`, `-2-country-satellite.png`, `-3-combo-satellite.png`. Reproducible via `bash make.sh` (build.mjs + Chrome). The renders are the visual source of truth; this doc is the numbers behind them.
 Fonts: SF Pro via `-apple-system`. The renders use **Inter as a stand-in** (SF Pro is not installed on the render box); expect SF to look slightly narrower, so nothing in the layouts is width-tight.
 All prices and dates in the renders are example placeholders.
 
@@ -168,7 +168,7 @@ Replaces the list in the same sheet (half detent, ~496 tall). Close (×) returns
 4. **About [Country]**: caption (13/18 600 secondary), blurb 2 lines max (15/21, rgba(235,235,245,.82)).
 5. **Facts** as 4 plain rows, 24pt tall, label column 96pt (secondary) / value (white): **Capital, Currency, Languages, Population**. No boxes.
 6. **More facts ›** (blue, 15/20): expands the sheet to full detent and reveals extras (e.g. area, time zone, driving side, plug type, best months; product picks), same plain row style. This is where fare history or the full list of airports/dates for that country can live later.
-Never a booking button. If a price is missing for the tapped country: title + region + "No current fare" (17/22) + "Last seen …" if known, then the About/Facts blocks unchanged (empty state, §9).
+Never a booking button. If a price is missing for the tapped country: title + region + "No current fare" (17/22) + "Seen N days ago" if a past fare is known (never greyed), then the About/Facts blocks unchanged (empty state, §9).
 
 ### 6.5 Combo (open-jaw) card (render 3)
 Open-jaw = fly into one city, home from another. The two cities can be in the same country (São Paulo in / Rio out) or in different countries (Buenos Aires in / Santiago out; Buenos Aires in / Colonia out). The two flights are priced. **The ground leg between the two cities is unpriced** and shown with a mode icon (bus, train or ferry) plus distance (km).
@@ -205,8 +205,9 @@ Recenter (flies back to origin framing and re-enables idle rotation) sits below.
 ## 8. "Indicative" and price age
 - Every price surface shows **Indicative** and an **as-of age** within the same view: list meta row, card under the price, combo total, legend caption. Pills are exempt individually (the legend caption covers the globe).
 - Format: "as of 2h ago" (m / h / d granularity: "as of 12m ago", "as of 2h ago", "as of 3d ago"). Tapping the age text shows the absolute time ("Fetched 2:14 PM ET").
-- Age states: < 6h normal secondary; 6–24h dot amber (#FF9F0A) before the text; > 24h dot red + "Stale", and the price in the card dims to label.secondary. (Proposal; thresholds are product's.)
-- Never any "Book", "Buy", or deep-link-out button. If a source link is ever added it is a plain footnote text link.
+- **Old fares are never greyed, dimmed or hidden.** Age only changes the age text. Under 24h: "as of 2h ago" in label.secondary. From 24h on: a slightly muted tag "Seen N days ago" (13/18, rgba(235,235,245,.55), tabular), same size as the age text. No amber/red dots, no "Stale" label. Age never changes the price, the pill, or the choropleth color. (Answered: thresholds style the age text only.)
+- **Check live:** every price has a quiet "Check live" text link beside its age line (13/18 500, #0A84FF, no underline, 44pt hit area). It is a plain text link, not a button, and not a booking CTA. It appears on the country card, combo/chain card, and each ticket-structure row; list rows show it only in the card they open.
+- Never any "Book" or "Buy" button. The only outbound links are the quiet "Check live" link and the "Multi-city" link in §16.1, both plain text links.
 
 ## 9. Components and states
 
@@ -265,11 +266,11 @@ Per country: id, name, cheapest price + band, departure airport, depart/return d
 
 ## 15. Open questions for product
 1. Fare bands: fixed dollars (as drawn) or percentile-per-view? Does the Dates view re-band?
-2. What defines a "deal" (vs. just cheap)? The purple treatment assumes "unusually low for that country".
+2. ~~What defines a "deal"~~ **Answered (Dec 12):** ≥ 25% below the route median, with ≥ 5 observations over ≥ 14 days (§16.7).
 3. Default sort for Dates and for lists containing combos; do combos share the main ranked list?
 4. Date picker limits: horizon, min/max trip length, whether one-way is in v1.
 5. Ground-leg distance: straight-line or road/ferry distance? (The render labels it as a plain figure.)
-6. Price-age thresholds for amber/stale states (§8).
+6. ~~Price-age thresholds~~ **Answered (Dec 12):** age styles the age text only; old fares are never greyed or hidden (§8).
 7. High-zoom softness: in **Satellite**, the Blue Marble texture gets soft beyond R≈330 (visible in `-3-combo-satellite.png`); close-pair combos (<950 km) would benefit from tile imagery. Standard is vector-baked, so it stays crisper, but its relief raster also softens at high zoom. v1 accepts this with schematic labeling. Revisit?
 8. Whether the airport filter should also be a persistent chip when filtered. (The layers button contents are now decided: Standard / Satellite.)
 9. United States shown neutral (origin). Any other exclusions?
@@ -297,35 +298,38 @@ Tags are quiet: no outline except Estimate, no color except where the color mean
 ### 16.1 Ticket-structure comparison (combo card, expanded detent) — render 6
 - **Placement:** in the combo card, below the total block, only when the sheet is at the **full/expanded detent**. At half detent the card shows the headline structure only (see below). Section caption "Ways to book this trip" (13/18 600, label.secondary).
 - **Headline row** (50pt): structure name 17/22 600 ("Round trip to BUE + bus back"), sub-line 13/18 secondary ("Cheapest · 2 tickets"), total right 22/26 700. No box, no divider.
-- **Alternatives:** up to **three** quiet rows, 46pt each: name 15/20 500, sub-line 13/18 secondary (route or ticket count), total right 17/22 600, and beneath the total an optional delta vs the headline ("+$84", 13/18 secondary, tabular). Sorted by total ascending. Rows are not boxed; spacing alone separates them.
+- **Structures:** always show **all four** structures: **open-jaw estimate**, **two one-ways**, **round trip to A + ground**, **round trip to B + ground**. The cheapest becomes the headline row; the other three are the alternative rows. (Answered Q10.)
+- **Alternatives:** three quiet rows, 46pt each: name 15/20 500, sub-line 13/18 secondary (route or ticket count), total right 17/22 600, and beneath the total **always** the dollar delta vs the headline ("+$84", 13/18 secondary, tabular). If an alternative is cheaper than the headline after a swap, show "−$N". Sorted by total ascending. Rows are not boxed; spacing alone separates them.
+- **No data for a structure:** the row stays in place with the structure name, and on the right "No recent fare" (15/20, label.secondary) with a plain text link "Multi-city ›" (13/18 500, #0A84FF) beneath it. No delta. Never removed, so the four structures are always listed.
 - **Half detent:** under the total, one line "Round trip to BUE + bus back · Cheapest" (13/18 secondary) plus "Compare ways ›" is *not* added; pulling the sheet up reveals the comparison. Keep the half detent as it is today plus the structure name in the subtitle if it differs from "Open-jaw".
-- **States:** default; loading = headline shown, alternatives as three 12pt skeleton bars (static, no shimmer); only-one-structure = headline row only, no caption list; a structure that needs an unpriced ground leg shows the leg in its sub-line ("+ bus back") and its total excludes it, matching §6.5.
+- **States:** default; loading = headline shown, alternatives as three 12pt skeleton bars (static, no shimmer); a structure with no data = "No recent fare" + "Multi-city ›" (above); a structure that needs an unpriced ground leg shows the leg in its sub-line ("+ bus back") and its total excludes it, matching §6.5.
 - **Tap:** tapping an alternative row swaps the timeline and globe route to that structure (cross-fade 200ms, arcs redraw 450ms); the tapped row becomes the headline and the previous headline drops into the list. No booking action.
 - **Motion:** rows fade in with the detent change; no stagger beyond 30ms.
 
 ### 16.2 Layover/stopover badge — render 5
 - **Placement:** on the country card, directly under the dates/price block (render 5: below "Indicative · as of 2h ago"); on a combo card, on the leg row it belongs to, after the leg label. Also allowed in a ranked-list row's sub-line.
-- **Anatomy:** inline tag, height 22, radius 6, padding 0 8, tag.fill, text 12/16 500 white: "Explore Lisbon on the way · 2-day stop". Sentence case. No icon required; if used, a 12pt plane glyph in label.secondary.
-- **States:** default; hidden when the fare has no stopover worth exploring (no placeholder); pressed (only if tappable) tag.fill at .36.
-- **Tap:** expands the sheet to full detent and scrolls to the stopover detail (city, hours on the ground, dates) if product supplies it; otherwise not tappable.
+- **Anatomy:** inline tag, height 22, radius 6, padding 0 8, tag.fill, text 12/16 500 white. Two kinds, by layover length in a third country: **8–23h = "Day stop"**, shown as "Day stop in Lisbon · 14h"; **24h or more = "Stopover"**, shown as "Stopover in Lisbon · 2 days". Layover under 8h: no badge. (Answered Q11.) No icon required; if used, a 12pt plane glyph in label.secondary.
+- **States:** default; hidden when there is no qualifying layover (no placeholder); pressed tag.fill at .36.
+- **Tap:** the badge is **tappable** and opens that third country's card (fly-to + card, same as tapping the country). Pressed: tag.fill at .36.
 - **Motion:** none beyond the card's own fade-in (150ms).
 
 ### 16.3 Visa and best-months on the country card — render 5
 Placed as two plain rows in the facts area, above "About [Country]", same 96pt label column as Capital/Currency.
-- **Visa row** (24pt): label "Visa" (15/20, secondary); value is a compact tag: **"Visa-free · 90 days"**, **"e-Visa"**, **"Visa on arrival"**, **"Visa required"**. All states use the same neutral tag style (tag.fill, white text); status is carried by the words, not color, so no red/green coding. Unknown visa data: row shows "Visa" + "—" in secondary, never a guess.
-- **Best-months row** (24pt): label "Best months"; a **mini 12-month strip**: 12 cells 15×6pt, radius 3, gap 3, best months rgba(255,255,255,.85), others rgba(255,255,255,.22); a letter under each (J F M A M J J A S O N D), best-month letters rgba(235,235,245,.85), others rgba(235,235,245,.62) (both ≥ 4.5:1); 10/12 500. Chosen over text because it reads at a glance without a sentence; if the strip fails legibility at Dynamic Type large sizes, fall back to text "Mar–May · Sep–Oct" (15/20). The strip is neutral white, not a fare color.
+- **Visa row** (24pt): label "Visa" (15/20, secondary); value is a compact tag, one of four states: **"Visa-free · 90 days"**, **"eVisa"**, **"Visa on arrival"**, **"Visa required"**. **US passport only**, from a bundled static dataset (passport-index style). Show the stay length whenever it is known, for any state (e.g. "Visa on arrival · 30 days"). (Answered Q12.) All states use the same neutral tag style (tag.fill, white text); status is carried by the words, not color, so no red/green coding. Unknown visa data: row shows "Visa" + "—" in secondary, never a guess.
+- **Best-months row** (24pt): label "Best months"; a **mini 12-month strip**: 12 cells 15×6pt, radius 3, gap 3, best months rgba(255,255,255,.85), others rgba(255,255,255,.22); a letter under each (J F M A M J J A S O N D), best-month letters rgba(235,235,245,.85), others rgba(235,235,245,.62) (both ≥ 4.5:1); 10/12 500. Chosen over text because it reads at a glance without a sentence; At large Dynamic Type sizes (accessibility sizes), switch to text like **"Best: Nov–Mar"** (15/20). Source: a bundled static climate table. (Answered Q13.) The strip is neutral white, not a fare color.
 - **States:** default; loading = static skeleton; missing data = row hidden (no placeholder). Visa and best months are informational; no tap action beyond an optional "More facts" expansion.
 - **Accessibility:** strip has an aria-label "Best months: March to May, September to October".
 
 ### 16.4 Visited-countries overlay — renders 5 and 7
 - **Marking visited:** on the country card, a **Visited toggle** in the header row, left of the close button (render 5): 30pt tall pill, fill.control, 16pt circle outline (1.5px rgba(235,235,245,.6)) + "Visited" 13/18 500. **On:** circle filled white with a dark check, label "Visited". Toggle is optimistic and stored locally (see persistence). 150ms cross-fade between states; no bounce.
 - **Globe treatment:** visited countries keep their fare band color but at **55% of the normal fill alpha**, overlaid with a **fine white diagonal hatch** (token above). The band hue stays readable, the hatch reads as "been there" at a glance, and the texture is distinguishable without relying on color. No-data visited countries get the hatch over grey. Selected country keeps its 2px #0A84FF outline on top.
-- **Cheap, not visited:** countries in the cheapest fare band (band 0, ≤ $300 as drawn) that are not visited get a **1.4px white outline at .9 opacity**, drawn above borders. Only when the overlay is on. Which band counts as "cheap" is product's call (open question).
+- **Cheap, not visited:** countries in the **cheapest 25% of today's per-country fares** (recomputed per view and date range) that are not visited get a **1.4px white outline at .9 opacity**, drawn above borders. Only when the overlay is on. (Answered Q14.)
 - **Toggle:** the layers popover (§7) gains a third row under the Standard/Satellite tiles: "Visited overlay" with an iOS-style switch (51×31). Default **on** once at least one country is marked; hidden until then? No: always shown, disabled-looking only if nothing is marked. Persist `fareGlobe.visitedOverlay`.
 - **Legend:** when the overlay is on, the legend adds two entries under "No fare": a hatched swatch "Visited" and an outlined swatch "Cheap, not visited" (render 7). Hidden when the overlay is off.
 - **Contrast:** hatch lines are thin and semi-transparent, so pill text contrast is unaffected (pills sit on dark material). Country outlines must stay ≥ 3:1 against the fill; white at .9 over the lightest band passes on the Standard base.
 - **Empty state:** overlay on, nothing visited: globe unchanged, legend shows the two entries, and the layers row shows the switch on.
-- **Loading:** visited list is local, so no loading state.
+- **Storage:** visited countries are **local only**, in `localStorage` (`fareGlobe.visited` = JSON array of country ids). No sync.
+- **Export / import control:** a small "Visited countries" group at the bottom of the layers popover, under the "Visited overlay" switch, separated by 12pt of space. Two plain text rows, 44pt tall, 15/20 500 #0A84FF: **"Export visited…"** and **"Import visited…"**, each with a 17pt SF-style icon (square-and-arrow-up / down) in the same blue. Export shares a JSON file (`fare-globe-visited.json`, `{ "version": 1, "visited": ["PRT", ...] }`) via the Web Share API when available, else a download. Import opens the file picker (`.json`), validates, and shows a small confirmation sheet: "Import 23 countries? Merge / Replace / Cancel". Invalid file: inline footnote "Couldn't read that file" in label.secondary, nothing changed. Result confirmation: a 2s footnote "Imported 23 countries" under the rows. Rows are text links, no boxes.
 
 ### 16.5 3-city chain routes — render 7
 - **Globe:** builds on the combo styles (§5.4). Flight 1 (origin → stop 1) **solid** 2px white; intermediate flights (stop 1 → 2, stop 2 → 3) **dotted** 2px white (2 on, 5 off, round caps) to distinguish them from the return; the final flight home **dashed** 2px (7 on, 6 off). Ground legs between stops use the existing **dotted surface line** (3.6px dots every 9px) and are never lifted. Dark under-stroke on all arcs.
@@ -334,36 +338,58 @@ Placed as two plain rows in the facts area, above "About [Country]", same 96pt l
 - **Order of drawing:** arcs draw in sequence, 450ms each, 40ms stagger; numbered discs pop in as their arc arrives (150ms fade). Reduced motion: all fade in 150ms.
 - **Framing:** fly-to fits all stops plus origin when they fit at ≥ R 165; otherwise fit the stops and show the "↑ Washington · IAD" edge chip (§6.5).
 - **Ticket comparison** (§16.1) applies to chains too; the headline names the structure.
-- **Open:** whether a chain can mix in a stop the user does not fly out of (open-jaw within a chain) is product's call.
+- **Allowed in chains:** ground legs and open-jaw gaps between cities are allowed. **Maximum 3 cities in v1.** Ground legs keep the dotted surface style and "Unpriced"; an open-jaw gap with no surface segment is a thin dotted connector with no label. (Answered Q15.)
 
 ### 16.6 Positioning hint — render 5
 - **Placement:** on the country card (and combo card) directly under the stopover badge or the price block; one line only.
 - **Anatomy:** 14pt ground-mode icon (train/bus) in label.secondary, then 13/18 400 rgba(235,235,245,.72): "From PHL + Amtrak, save **$64**" with the savings in 600 white, tabular. No box, no color fill.
-- **States:** default; hidden when there is no cheaper positioning option (no placeholder); loading: hidden until computed.
+- **States:** default; **shown only if it saves at least $100 and at least 20%**, counted after the cost of the positioning leg; otherwise hidden (no placeholder); loading: hidden until computed. (Answered Q16.)
 - **Tap:** expands to show the positioning breakdown (origin airport, ground leg mode + distance, fare from that airport) in the full detent. Never a booking link.
-- Whether positioning hints appear in the ranked list is product's call.
+- **Card only, never in lists.** (Answered Q16.)
 
 ### 16.7 "X% below usual" deal flag
 - **Rule:** hidden entirely until price history exists for that country/route. **No placeholder, no "—", no greyed version.**
 - **When shown:** in the ranked-list row sub-line and on the country card under the price: "DEAL · 38% below usual" — "DEAL" in the purple micro-label style (11/14 600, #BF5AF2, +0.04em) and "38% below usual" in 13/18 secondary, tabular. The deal pill on the globe (§5.3) keeps its purple fill.
 - **Motion:** appears with a single 200ms fade when data qualifies; no pulse.
-- Thresholds for "below usual" and the minimum history length are product's call.
+- **Thresholds (answered Q17):** show only when the fare is **at least 25% below the route median**, with **at least 5 observations over at least 14 days**. Otherwise no flag, no placeholder. The flag counts as a tag for the row cap in §16.10.
 
 ### 16.8 "Estimate" tag and "Seen N days ago" — render 6
 Reconciled with the existing **Indicative** and **as-of** rules (§8):
 - **"Indicative"** stays on every price surface, always. It says the price is for browsing, not a quote.
-- **"Estimate"** is an additional qualifier for a price that was *derived* rather than observed (e.g. built from separate one-way fares, or interpolated). Anatomy: 18pt tall outlined tag, radius 5, 1px rgba(235,235,245,.4), text 11/14 600 rgba(235,235,245,.8), placed right after the age text on the price line (render 6: "Indicative · seen 3 days ago  Estimate"). It never replaces "Indicative".
-- **Age line:** "as of 2h ago" is the default wording. When the price was last observed more than a day ago, or is an estimate, use **"seen N days ago"** ("seen 3 days ago"), same footnote style, tabular. Both forms follow the §8 age states (amber dot 6–24h, stale after 24h) — whether "seen" ages use the same thresholds is an open question.
+- **"Estimate"** is an additional qualifier for a **derived** price. A price is derived if it is **an open-jaw ½RT sum**, **a sum of legs from different searches**, or **includes a ground-leg cost**. (Answered Q18.) Anatomy: 18pt tall outlined tag, radius 5, 1px rgba(235,235,245,.4), text 11/14 600 rgba(235,235,245,.8), placed right after the age text on the price line (render 6: "Indicative · seen 3 days ago  Estimate"). It never replaces "Indicative".
+- **Age line:** "as of 2h ago" is the default wording. When the price was last observed more than a day ago, or is an estimate, use **"seen N days ago"** ("seen 3 days ago"), same footnote style, tabular. Old prices are **never greyed, dimmed or hidden**: an old price only gets the slightly muted "Seen N days ago" tag (§8). The age never changes the price or map color. (Answered Q18.)
 - Estimated prices are shown in the same type size and weight as observed ones; the tag alone marks them. Do not italicize or dim the number.
 - **States:** observed + fresh → "Indicative · as of 2h ago"; observed + old → "Indicative · seen 3 days ago"; derived → add the Estimate tag. Loading: age line is a skeleton bar.
 
-### 16.9 Additions to the open questions (§15)
-10. Ticket structures: which structures count as alternatives, and is the delta vs the headline always shown?
-11. Stopover badge: what layover length qualifies as "explore on the way", and is the badge tappable?
-12. Visa: source and states list; show stay length for visa-free?
-13. Best months: source; strip vs text at large Dynamic Type sizes.
-14. Visited overlay: which fare band counts as "cheap, not visited"; is visited synced anywhere or local only?
-15. Chains: can a chain include an open-jaw or ground leg between stops, and what's the maximum stops in v1?
-16. Positioning hint: minimum savings to show it, and whether it appears in lists.
-17. Deal flag: percent-below-usual threshold and minimum history length.
-18. Estimate: which prices count as derived; do "seen N days ago" ages share the §8 stale thresholds?
+### 16.9 Additions to the open questions (§15) — answered Dec 12
+10. ~~Alternatives~~ **Answered:** all four structures (open-jaw estimate, two one-ways, RT to A + ground, RT to B + ground), each with its $ delta vs the headline every time; no data → "No recent fare" + multi-city link (§16.1).
+11. ~~Stopover~~ **Answered:** 8–23h layover in a third country = "Day stop", 24h+ = "Stopover"; badge tappable, opens that country's card (§16.2).
+12. ~~Visa~~ **Answered:** US passport, static dataset; visa-free (with days), eVisa, visa on arrival, visa required; stay length when known (§16.3).
+13. ~~Best months~~ **Answered:** static climate table; large Dynamic Type → text "Best: Nov–Mar" (§16.3).
+14. ~~Visited~~ **Answered:** cheapest 25% of today's per-country fares; visited local only, JSON export/import (§16.4).
+15. ~~Chains~~ **Answered:** ground legs and open-jaw gaps allowed; max 3 cities (§16.5).
+16. ~~Positioning~~ **Answered:** only if it saves ≥ $100 and ≥ 20% after the positioning leg; card only (§16.6).
+17. ~~Deal flag~~ **Answered:** ≥ 25% below route median, ≥ 5 observations over ≥ 14 days (§16.7).
+18. ~~Estimate~~ **Answered:** derived = open-jaw ½RT sum, sum of legs from different searches, or includes a ground cost; age thresholds style only and never hide a fare (§16.8).
+
+Still open (new):
+19. "Rare find" and "Unverified": what qualifies a fare for each (product/data).
+20. "Check live" and "Multi-city": where each link goes, and whether they leave the app.
+21. Import conflict: is Merge the default choice, and should export include anything besides country ids?
+
+### 16.10 Tag family, "Rare find", "Unverified", and tag priority
+All tags share one calm family: height 18–22pt, radius 5–6, 11–12pt text, no shadows, no fills louder than the existing tag.fill. No new loud colors.
+
+| Tag | Look | Meaning |
+|---|---|---|
+| **Deal** ("38% below usual") | purple text #BF5AF2 "DEAL" micro-label + secondary text, no fill (§16.7) | price well below its route median |
+| **Rare find** | 1px outline #BF5AF2 at .7, text #BF5AF2, no fill, 11/14 600 | a fare or route that rarely appears (definition: open Q19) |
+| **Estimate** | 1px outline rgba(235,235,245,.4), text rgba(235,235,245,.8), 11/14 600 (§16.8) | derived price |
+| **Day stop / Stopover** | tag.fill, white text 12/16 500 (§16.2) | qualifying layover |
+| **Unverified** | tag.fill at .6, text rgba(235,235,245,.62), 11/14 500, neutral | fare not confirmed by a second observation (definition: open Q19) |
+| **Seen N days ago** | text only, rgba(235,235,245,.55), 13/18 (§8) | old price; never greys the price |
+
+- Purple is used only for Deal and Rare find, and only as text or a thin outline. Unverified is always neutral.
+- **Priority (highest first):** Deal → Rare find → Estimate → Day stop / Stopover → Unverified. "Seen N days ago" is part of the age line, not a tag, and doesn't count toward the cap.
+- **Cap:** a list row shows **at most 2 tags**, taken in priority order. Any remaining tags appear on the card, next to the price/age line, in the same priority order. Cards may show up to 3 tags; beyond that, the rest wrap to a second line.
+- Tags never replace the price or change its color. Tags fade in with the row (150ms).
