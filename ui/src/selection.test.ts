@@ -25,7 +25,7 @@ function render(g: GlobeResponse) {
   return homeHtml({ view: "anywhere", shown, dates: null, flex: 3, globe: g, fares: list, loading: false, error: null, cached: false, fixtures: false });
 }
 
-describe.skipIf(!existsSync(GLOBE))("real public/api/globe.json under the default filters", () => {
+describe.skipIf(!existsSync(GLOBE))("[snapshot] real public/api/globe.json under the default filters", () => {
   const g = JSON.parse(readFileSync(GLOBE, "utf8")) as GlobeResponse;
   const countries = withTrip(g);
 

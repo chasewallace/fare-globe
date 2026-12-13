@@ -178,7 +178,7 @@ describe("weekend escapes", () => {
 });
 
 const datesDir = join(API, "dates");
-describe.skipIf(!read("globe.json") || !existsSync(datesDir))("twists on the real snapshot", () => {
+describe.skipIf(!read("globe.json") || !existsSync(datesDir))("[snapshot] twists on the real snapshot", () => {
   const globe = read<GlobeResponse>("globe.json")!;
   const files = readdirSync(datesDir).sort().map((f) => read<DatesFile>(`dates/${f}`));
 

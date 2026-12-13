@@ -43,7 +43,7 @@ function expectCompleteTrip(f: Fare, where: string) {
   }
 }
 
-describe.skipIf(!existsSync(join(API, "globe.json")))("acceptance: complete trips on the real snapshot", () => {
+describe.skipIf(!existsSync(join(API, "globe.json")))("[snapshot] acceptance: complete trips on the real snapshot", () => {
   const globe = read("globe.json") as GlobeResponse;
   const entries = Object.entries(globe.countries);
   const shown = shownMap(globe);

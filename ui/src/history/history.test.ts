@@ -136,7 +136,7 @@ describe("price history on the card (ui/src/history)", () => {
   });
 });
 
-describe("price history on the committed snapshot (public/api/history)", () => {
+describe("[snapshot] price history on the committed snapshot (public/api/history)", () => {
   const dir = new URL("../../../public/api/history/", import.meta.url);
   const files = readdirSync(dir).filter((f) => f.endsWith(".json"));
   it("every file parses, has DC routes keyed like the card expects, and stays small", () => {

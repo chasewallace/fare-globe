@@ -148,7 +148,7 @@ describe("country grid (loading, taps, date filter bridge)", () => {
 
 // The committed snapshot: every grid file is small, every cell is a complete round trip shape.
 const GRID = join(import.meta.dirname, "..", "..", "..", "public", "api", "grid");
-describe.skipIf(!existsSync(GRID))("grid files in the snapshot", () => {
+describe.skipIf(!existsSync(GRID))("[snapshot] grid files in the snapshot", () => {
   const names = readdirSync(GRID).filter((n) => n.endsWith(".json"));
   it("has files, each under 8 KB", () => {
     expect(names.length).toBeGreaterThan(20);

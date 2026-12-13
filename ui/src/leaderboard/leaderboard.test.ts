@@ -140,7 +140,7 @@ const readDoc = async <T,>(name: string): Promise<T | null> => {
   return existsSync(p) ? (JSON.parse(readFileSync(p, "utf8")) as T) : null;
 };
 
-describe.skipIf(!existsSync(join(API, "globe.json")) || !existsSync(GEO))("leaderboard on the real snapshot", async () => {
+describe.skipIf(!existsSync(join(API, "globe.json")) || !existsSync(GEO))("[snapshot] leaderboard on the real snapshot", async () => {
   const globe = (await readDoc<GlobeResponse>("globe"))!;
   const geo = JSON.parse(readFileSync(GEO, "utf8")) as { places: Record<string, [string, string, number, number, string]> };
   const realPlace: PlaceLookup = (c) => (geo.places[c] ? [geo.places[c][2], geo.places[c][3]] : null);

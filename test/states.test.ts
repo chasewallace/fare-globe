@@ -82,7 +82,7 @@ describe("states.json (complete round trips only)", () => {
   });
 });
 
-describe("committed public/api/states.json", () => {
+describe("[snapshot] committed public/api/states.json", () => {
   const doc = JSON.parse(readFileSync(new URL("../public/api/states.json", import.meta.url), "utf8"));
   it("has all 50 states and only real, complete round trips from home", () => {
     expect(Object.keys(doc.states).sort()).toEqual(US_STATES.map((s) => s.code).sort());
