@@ -24,6 +24,8 @@ export interface TripSpec {
   travelers: number;     // default 1; fares x travelers, drive cost once per party
   segments: Segment[];   // home is implicit at both ends
   includeOptional?: CityCode[];   // e.g. ["HOU"] to switch on an optional group member
+  excludeCodes?: string[];        // airport tokens or choice-set places switched off in the UI (IAD, OSA)
+  alertBelowUsd?: number;         // set only when Chase edits the alert line; else the default rule (§6.5)
   watch: boolean;        // true = re-price nightly and alert
   createdOn: ISODate;
 }
@@ -75,8 +77,9 @@ export interface Itinerary {
   googleFlightsUrl: string;          // multi-city link via gfMultiCity() in src/trips.ts
 }
 
-export interface FlexCell { out: ISODate; back: ISODate; totalUsd: number | null; key?: string; checkLiveUrl?: string } // blank cell: all null/absent
-export interface FlexGrid { outDates: ISODate[]; backDates: ISODate[]; cells: FlexCell[][] } // [out][back]
+/** Rows = departure dates of the flexed first anchor/event; columns = nights (stay length). Blank = null. */
+export interface FlexCell { out: ISODate; nights: number; totalUsd: number | null; key?: string }
+export interface FlexGrid { outDates: ISODate[]; nights: number[]; cells: FlexCell[][]; stayOf: string } // [out][nights]; stayOf = "in Las Vegas", "in Japan"
 
 export interface RegionRow { country: Country; bestTotalUsd: number | null; rankUsd: number; key?: string }
 
@@ -100,6 +103,7 @@ export interface TripResult {
 export interface TripHistoryPoint { day: ISODate; bestTotalUsd: number | null; key: string | null }
 export interface TripWatchState {
   baselineUsd: number | null; lastAlertDay: ISODate | null;
+  alertBelowUsd: number | null;      // the line shown on the saved-trip sheet (§6.5)
   expiresOn: ISODate; status: "active" | "expired" | "paused";
 }
 export interface TripFile { spec: TripSpec; result: TripResult; history: TripHistoryPoint[]; watch: TripWatchState }

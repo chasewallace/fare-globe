@@ -76,6 +76,16 @@ function checkInvariants(r: TripResult, handed: Set<CachedLeg>, travelers = 1) {
     }
   }
   for (const row of r.grid?.cells ?? []) for (const c of row) if (c.totalUsd === null) expect(c.key).toBeUndefined();
+  if (r.grid) {
+    expect(r.grid.nights).toHaveLength(5);
+    expect(r.grid.cells.map((row) => row.map((c) => `${c.out} ${c.nights}`))).toEqual(
+      r.grid.outDates.map((od) => r.grid!.nights.map((nt) => `${od} ${nt}`)));
+    // A filled cell is a real complete trip that the result also lists.
+    for (const c of r.grid.cells.flat()) if (c.totalUsd !== null) {
+      const it = itineraries(r).find((x) => x.key === c.key);
+      if (it) expect(it.totalUsd).toBe(c.totalUsd);
+    }
+  }
 }
 
 const fixtureSource = () => recording(memoryLegSource(FIXTURE.map((f) => fareToLeg(f, NOW))));
@@ -175,17 +185,18 @@ describe("case 1: Hawaii then Asia", () => {
 });
 
 describe("case 2: Vegas wedding in May", () => {
-  it("4 x 4 flex grid with exactly the cached cell filled, best round trip from today's cache", () => {
+  it("4 departure rows x 5 night columns with exactly the cached cell filled, best round trip from today's cache", () => {
     const { s, handed } = fixtureSource();
     const r = priceTrip(spec("Vegas wedding", vegas("2027-05-02")), s, places, TODAY);
     checkInvariants(r, handed);
     expect(r.grid?.outDates).toEqual(["2027-04-28", "2027-04-29", "2027-04-30", "2027-05-01"]);
-    expect(r.grid?.backDates).toEqual(["2027-05-03", "2027-05-04", "2027-05-05", "2027-05-06"]);
+    expect(r.grid?.nights).toEqual([1, 2, 3, 4, 5]); // the pick's 3 nights, ±2
+    expect(r.grid?.stayOf).toBe("in Las Vegas");
     expect(r.grid?.cells).toHaveLength(4);
-    for (const row of r.grid!.cells) expect(row).toHaveLength(4);
+    for (const row of r.grid!.cells) expect(row).toHaveLength(5);
     const filled = r.grid!.cells.flat().filter((c) => c.totalUsd !== null);
     // The cache has one May date for WAS-LAS: a May 1-4 round trip ($442 WAS, $559 BWI) and one-ways out only.
-    expect(filled).toEqual([{ out: "2027-05-01", back: "2027-05-04", totalUsd: 442, key: r.best!.key, checkLiveUrl: r.best!.googleFlightsUrl }]);
+    expect(filled).toEqual([{ out: "2027-05-01", nights: 3, totalUsd: 442, key: r.best!.key }]);
     expect(r.best?.ticketCount).toBe(1);
     expect(r.best?.legs.map((l) => `${l.from}-${l.to} ${l.depart}`)).toEqual(["WAS-LAS 2027-05-01", "LAS-WAS 2027-05-04"]);
     expect(r.best?.why).toBe("Cheapest complete trip");
@@ -203,7 +214,7 @@ describe("case 2: Vegas wedding in May", () => {
     expect(r.best?.totalUsd).toBe(350);
     expect(r.best?.ticketCount).toBe(2);
     expect(r.best?.why).toBe("2 tickets: no round trip fits these dates");
-    expect(r.grid?.cells[3][0].totalUsd).toBe(350);
+    expect(r.grid?.cells.flat().filter((c) => c.totalUsd !== null)).toEqual([{ out: "2027-05-01", nights: 2, totalUsd: 350, key: r.best!.key }]);
     const off = priceTrip(spec("Vegas", vegas("2027-05-02")), a.s, places, TODAY, { pairOneWays: false });
     expect(off.best).toBeNull();
     expect(off.grid?.cells.flat().every((c) => c.totalUsd === null)).toBe(true);
@@ -217,6 +228,31 @@ describe("case 2: Vegas wedding in May", () => {
     expect(arrivalOf("2027-05-01")).toBe("2027-05-02"); // unknown: conservative
     const legs = [leg("WAS", "LAS", "2027-05-01", "2027-05-04", 300, { departAt: "2027-05-01T21:00:00-04:00", durationMin: 300 })];
     expect(priceTrip(spec("Vegas", vegas("2027-05-02")), memoryLegSource(legs), places, TODAY).best).toBeNull();
+  });
+});
+
+describe("flex grid and switched-off codes", () => {
+  it("with no trip yet, the grid is all blank and its nights start at the shortest stay that covers the wedding", () => {
+    const r = priceTrip(spec("Vegas", vegas("2027-05-02")), memoryLegSource([]), places, TODAY);
+    expect(r.best).toBeNull();
+    expect(r.grid?.outDates).toHaveLength(4);
+    expect(r.grid?.nights).toEqual([2, 3, 4, 5, 6]);
+    expect(r.grid?.cells.flat().every((c) => c.totalUsd === null && c.key === undefined)).toBe(true);
+  });
+
+  it("drops fares at switched-off codes; a WAS fare with no airport needs both DCA and IAD on", () => {
+    const legs = [
+      leg("WAS", "LAS", "2027-05-01", "2027-05-04", 300, { fromAirport: "IAD" }),
+      leg("WAS", "LAS", "2027-05-01", "2027-05-04", 320),
+      leg("BWI", "LAS", "2027-05-01", "2027-05-04", 400),
+    ];
+    const src = memoryLegSource(legs);
+    const run = (excludeCodes?: string[]) => priceTrip(spec("Vegas", vegas("2027-05-02"), { excludeCodes }), src, places, TODAY);
+    expect(run().best?.totalUsd).toBe(300);
+    expect(run(["IAD"]).best?.totalUsd).toBe(400); // IAD fare and the unknown-airport WAS fare both go
+    expect(run(["DCA"]).best?.totalUsd).toBe(300); // IAD fare stays, unknown-airport one goes
+    expect(run(["IAD", "BWI"]).best).toBeNull();
+    expect(run(["LAS"]).best).toBeNull(); // the place's only city switched off
   });
 });
 
@@ -256,7 +292,7 @@ describe("case 3: Central Texas wedding", () => {
     expect(r.best?.totalUsd).toBe(221);
     expect(r.best?.legs.map((l) => `${l.from}-${l.to} ${l.depart}`)).toEqual(["WAS-DFW 2026-12-15", "DFW-WAS 2026-12-18"]);
     expect(r.best?.savingsNote).toBe("Fly from DFW instead of AUS · no real fare from AUS for these dates · 3h drive");
-    expect(r.grid?.cells.map((row) => row.map((c) => c.totalUsd))).toEqual([[null, null, null], [221, null, null], [null, null, null]]);
+    expect(r.grid?.cells.flat().filter((c) => c.totalUsd !== null)).toEqual([{ out: "2026-12-15", nights: 3, totalUsd: 221, key: r.best!.key }]);
   });
 });
 

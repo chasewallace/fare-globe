@@ -160,13 +160,44 @@ function segmentWindows(segs: Segment[], today: ISODate): { arr: Win[]; dep: Win
   return { arr, dep };
 }
 
+// ---------- helpers for the grid and the UI's switched-off codes ----------
+/** Columns in the flex grid: the pick's nights ±2 (Design spec 19 §19.3.6). */
+export const GRID_NIGHT_COLUMNS = 5;
+
+/** Nights at the place for a single-place trip: from the first leg's arrival day to the last leg's departure. */
+export function nightsAt(it: { legs: { depart: ISODate; fare: CachedLeg }[] }): number {
+  const a = it.legs[0];
+  return daysBetween(arrivalOf(a.depart, a.fare.departAt, a.fare.durationMin), it.legs[it.legs.length - 1].depart);
+}
+
+/**
+ * Drops fares that touch a code switched off in the UI (TripSpec.excludeCodes, airport tokens or cities).
+ * A WAS fare whose airport is unknown is kept only while both DCA and IAD are on (spec §7).
+ */
+export function excludeLegs(src: LegSource, excl: Set<string>): LegSource {
+  const washOff = excl.has("DCA") || excl.has("IAD");
+  const endOk = (city: CityCode, airport?: string) =>
+    !excl.has(city) && !(airport && excl.has(airport)) && !(city === "WAS" && !airport && washOff);
+  const ok = (l: CachedLeg) => endOk(l.from, l.fromAirport) && endOk(l.to, l.toAirport);
+  return {
+    oneWay: (f, t, a, b) => src.oneWay(f, t, a, b).filter(ok),
+    roundTrip: (f, t, a, b, c, d) => src.roundTrip(f, t, a, b, c, d).filter(ok),
+    covers: (f) => src.covers(f),
+  };
+}
+
 // ---------- the search ----------
 export function priceTrip(spec: TripSpec, legs: LegSource, places: PlaceIndex, today: ISODate, opts: Partial<EngineOptions> = {}): TripResult {
   const o: EngineOptions = { ...defaultEngineOptions(), ...opts };
   const segs = spec.segments;
   const n = segs.length;
   const travelers = Math.max(1, spec.travelers || 1);
-  const res: ResolvedPlace[] = segs.map((s) => places.resolve(s.place));
+  const excl = new Set((spec.excludeCodes ?? []).map((c) => c.toUpperCase()));
+  if (excl.size) legs = excludeLegs(legs, excl);
+  const res: ResolvedPlace[] = segs.map((s) => {
+    const r = places.resolve(s.place);
+    return excl.size ? { ...r, cities: r.cities.filter((c) => !excl.has(c.city)) } : r;
+  });
   const win = segmentWindows(segs, today);
   const seen = new Set<CachedLeg>();
   let dataAsOf = "";
@@ -435,17 +466,20 @@ export function priceTrip(spec: TripSpec, legs: LegSource, places: PlaceIndex, t
     result.region = rows;
   }
 
-  // Flex grid (§5.5): event trips with a single place.
+  // Flex grid (§5.5): event trips with a single place. Rows = departure dates, columns = nights at the place.
   if (n === 1 && segs[0].kind === "event") {
     const s = segs[0];
-    const outDates: ISODate[] = [], backDates: ISODate[] = [];
+    const outDates: ISODate[] = [];
     for (let k = s.flexDays; k >= 0; k--) outDates.push(addDays(s.eventDate, -s.arriveDaysBefore - k));
-    for (let k = 0; k <= s.flexDays; k++) backDates.push(addDays(s.eventDate, s.leaveDaysAfter + k));
-    const cells: FlexCell[][] = outDates.map((od) => backDates.map((bd) => {
-      const it = eligible.find((x) => x.legs[0].depart === od && x.legs[x.legs.length - 1].depart === bd);
-      return it ? { out: od, back: bd, totalUsd: it.totalUsd, key: it.key, checkLiveUrl: it.googleFlightsUrl } : { out: od, back: bd, totalUsd: null };
+    // Centre on the pick's nights; with no pick, start at the shortest stay that covers the event.
+    const minStay = Math.max(1, s.arriveDaysBefore + s.leaveDaysAfter);
+    const lo = eligible.length ? Math.max(1, nightsAt(eligible[0]) - 2) : minStay;
+    const nights = Array.from({ length: GRID_NIGHT_COLUMNS }, (_, i) => lo + i);
+    const cells: FlexCell[][] = outDates.map((od) => nights.map((nt) => {
+      const it = eligible.find((x) => x.legs[0].depart === od && nightsAt(x) === nt);
+      return it ? { out: od, nights: nt, totalUsd: it.totalUsd, key: it.key } : { out: od, nights: nt, totalUsd: null };
     }));
-    result.grid = { outDates, backDates, cells } satisfies FlexGrid;
+    result.grid = { outDates, nights, cells, stayOf: `in ${res[0].label}` } satisfies FlexGrid;
   }
 
   if (eligible.length) {
@@ -467,7 +501,7 @@ export function priceTrip(spec: TripSpec, legs: LegSource, places: PlaceIndex, t
   if (result.grid && result.grid.cells.some((row) => row.some((c) => c.totalUsd === null))) {
     const g = result.grid;
     const outM = monthsIn(g.outDates[0], g.outDates[g.outDates.length - 1]);
-    const backM = monthsIn(g.backDates[0], g.backDates[g.backDates.length - 1]);
+    const backM = monthsIn(addDays(g.outDates[0], g.nights[0]), addDays(g.outDates[g.outDates.length - 1], g.nights[g.nights.length - 1] + 1));
     for (const c of res[0].cities) {
       for (const nd of [
         { from: ROUTE_HOME, to: c.city, oneWay: true, months: outM, reason: "anchor" },
