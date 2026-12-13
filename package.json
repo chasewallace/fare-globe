@@ -13,6 +13,7 @@
     "secret-scan": "tsx scripts/secret-scan.ts",
     "check-icons": "node scripts/check-icons.mjs",
     "export": "tsx scripts/export-snapshot.ts",
+    "surface:build": "tsx scripts/build-surface.ts",
     "typecheck": "tsc --noEmit && tsc --noEmit -p ui/tsconfig.json",
     "fixtures": "node ui/scripts/make-fixtures.mjs"
   },

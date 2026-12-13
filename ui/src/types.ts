@@ -121,6 +121,11 @@ export interface Combo {
   stops?: ChainStop[];
   /** Ground legs between chain stops, when known. */
   ground?: GroundLeg[];
+  /** The A-B ground leg's real surface route (src/surface/): published minutes, real fare (null = none), source. */
+  groundMinutes?: number | null;
+  groundPriceUsd?: number | null;
+  groundOperator?: string;
+  groundSourceUrl?: string;
 }
 
 export interface Facts {

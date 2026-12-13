@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -25,7 +25,7 @@ describe("export-snapshot (synthetic API, no network)", () => {
     expect(r.invocations).toBeGreaterThanOrEqual(Math.ceil((r.callsByPhase.sweep + r.callsByPhase.legs) / 40));
     expect(r.callsByPhase.sweep + r.callsByPhase.legs + r.callsByPhase.fill).toBe(r.calls);
     expect(r.rtSeeds.rows).toBeGreaterThan(0);
-    for (const f of ["globe.json", "cheapest.json", "country/AR.json", "combos/AR.json", "combos/CL.json", "globe/2027-01.json"]) {
+    for (const f of ["globe.json", "cheapest.json", "country/AR.json", "globe/2027-01.json"]) {
       const doc = read(join(t.out, f));
       expect(doc.generatedAt).toBe("2026-12-13T09:00:00.000Z");
       expect(typeof doc.asOf).toBe("string");
@@ -66,12 +66,10 @@ describe("export-snapshot (synthetic API, no network)", () => {
     expect(globe.coverage).toMatchObject({ countriesWithCommercialAirport: 226, withAnyFare: 3, withRoundTrip: 3, withOneWay: 2 });
     expect(globe.coverage.basis).toMatch(/commercial airport/);
     expect(r.coverage).toEqual(globe.coverage);
-    // Ground rule: BUE-in / SCL-home ($790 open-jaw) saves nothing against flying to Argentina ($760 RT),
-    // so combos/AR.json shows the all-flight version and no ground combo.
-    const ar = read(join(t.out, "combos/AR.json"));
-    expect(ar.allFlight).toMatchObject({ structure: "round-trip", total: 760 });
-    expect(ar.combos).toEqual([]);
-    expect(r.stats.groundPairsOnLand).toBeGreaterThan(0);
+    // Ground legs: with the surfaceRoutes flag off there is no real ground price, so no ground combos and no
+    // combo files at all (the old per-km bus guess is gone: no estimates anywhere).
+    expect(existsSync(join(t.out, "combos/AR.json"))).toBe(false);
+    expect(r.stats.groundPairsWithRoute).toBe(0);
     expect(r.stats.groundPairsShown).toBe(0);
     // a second run the same day continues the queue and never re-plans past the budget
     const api2 = syntheticApi();
@@ -121,7 +119,7 @@ describe("export-snapshot (synthetic API, no network)", () => {
     expect((raw2.prepare("SELECT count(*) n FROM price_history WHERE day < '2026-08-15'").get() as any).n).toBe(0);
     expect((raw2.prepare("SELECT count(*) n FROM fares WHERE dest_city = 'LIS'").get() as any).n).toBe(0);
     raw2.close();
-    expect(readdirSync(join(t.out, "combos")).length).toBeGreaterThan(0);
+    expect(existsSync(join(t.out, "combos"))).toBe(false); // surfaceRoutes flag off: no ground combos
   });
 
   it("--max-calls 0 is offline: no token needed, no fetch, export from the existing DB only", async () => {

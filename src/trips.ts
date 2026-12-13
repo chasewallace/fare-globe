@@ -1,24 +1,35 @@
-// Trip structures (docs/api-contract.md "Trip structures"). For an open-jaw pair (fly into A, home from B):
-//   open-jaw-estimate   ½ RT(home-A) + ½ RT(home-B)                         estimate (half-RT sums)
-//   two-one-ways        one-way home->A + one-way B->home, date-compatible     estimate (two separate searches)
-//   rt-a-ground-back    RT home-A + ground B->A at the end                    estimate (ground cost)
-//   rt-b-ground-start   RT home-B + ground A->B at the start                  estimate (ground cost)
-// headline = cheapest option with a total; every option carries its $ difference from the headline.
-// A structure with no fare is still listed: missingLeg=true, total=null, with a Google Flights link.
+// Trip structures (docs/api-contract.md "Trip structures"). For an open-jaw pair (fly into A, home from B),
+// with the ground leg A<->B taken from a real surface route (src/surface/) and its real fare:
+//   two-one-ways        one-way home->A + one-way B->home, date-compatible     two real fares (+ ground fare)
+//   rt-a-ground-back    RT home-A + ground B->A at the end                    real RT + real ground fare
+//   rt-b-ground-start   RT home-B + ground A->B at the start                  real RT + real ground fare
+// The open-jaw estimate (½ RT + ½ RT) and the per-km bus estimate were removed on Dec 13 ("no estimates
+// anywhere"). headline = cheapest option with a total; every option carries its $ difference from the
+// headline. A structure with no fare (or no real ground fare) is listed with total=null and is dropped by
+// the ground-leg rule before it reaches a combo file.
 // Single destinations (country city rows) compare "round-trip" vs "two-one-ways".
 import { FLEX_MAX_STAY_DAYS, HOME_CITIES, STAY_DAYS } from "./config";
 import type { Geo } from "./geo";
 import { bestPair, indexLegs, type LegIndex } from "./join";
 import type { CityPair, Fare } from "./types";
-import type { Combo as ApiCombo, Fare as ApiFare, Option as ApiOption, Structure } from "../ui/src/types";
+import type { Combo as ApiCombo, Fare as ApiFare, GroundMode, Option as ApiOption, Structure } from "../ui/src/types";
 
 export type { ApiCombo, ApiFare, ApiOption };
 
-/** Rough ground cost (bus) per km, with a floor. Only used to compare structures; always flagged estimate. */
-export const GROUND_USD_PER_KM = 0.07;
-export const GROUND_MIN_USD = 15;
-export const GROUND_KMH = 60;
 export const HOME_LABEL = "WAS";
+
+/**
+ * The ground leg of a combo, from the surface-route graph. usd is a real fare or null (never an estimate);
+ * with null the ground options carry no total, so the ground-leg rule cannot show the combo.
+ */
+export interface GroundQuote {
+  usd: number | null;
+  mode: GroundMode;
+  hint: string;
+  minutes: number | null;
+  operator?: string;
+  sourceUrl: string;
+}
 
 export interface TripCtx {
   geo: Geo;
@@ -30,9 +41,6 @@ export interface TripCtx {
 }
 
 const index = (ctx: TripCtx) => (ctx.idx ??= indexLegs(ctx.fares, ctx.now));
-
-export const groundCost = (km: number) => Math.max(GROUND_MIN_USD, Math.round(km * GROUND_USD_PER_KM));
-export const groundHint = (km: number) => `by ground ~${Math.max(1, Math.round(km / GROUND_KMH))} h`;
 
 const DAY_MS = 86_400_000;
 const addDays = (date: string, n: number) => new Date(Date.parse(`${date}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);
@@ -58,12 +66,14 @@ function option(structure: Structure, label: string, total: number | null, legs:
   return { structure, label, total: total === null ? null : Math.round(total), legs, estimate, missingLeg: total === null, googleFlightsUrl: url };
 }
 
-/** The options for pair (A, B) in one outbound month. */
-export function comboOptions(ctx: TripCtx, p: CityPair, month: string): ApiOption[] {
+/** The options for pair (A, B) in one outbound month, with the ground leg priced by `quote` (or not at all). */
+export function comboOptions(ctx: TripCtx, p: CityPair, month: string, quote: GroundQuote): ApiOption[] {
   const idx = index(ctx);
   const { a, b } = p;
   const dd = defaultDates(month);
-  const ground = groundCost(p.km);
+  const ground = quote.usd;
+  const how = quote.mode;
+  const groundNote = ground === null ? " · no published fare for this leg" : ` ($${ground} ${how} fare)`;
   const out: ApiOption[] = [];
 
   // Two real one-ways, date-compatible (3-21 day stay with daily data, else flexible).
@@ -85,34 +95,24 @@ export function comboOptions(ctx: TripCtx, p: CityPair, month: string): ApiOptio
       gfMultiCity([{ from: HOME_LABEL, to: a, date: dd.out }, { from: b, to: HOME_LABEL, date: dd.back }])));
   }
 
-  // Open-jaw estimate from round trips.
+  // (The open-jaw estimate, ½ RT(home-A) + ½ RT(home-B), was removed on Dec 13: no estimates anywhere.)
   const rtA = idx.rt.get(`${a}|${month}`);
   const rtB = idx.rt.get(`${b}|${month}`);
-  if (rtA && rtB) {
-    out.push(
-      option("open-jaw-estimate", "open-jaw estimate (½ RT + ½ RT)", 0.5 * rtA.priceUsd + 0.5 * rtB.priceUsd,
-        [withEstimate(ctx.toApi(rtA), true), withEstimate(ctx.toApi(rtB), true)], true,
-        gfMultiCity([{ from: homeAirport(rtA), to: rtA.destAirport ?? a, date: rtA.departDate }, { from: rtB.destAirport ?? b, to: homeAirport(rtB), date: rtA.returnDate ?? dd.back }])),
-    );
-  } else {
-    out.push(option("open-jaw-estimate", "open-jaw estimate · no recent fare for this leg", null, [], true,
-      gfMultiCity([{ from: HOME_LABEL, to: a, date: rtA?.departDate ?? dd.out }, { from: b, to: HOME_LABEL, date: rtA?.returnDate ?? dd.back }])));
-  }
 
-  // (c) RT to A, ground B -> A at the end.
+  // (c) RT to A, ground B -> A at the end: the real RT fare plus the real ground fare.
   if (rtA) {
-    out.push(option("rt-a-ground-back", `round trip to ${a} + bus back (~$${ground} est.)`, rtA.priceUsd + ground, [withEstimate(ctx.toApi(rtA), true)], true,
+    out.push(option("rt-a-ground-back", `round trip to ${a} + ${how} back${groundNote}`, ground === null ? null : rtA.priceUsd + ground, [ctx.toApi(rtA)], false,
       gfRoundTrip(homeAirport(rtA), rtA.destAirport ?? a, rtA.departDate, rtA.returnDate!)));
   } else {
-    out.push(option("rt-a-ground-back", `round trip to ${a} + bus back · no recent fare for this leg`, null, [], true, gfRoundTrip(HOME_LABEL, a, dd.out, dd.back)));
+    out.push(option("rt-a-ground-back", `round trip to ${a} + ${how} back · no recent fare for this leg`, null, [], false, gfRoundTrip(HOME_LABEL, a, dd.out, dd.back)));
   }
 
   // (d) RT to B, ground A -> B at the start.
   if (rtB) {
-    out.push(option("rt-b-ground-start", `round trip to ${b} + bus out (~$${ground} est.)`, rtB.priceUsd + ground, [withEstimate(ctx.toApi(rtB), true)], true,
+    out.push(option("rt-b-ground-start", `round trip to ${b} + ${how} out${groundNote}`, ground === null ? null : rtB.priceUsd + ground, [ctx.toApi(rtB)], false,
       gfRoundTrip(homeAirport(rtB), rtB.destAirport ?? b, rtB.departDate, rtB.returnDate!)));
   } else {
-    out.push(option("rt-b-ground-start", `round trip to ${b} + bus out · no recent fare for this leg`, null, [], true, gfRoundTrip(HOME_LABEL, b, dd.out, dd.back)));
+    out.push(option("rt-b-ground-start", `round trip to ${b} + ${how} out · no recent fare for this leg`, null, [], false, gfRoundTrip(HOME_LABEL, b, dd.out, dd.back)));
   }
   return withDeltas(out);
 }
@@ -127,13 +127,13 @@ export function withDeltas(options: ApiOption[]): (ApiOption & { deltaFromHeadli
 export const headlineOf = (options: ApiOption[]): ApiOption | null => options.find((o) => o.total !== null) ?? null;
 
 /** The pair's combo in its cheapest month (earliest month when nothing is priced). */
-export function buildCombo(ctx: TripCtx, p: CityPair): ApiCombo | null {
+export function buildCombo(ctx: TripCtx, p: CityPair, quote: GroundQuote): ApiCombo | null {
   const ca = ctx.geo.city(p.a);
   const cb = ctx.geo.city(p.b);
   if (!ca || !cb) return null;
   let best: ApiOption[] | null = null;
   for (const m of ctx.months) {
-    const opts = comboOptions(ctx, p, m);
+    const opts = comboOptions(ctx, p, m, quote);
     const h = headlineOf(opts);
     const bh = best ? headlineOf(best) : null;
     if (!best || (h && (!bh || h.total! < bh.total!))) best = opts;
@@ -142,8 +142,10 @@ export function buildCombo(ctx: TripCtx, p: CityPair): ApiCombo | null {
   return {
     cityA: p.a, cityAName: ca.name, countryA: ca.country,
     cityB: p.b, cityBName: cb.name, countryB: cb.country,
-    groundKm: Math.round(p.km), groundHint: groundHint(p.km), groundMode: "bus",
+    groundKm: Math.round(p.km), groundHint: quote.hint, groundMode: quote.mode,
     options, headline: headlineOf(options),
+    groundMinutes: quote.minutes, groundPriceUsd: quote.usd, groundSourceUrl: quote.sourceUrl,
+    ...(quote.operator ? { groundOperator: quote.operator } : {}),
   };
 }
 

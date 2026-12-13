@@ -15,7 +15,7 @@
 //   no RT fares at all, when every pull errored, or when the export has zero countries with a fare.
 // - Prunes fares/history/ledger older than 120 days (and past departures), then VACUUMs, so the SQLite
 //   file committed by the nightly workflow stays small.
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { BUDGET, GROUND, SEARCH } from "../src/config";
@@ -29,6 +29,8 @@ import { runPullInvocation, utcDay } from "../src/pipeline";
 import { scheduledRemaining } from "../src/planner";
 import { rejectReason } from "../src/rejects";
 import { fillTargets, loadCells, loadCountryChecks, planFill, rankCities, runFill, saveCountryStatus } from "../src/search";
+import { flagOn } from "../src/flags";
+import { indexGraph, type SurfaceGraph, type SurfaceIndex } from "../src/surface/graph";
 import { createClient } from "./lib/tp";
 import { sqliteD1 } from "./lib/sqlite-d1";
 
@@ -46,6 +48,11 @@ export interface ExportOptions {
   fetchImpl?: typeof fetch;
   now?: () => number;
   log?: (line: string) => void;
+  /**
+   * Surface-route graph (data/surface-routes.json), read only while the surfaceRoutes flag is on
+   * (ANTIPODE_FLAGS=+surfaceRoutes). Flag off: no ground combos (no real ground price exists).
+   */
+  surfacePath?: string;
   /** test hook: fake clock for the HTTP client's throttle/backoff */
   clientClock?: { now: () => number; sleep: (ms: number) => Promise<void> };
 }
@@ -155,7 +162,8 @@ export async function runExport(o: ExportOptions): Promise<ExportReport> {
     if (rt.n === 0) throw new ExportError("no RT fares in the database (one_way=false data missing)");
 
     const fares = await loadFares(d, today, new Date(t - RETENTION_DAYS * DAY_MS).toISOString());
-    const snap = buildSnapshot({ fares, geo, now: t, history: await loadHistory(d) });
+    const surface = loadSurface(o.surfacePath, log);
+    const snap = buildSnapshot({ fares, geo, now: t, history: await loadHistory(d), ...(surface ? { surface } : {}) });
     report.stats = snap.stats;
     report.coverage = snap.coverage;
     const cv = snap.coverage;
@@ -164,7 +172,7 @@ export async function runExport(o: ExportOptions): Promise<ExportReport> {
     if (snap.stats.countriesWithFare === 0) throw new ExportError("export produced zero countries with a fare");
 
     saveTopCombos(d.raw, snap.plannerCombos, new Date(t).toISOString());
-    log(`ground pairs: ${snap.stats.groundPairsOnLand} priced on one landmass, ${snap.stats.groundPairsShown} shown (save >= $${GROUND.minSavingsUsd} vs flying)`);
+    log(`ground pairs: ${snap.stats.groundPairsWithRoute} on a real surface route and fully priced, ${snap.stats.groundPairsShown} shown (save >= $${GROUND.minSavingsUsd} vs flying)`);
 
     rmSync(o.outDir, { recursive: true, force: true });
     for (const [rel, doc] of snap.files) {
@@ -221,6 +229,19 @@ function saveTopCombos(raw: ReturnType<typeof sqliteD1>["raw"], combos: ApiCombo
     raw.exec("ROLLBACK");
     throw e;
   }
+}
+
+/** The surface-route index when the surfaceRoutes flag is on and the graph file exists, else undefined. */
+export function loadSurface(path: string | undefined, log: (line: string) => void = () => {}): SurfaceIndex | undefined {
+  if (!flagOn("surfaceRoutes")) return undefined;
+  const file = path ?? resolve(dirname(fileURLToPath(import.meta.url)), "../data/surface-routes.json");
+  if (!existsSync(file)) {
+    log(`surfaceRoutes flag is on but ${file} is missing: no ground combos`);
+    return undefined;
+  }
+  const g = JSON.parse(readFileSync(file, "utf8")) as SurfaceGraph;
+  log(`surface routes: ${g.routes.length} from ${file}`);
+  return indexGraph(g);
 }
 
 export function parseArgs(argv: string[]) {

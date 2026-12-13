@@ -1,6 +1,7 @@
-// Ground legs (Dec 13): never across water, and only when the ground option saves >= GROUND.minSavingsUsd
-// against the cheapest all-flight trip to the same country. Acceptance tests run on the real snapshot in
-// public/api (regenerated offline from data/antipode.sqlite).
+// Ground legs (Dec 13): only real surface routes (data/surface-routes.json, behind the surfaceRoutes flag)
+// with a real ground fare, and only when the ground option saves >= GROUND.minSavingsUsd against the
+// cheapest all-flight trip to the same country. No estimates anywhere: an unpriced ground leg is never shown.
+// Acceptance tests run on the real snapshot in public/api (regenerated offline from data/antipode.sqlite).
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -8,7 +9,8 @@ import { GROUND } from "../src/config";
 import { applyGroundRule, groundKmBetween } from "../src/export";
 import { createGeo } from "../src/geo";
 import { connectedByLand, landmassOf } from "../src/landmass";
-import { groundCost, type ApiCombo, type ApiOption } from "../src/trips";
+import type { ApiCombo, ApiOption } from "../src/trips";
+import { indexGraph, type SurfaceGraph } from "../src/surface/graph";
 import { landPathKm } from "../src/water";
 import { groundCombos } from "../ui/src/trip";
 import type { Combo, CombosResponse, CountryResponse } from "../ui/src/types";
@@ -57,17 +59,17 @@ describe("landmass table and land path", () => {
 const opt = (structure: ApiOption["structure"], total: number): ApiOption => ({
   structure, label: structure, total, legs: [], estimate: true, missingLeg: false, googleFlightsUrl: "",
 });
-const combo = (options: ApiOption[], km = 500): ApiCombo => ({
+const combo = (options: ApiOption[], groundPriceUsd: number | null = 60): ApiCombo => ({
   cityA: "A", cityAName: "A", countryA: "XA", cityB: "B", cityBName: "B", countryB: "XB",
-  groundKm: km, groundHint: "", options, headline: options[0] ?? null,
+  groundKm: 500, groundHint: "", options, headline: options[0] ?? null, groundPriceUsd,
 });
 
 describe("savings rule (applyGroundRule)", () => {
   const flight = opt("round-trip", 1500);
 
-  it("keeps an option saving exactly the threshold, drops one a dollar short; savings net of ground cost", () => {
-    // rt-* totals already include the ground estimate; the others get groundCost(km) added.
-    const g = groundCost(500);
+  it("keeps an option saving exactly the threshold, drops one a dollar short; savings net of the ground fare", () => {
+    // rt-* totals already include the real ground fare; the others get it added.
+    const g = 60;
     const kept = applyGroundRule([combo([opt("rt-a-ground-back", 1000), opt("two-one-ways", 1000 - g + 1)])], flight);
     expect(kept).toHaveLength(1);
     expect(kept[0].options.map((o) => [o.structure, o.savings])).toEqual([["rt-a-ground-back", GROUND.minSavingsUsd]]);
@@ -77,6 +79,12 @@ describe("savings rule (applyGroundRule)", () => {
   it("drops a combo with no option saving enough, and everything when there is no all-flight price", () => {
     expect(applyGroundRule([combo([opt("rt-b-ground-start", 1001)])], flight)).toEqual([]);
     expect(applyGroundRule([combo([opt("rt-b-ground-start", 100)])], null)).toEqual([]);
+  });
+
+  it("never shows a combo whose ground leg has no real fare (no estimates anywhere)", () => {
+    expect(applyGroundRule([combo([opt("rt-a-ground-back", 100)], null)], flight)).toEqual([]);
+    const { groundPriceUsd: _g, ...older } = combo([opt("rt-a-ground-back", 100)]);
+    expect(applyGroundRule([older as ApiCombo], flight)).toEqual([]); // older combos had no ground fare at all
   });
 
   it("the threshold comes from config (one constant)", () => {
@@ -92,23 +100,20 @@ describe("savings rule (applyGroundRule)", () => {
 });
 
 describe.skipIf(!existsSync(join(API, "combos")))("acceptance: the real snapshot in public/api", () => {
-  const files = readdirSync(join(API, "combos")).filter((f) => f.endsWith(".json"));
+  // (the body is collected even when skipped, so the read is guarded)
+  const files = existsSync(join(API, "combos")) ? readdirSync(join(API, "combos")).filter((f) => f.endsWith(".json")) : [];
   const docs = files.map((f) => [f.slice(0, 2), JSON.parse(readFileSync(join(API, "combos", f), "utf8")) as CombosResponse] as const);
   const all = docs.flatMap(([cc, d]) => d.combos.map((c) => [cc, c, d.allFlight ?? null] as const));
+  const graph = JSON.parse(readFileSync(join(import.meta.dirname, "..", "data", "surface-routes.json"), "utf8")) as SurfaceGraph;
+  const surface = indexGraph(graph);
 
-  it("has combo files and some ground combos", () => {
-    expect(docs.length).toBeGreaterThan(50);
-    expect(all.length).toBeGreaterThan(0);
-  });
-
-  it("no combo crosses water by ground: same landmass (or listed fixed link), land path within limits", () => {
+  it("every ground combo is a real surface route with a real ground fare, within GROUND.maxKm", () => {
     for (const [, c] of all) {
-      const a = city(c.cityA), b = city(c.cityB);
-      expect(connectedByLand(a, b), `${c.cityA}-${c.cityB}`).toBe(true);
-      const km = groundKmBetween(a, b);
-      expect(km, `${c.cityA}-${c.cityB}`).not.toBeNull();
+      const k = `${c.cityA}|${c.cityB}`;
+      expect(surface.byPair.has(k), k).toBe(true);
+      expect(c.groundPriceUsd, k).toBeTypeOf("number");
       expect(c.groundKm).toBeLessThanOrEqual(GROUND.maxKm);
-      expect(Math.abs(c.groundKm - km!)).toBeLessThanOrEqual(1);
+      expect(c.options.every((o) => !o.estimate && o.structure !== "open-jaw-estimate"), k).toBe(true);
     }
   });
 
@@ -123,7 +128,7 @@ describe.skipIf(!existsSync(join(API, "combos")))("acceptance: the real snapshot
       expect(c.options.length).toBeGreaterThan(0);
       expect(c.headline).toEqual(c.options[0]);
       for (const o of c.options) {
-        const ground = o.structure === "rt-a-ground-back" || o.structure === "rt-b-ground-start" ? 0 : groundCost(c.groundKm);
+        const ground = o.structure === "rt-a-ground-back" || o.structure === "rt-b-ground-start" ? 0 : c.groundPriceUsd!;
         expect(o.savings, `${cc} ${c.cityA}-${c.cityB} ${o.structure}`).toBe(Math.round(allFlight!.total! - (o.total! + ground)));
         expect(o.savings!).toBeGreaterThanOrEqual(GROUND.minSavingsUsd);
       }
