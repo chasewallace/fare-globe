@@ -135,6 +135,9 @@ export async function dragSheet(page: Page, dy: number) {
     [x, y] as const,
   );
   expect(hit, `grabber at ${Math.round(x)},${Math.round(y)} is covered by ${hit}`).toBeNull();
+  // A mouse drag (not a finger) leaves a text selection behind; pressing on selected text starts a native
+  // text drag that swallows the mouse moves. Clear it, as a fresh touch would.
+  await page.evaluate(() => window.getSelection()?.removeAllRanges());
   await page.mouse.move(x, y);
   await page.mouse.down();
   const steps = 12;

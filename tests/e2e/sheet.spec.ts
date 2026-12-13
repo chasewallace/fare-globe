@@ -33,7 +33,7 @@ test.describe("bottom sheet", () => {
       (window as any).__dragLog = log;
       const sheet = document.getElementById("sheet")!;
       const t0 = performance.now();
-      for (const type of ["mousedown", "mousemove", "mouseup", "pointercancel", "resize", "scroll"]) {
+      for (const type of ["mousedown", "mousemove", "mouseup", "pointercancel", "dragstart", "selectstart", "resize", "scroll"]) {
         window.addEventListener(
           type,
           (e) => {
