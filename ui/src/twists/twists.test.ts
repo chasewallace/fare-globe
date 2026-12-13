@@ -180,7 +180,7 @@ describe("weekend escapes", () => {
 const datesDir = join(API, "dates");
 describe.skipIf(!read("globe.json") || !existsSync(datesDir))("[snapshot] twists on the real snapshot", () => {
   const globe = read<GlobeResponse>("globe.json")!;
-  const files = readdirSync(datesDir).sort().map((f) => read<DatesFile>(`dates/${f}`));
+  const files = (existsSync(datesDir) ? readdirSync(datesDir) : []).sort().map((f) => read<DatesFile>(`dates/${f}`));
 
   it("weekend escapes are all Fri-Sun or Thu-Mon round trips from DC", () => {
     const out = weekendEscapes(files, "2000-01-01");
