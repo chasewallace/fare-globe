@@ -33,7 +33,7 @@ export const FLAGS = {
   // Off by default; ?flags=dateGrid
   dateGrid: false,
   // Rare finds (PR #14): the "Rare find" / "Unverified" tags and the pinned rare-find row in the UI. Off by
-  // default; ?flags=rareFind. Its backend switch is ALERTS.enabled in src/config.ts (nightly ntfy pushes), also off.
+  // default; ?flags=rareFind. Its backend switch is the ALERTS_ENABLED repository variable (nightly ntfy pushes), off unless "true".
   rareFind: false,
 };
 

@@ -1,16 +1,20 @@
-// Rare-find alerts (pure, no I/O). Only real observed fares can alert: no estimates, stitched totals,
-// half-round-trip sums or guessed ground legs, ever (Chase, 2026-12-13). A fare is a rare find only when every
-// gate in ALERT_CONFIG holds; the bar
-// is meant to trip once every few months, not weekly. Each find pings at detection, +3h and +8h (at most
+// Rare-find alerts (pure, no I/O). Off unless the ALERTS_ENABLED flag is "true" (scripts/alerts.ts).
+// What can alert: a real observed DC round trip to an international destination (no estimates, stitched
+// totals, half-round-trip sums or guessed ground legs, ever: Chase, 2026-12-13), first seen tonight, judged
+// against earlier observations of the same route in the same departure month. An observation is one
+// distinct cached fare at one price, counted once on the night it was first seen, so a cached fare that
+// comes back night after night is neither "new" again nor counted again in the history.
+// A fare is a rare find only when every gate in ALERT_CONFIG holds; the bar is meant to trip once every few
+// months, not weekly. Each find pings at detection, +3h and +8h (at most
 // maxPingsPerDay), and its pending pings are cancelled as soon as a snapshot no longer has the fare.
 // Delivery (ntfy) is src/ntfy.ts; the nightly runner is scripts/alerts.ts; the backtest is
 // scripts/backtest-alerts.ts. Every threshold lives in ALERT_CONFIG.
-import { HOME_CITIES } from "./config";
-import { historyKey } from "./history";
+import { DOMESTIC_COUNTRIES, HOME_CITIES } from "./config";
+import type { Geo } from "./geo";
 import type { Fare } from "./types";
 
 export interface AlertConfig {
-  /** History the route needs before it can alert at all (observations strictly before today). */
+  /** History the route-month needs before it can alert at all (distinct observations first seen before today). */
   minObservations: number;
   minSpanDays: number;
   /** Window for the route's "usual" price (median) and for the robust z-score. */
@@ -59,12 +63,13 @@ export interface Observation {
 }
 
 /**
- * One price that could alert. Today it is the cheapest valid cached fare per route (src/history.ts key).
- * Once complete-trip totals land, a candidate is one complete trip that every leg prices from a real
- * observed fare: routeKey = that trip's history key, price = the sum of those fares. A trip with any
- * estimated, stitched, unpriced or guessed leg (bus, ferry) is never built as a candidate at all.
+ * One price that could alert: the cheapest fare first seen tonight in one route-month (alertGroupKey).
+ * Once complete-trip totals land, two real one-ways that return to DC can be a candidate too (Chase
+ * confirmed they count): price = the sum of the two fares, with its own group key and history. A trip with
+ * any estimated, stitched, unpriced or guessed leg (bus, ferry) is never built as a candidate at all.
  */
 export interface Candidate {
+  /** Route + trip type + departure month, e.g. WAS-LIS-rt-2027-02 (history is compared within it). */
   routeKey: string;
   price: number;
   /** When the price was last seen (ISO). */
@@ -111,8 +116,9 @@ export function robustZ(price: number, prices: number[]): number {
 }
 
 /**
- * Every gate for one candidate. `history` is the route's daily minimum prices; only days strictly before
- * the day of `now` count, so today's own observation never lowers the bar it is measured against.
+ * Every gate for one candidate. `history` is the route-month's observations (each distinct fare on the night
+ * it was first seen); only days strictly before the day of `now` count, so tonight's own fares never lower
+ * the bar they are measured against.
  */
 export function evaluateGates(history: Observation[], c: Pick<Candidate, "price" | "seenAt" | "real">, now: number, cfg: AlertConfig = ALERT_CONFIG): GateResult {
   const today = new Date(now).toISOString().slice(0, 10);
@@ -135,17 +141,27 @@ export function evaluateGates(history: Observation[], c: Pick<Candidate, "price"
   return { pass, all: GATE_NAMES.every((g) => pass[g]), observations: prior.length, spanDays, median: med, allTimeMin, z };
 }
 
-/**
- * Cheapest fresh fare per route among valid (already reject-filtered) fares. Complete trips only: a DC round
- * trip (one ticket out of DC and back). One-ways and fares from other origins (PR #22's non-DC pulls) are
- * never alerted on, so a push always names a whole trip from DC back to DC.
- */
+/** A DC round trip to an international destination: the only fares that can alert today. */
+export function isAlertable(f: Fare, geo: Pick<Geo, "city">): boolean {
+  if (f.returnDate === null || !HOME_CITIES.has(f.originCity)) return false;
+  const to = geo.city(f.destAirport ?? f.destCity);
+  return !!to && !HOME_CITIES.has(f.destCity) && !DOMESTIC_COUNTRIES.has(to.country);
+}
+
+/** History group: route, trip type and departure month, so a fare is only compared with like fares. */
+export const alertGroupKey = (f: Pick<Fare, "originCity" | "destCity" | "returnDate" | "departDate">) =>
+  `${f.originCity}-${f.destCity}-${f.returnDate === null ? "ow" : "rt"}-${f.departDate.slice(0, 7)}`;
+
+/** One distinct observation: the fare row's identity (the fares table key) plus its price. */
+export const observationId = (f: Fare) =>
+  [f.originCity, f.destCity, f.departDate, f.returnDate ?? "", f.airline, f.stops, f.market, f.priceUsd.toFixed(2)].join("|");
+
+/** Cheapest fresh fare per route-month among tonight's new observations (alertable, reject-filtered). */
 export function candidatesFromFares(fares: Fare[], now: number, cfg: AlertConfig = ALERT_CONFIG): Candidate[] {
   const best = new Map<string, Fare>();
   for (const f of fares) {
-    if (f.returnDate === null || !HOME_CITIES.has(f.originCity)) continue;
     if ((now - Date.parse(f.foundAt)) / DAY > cfg.maxSeenDaysAgo) continue;
-    const k = historyKey(f);
+    const k = alertGroupKey(f);
     const cur = best.get(k);
     if (!cur || f.priceUsd < cur.priceUsd || (f.priceUsd === cur.priceUsd && f.foundAt > cur.foundAt)) best.set(k, f);
   }
@@ -208,7 +224,7 @@ export function stillPresent(find: AlertFind, candidates: Candidate[], fares: Fa
   const fresh = (iso: string) => (now - Date.parse(iso)) / DAY <= cfg.maxSeenDaysAgo;
   if (candidates.some((c) => c.routeKey === find.routeKey && c.departDate === find.departDate && c.returnDate === find.returnDate && c.price <= cap && fresh(c.seenAt))) return true;
   return fares.some((f) =>
-    historyKey(f) === find.routeKey && f.departDate === find.departDate && f.returnDate === find.returnDate && f.priceUsd <= cap && fresh(f.foundAt));
+    alertGroupKey(f) === find.routeKey && f.departDate === find.departDate && f.returnDate === find.returnDate && f.priceUsd <= cap && fresh(f.foundAt));
 }
 
 /**

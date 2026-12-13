@@ -158,12 +158,3 @@ export const TRIPS = {
   altMinNetSavingsUsd: 100, driveUsdPerHour: 25,
   alertPct: 0.10, alertUsd: 75,
 } as const;
-
-/**
- * Rare-find alerts (PR #14, src/alerts.ts, scripts/alerts.ts): the backend half of the rareFind flag in
- * src/flags.ts. Off by default: the nightly "Rare-find alerts" step exits without reading or writing the
- * snapshot and sends nothing, even with NTFY_TOPIC set. `npx tsx scripts/alerts.ts --enable` runs it once.
- */
-export const ALERTS = {
-  enabled: false,
-} as const;

@@ -47,11 +47,12 @@ jobs:
 
       # Rare-find pushes (src/alerts.ts gates, src/ntfy.ts). Runs on the fresh snapshot and records its find
       # state in data/antipode.sqlite, so it sits before the commit. Skips cleanly when the NTFY_TOPIC secret
-      # is unset, and can never block the snapshot commit. Does nothing while ALERTS.enabled (src/config.ts) is false.
+      # is unset, and can never block the snapshot commit. Sends nothing unless the ALERTS_ENABLED repository variable is "true".
       - name: Rare-find alerts
         continue-on-error: true
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          ALERTS_ENABLED: ${{ vars.ALERTS_ENABLED }}
         run: npx tsx scripts/alerts.ts
       # Saved trips (docs/trip-builder-spec.md §6.4-6.5): re-price each trips/<id>.json from tonight's fares,
       # keep its history, send ntfy price-drop alerts (tag "trip"), write public/api/trips/<id>.json. No

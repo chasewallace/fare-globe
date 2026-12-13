@@ -3,19 +3,21 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  ALERT_CONFIG, candidatesFromFares, evaluateGates, planAlerts, pingSchedule, pushMessage, robustZ,
+  ALERT_CONFIG, alertGroupKey, candidatesFromFares, evaluateGates, isAlertable, observationId, planAlerts, pingSchedule, pushMessage, robustZ,
   type AlertFind, type Candidate, type Observation,
 } from "../src/alerts";
 import { upsertFares } from "../src/db";
-import { recordHistory } from "../src/history";
+import { createGeo } from "../src/geo";
 import { cancelPing, ntfyTarget, sendPing } from "../src/ntfy";
 import type { Fare } from "../src/types";
 import { backtest, historyFromFares } from "../scripts/backtest-alerts";
-import { ensureAlertTable, loadOpenFinds, runAlerts } from "../scripts/alerts";
+import { alertsEnabled, ensureAlertTable, loadOpenFinds, runAlerts } from "../scripts/alerts";
 import { sqliteD1 } from "../scripts/lib/sqlite-d1";
 
 const NOW = Date.parse("2026-12-13T09:05:00Z");
 const DAY = 86_400_000;
+const RK = "WAS-LIS-rt-2027-02";
+const geo = createGeo();
 const day = (n: number) => new Date(NOW - n * DAY).toISOString().slice(0, 10);
 
 /** n daily observations ending yesterday, prices cycling through `prices`. */
@@ -24,7 +26,7 @@ function hist(n: number, prices = [800, 820, 780, 850, 790, 810, 830, 770], step
 }
 
 const cand = (over: Partial<Candidate> = {}): Candidate => ({
-  routeKey: "WAS-LIS-rt", price: 300, seenAt: new Date(NOW - 6 * 3600_000).toISOString(), real: true,
+  routeKey: RK, price: 300, seenAt: new Date(NOW - 6 * 3600_000).toISOString(), real: true,
   originCity: "WAS", destCity: "LIS", departDate: "2027-02-02", returnDate: "2027-02-12", link: "/search/WAS0202LIS12021", ...over,
 });
 
@@ -98,14 +100,28 @@ describe("rare-find gates", () => {
 });
 
 describe("candidates and plan", () => {
-  it("takes the cheapest fresh DC round trip per route; never a one-way or a non-DC origin", () => {
+  it("alerts only on DC round trips to international destinations", () => {
+    expect(isAlertable(fare(), geo)).toBe(true);
+    expect(isAlertable(fare({ returnDate: null }), geo)).toBe(false); // a lone one-way
+    expect(isAlertable(fare({ destCity: "LAX", destAirport: "LAX" }), geo)).toBe(false); // domestic
+    expect(isAlertable(fare({ originCity: "NYC", originAirport: "JFK" }), geo)).toBe(false); // not from DC
+  });
+
+  it("groups by route and departure month, and identifies each fare by its row and price", () => {
+    expect(alertGroupKey(fare())).toBe(RK);
+    expect(alertGroupKey(fare({ departDate: "2027-06-02", returnDate: "2027-06-12" }))).toBe("WAS-LIS-rt-2027-06");
+    expect(observationId(fare())).toBe(observationId(fare({ foundAt: "2026-12-01T00:00:00Z", pulledAt: "2026-12-01T00:00:00Z" })));
+    expect(observationId(fare())).not.toBe(observationId(fare({ priceUsd: 301 })));
+    expect(observationId(fare())).not.toBe(observationId(fare({ airline: "UA" })));
+  });
+
+  it("takes the cheapest fresh fare per route-month", () => {
     const c = candidatesFromFares([
-      fare({ priceUsd: 400 }), fare({ priceUsd: 350, departDate: "2027-03-01", returnDate: "2027-03-10" }),
+      fare({ priceUsd: 400 }), fare({ priceUsd: 380, departDate: "2027-02-20", returnDate: "2027-02-27" }),
+      fare({ priceUsd: 350, departDate: "2027-03-01", returnDate: "2027-03-10" }),
       fare({ priceUsd: 200, foundAt: new Date(NOW - 5 * DAY).toISOString() }), // stale
-      fare({ priceUsd: 250, returnDate: null }), // lone one-way
-      fare({ priceUsd: 150, originCity: "HNL" }), // not from DC
     ], NOW);
-    expect(c.map((x) => [x.routeKey, x.price]).sort()).toEqual([["WAS-LIS-rt", 350]]);
+    expect(c.map((x) => [x.routeKey, x.price]).sort()).toEqual([[RK, 380], ["WAS-LIS-rt-2027-03", 350]]);
   });
 
   it("schedules detection, +3h, +8h with unique ntfy sequence ids", () => {
@@ -118,7 +134,7 @@ describe("candidates and plan", () => {
   });
 
   it("opens a find once, stays quiet while it is still there, and re-alerts only on a further drop", () => {
-    const history = new Map([["WAS-LIS-rt", hist(12)]]);
+    const history = new Map([[RK, hist(12)]]);
     const first = planAlerts({ candidates: [cand()], fares: [fare()], history, open: [], now: NOW });
     expect(first.newFinds).toHaveLength(1);
     const find = first.newFinds[0];
@@ -135,7 +151,7 @@ describe("candidates and plan", () => {
   });
 
   it("closes a find whose fare left the snapshot and cancels only its pending pings", () => {
-    const history = new Map([["WAS-LIS-rt", hist(12)]]);
+    const history = new Map([[RK, hist(12)]]);
     const find = planAlerts({ candidates: [cand()], fares: [fare()], history, open: [], now: NOW }).newFinds[0];
     const at4h = NOW + 4 * 3600_000; // a re-run 4h later: ping 2 already went out, ping 3 is pending
     const gone = planAlerts({ candidates: [cand({ price: 700 })], fares: [fare({ priceUsd: 700 })], history, open: [find], now: at4h });
@@ -151,8 +167,8 @@ describe("candidates and plan", () => {
     const history = new Map<string, Observation[]>();
     const cands: Candidate[] = [];
     for (const [i, cc] of ["LIS", "MAD", "BCN", "ROM", "PAR", "LON", "AMS"].entries()) {
-      history.set(`WAS-${cc}-rt`, hist(12));
-      cands.push(cand({ routeKey: `WAS-${cc}-rt`, destCity: cc, price: 200 + i * 20 }));
+      history.set(`WAS-${cc}-rt-2027-02`, hist(12));
+      cands.push(cand({ routeKey: `WAS-${cc}-rt-2027-02`, destCity: cc, price: 200 + i * 20 }));
     }
     const p = planAlerts({ candidates: cands, fares: [], history, open: [], now: NOW });
     expect(p.newFinds.map((f) => f.destCity)).toEqual(["LIS", "MAD", "BCN", "ROM", "PAR"]);
@@ -160,7 +176,7 @@ describe("candidates and plan", () => {
   });
 
   it("writes a push that says what and how much, and links to check it live", () => {
-    const find = planAlerts({ candidates: [cand()], fares: [fare()], history: new Map([["WAS-LIS-rt", hist(12)]]), open: [], now: NOW }).newFinds[0];
+    const find = planAlerts({ candidates: [cand()], fares: [fare()], history: new Map([[RK, hist(12)]]), open: [], now: NOW }).newFinds[0];
     const m = pushMessage(find, 0, { origin: "Washington", dest: "Lisbon", country: "Portugal" });
     expect(m.title).toBe("Rare find: Lisbon, Portugal $300");
     expect(m.body).toContain("$300 round trip from Washington, 2027-02-02 to 2027-02-12.");
@@ -213,15 +229,24 @@ describe("ntfy", () => {
 });
 
 describe("nightly alert step (SQLite, fake ntfy)", () => {
+  /** 12 earlier observations of WAS-LIS February round trips, and tonight's $300 fare in the cache. */
   async function seededDb(): Promise<string> {
     const path = join(mkdtempSync(join(tmpdir(), "antipode-alerts-")), "antipode.sqlite");
     const d = sqliteD1(path);
-    for (const o of hist(12)) await recordHistory(d, o.day, [fare({ priceUsd: o.price, foundAt: `${o.day}T00:00:00Z` })]);
+    ensureAlertTable(d.raw);
+    const ins = d.raw.prepare("INSERT INTO alert_observations (obs_id, group_key, price, first_seen) VALUES (?, ?, ?, ?)");
+    for (const o of hist(12)) ins.run(observationId(fare({ priceUsd: o.price, airline: `X${o.day}` })), RK, o.price, o.day);
     await upsertFares(d, [fare()]);
-    await recordHistory(d, day(0), [fare()]);
     d.raw.close();
     return path;
   }
+  const ON = { ALERTS_ENABLED: "true" };
+  const countObs = (db: string) => {
+    const d = sqliteD1(db);
+    const n = (d.raw.prepare("SELECT count(*) n FROM alert_observations").get() as { n: number }).n;
+    d.raw.close();
+    return n;
+  };
   const fakeNtfy = () => {
     const calls: { method: string; url: string; headers: Record<string, string>; body?: string }[] = [];
     const fetchImpl = (async (url: string, init: RequestInit) => {
@@ -231,11 +256,24 @@ describe("nightly alert step (SQLite, fake ntfy)", () => {
     return { calls, fetchImpl };
   };
 
-  it("skips cleanly when NTFY_TOPIC is unset: nothing sent, nothing recorded", async () => {
+  it("is off unless ALERTS_ENABLED is true: nothing evaluated or sent, but tonight's fares are kept as history", async () => {
+    expect([undefined, "", "false", "1", "yes"].map((v) => alertsEnabled({ ALERTS_ENABLED: v }))).toEqual([false, false, false, false, false]);
+    expect(alertsEnabled({ ALERTS_ENABLED: " TRUE " })).toBe(true);
     const db = await seededDb();
     const n = fakeNtfy();
     const lines: string[] = [];
-    const r = await runAlerts({ dbPath: db, env: {}, now: () => NOW, fetchImpl: n.fetchImpl, log: (l) => lines.push(l) });
+    const r = await runAlerts({ dbPath: db, env: { NTFY_TOPIC: "antipode_test_topic" }, now: () => NOW, fetchImpl: n.fetchImpl, log: (l) => lines.push(l) });
+    expect(r).toMatchObject({ delivery: "off", alertable: 1, newTonight: 1, candidates: 0, newFinds: 0, sent: 0 });
+    expect(n.calls).toHaveLength(0);
+    expect(lines.join("\n")).toMatch(/off/);
+    expect(countObs(db)).toBe(13);
+  });
+
+  it("skips cleanly when NTFY_TOPIC is unset: nothing sent, no finds recorded", async () => {
+    const db = await seededDb();
+    const n = fakeNtfy();
+    const lines: string[] = [];
+    const r = await runAlerts({ dbPath: db, env: { ...ON }, now: () => NOW, fetchImpl: n.fetchImpl, log: (l) => lines.push(l) });
     expect(r.delivery).toBe("skipped-no-topic");
     expect(r.newFinds).toBe(1);
     expect(n.calls).toHaveLength(0);
@@ -248,7 +286,7 @@ describe("nightly alert step (SQLite, fake ntfy)", () => {
 
   it("pings a find (now, +3h, +8h), records it, stays quiet the next run, closes it when the fare is gone", async () => {
     const db = await seededDb();
-    const env = { NTFY_TOPIC: "antipode_test_topic" };
+    const env = { ...ON, NTFY_TOPIC: "antipode_test_topic" };
     const n = fakeNtfy();
     const lines: string[] = [];
     const r = await runAlerts({ dbPath: db, env, now: () => NOW, fetchImpl: n.fetchImpl, log: (l) => lines.push(l) });
@@ -257,8 +295,10 @@ describe("nightly alert step (SQLite, fake ntfy)", () => {
     expect(n.calls[0].headers.Title).toBe("Rare find: Lisbon, Portugal $300");
     expect(lines.join("\n")).not.toContain(env.NTFY_TOPIC);
 
-    const again = await runAlerts({ dbPath: db, env, now: () => NOW + 3600_000, fetchImpl: n.fetchImpl, log: () => {} });
-    expect(again).toMatchObject({ newFinds: 0, sent: 0, closed: 0 });
+    // the same cached fare the next night is not new, and is not counted again
+    const again = await runAlerts({ dbPath: db, env, now: () => NOW + DAY, fetchImpl: n.fetchImpl, log: () => {} });
+    expect(again).toMatchObject({ newTonight: 0, candidates: 0, newFinds: 0, sent: 0, closed: 0 });
+    expect(countObs(db)).toBe(13);
 
     // the fare is repriced before the +8h ping: a re-run cancels it and closes the find
     const d = sqliteD1(db);
@@ -273,10 +313,25 @@ describe("nightly alert step (SQLite, fake ntfy)", () => {
     d2.raw.close();
   });
 
+  it("ignores one-ways and domestic trips, and compares each fare only with its own departure month", async () => {
+    const db = await seededDb();
+    const d = sqliteD1(db);
+    await upsertFares(d, [
+      fare({ returnDate: null, priceUsd: 100 }), // lone one-way
+      fare({ destCity: "LAX", destAirport: "LAX", priceUsd: 50 }), // domestic
+      fare({ departDate: "2027-06-02", returnDate: "2027-06-12", priceUsd: 250 }), // June has no history yet
+    ]);
+    d.raw.close();
+    const n = fakeNtfy();
+    const r = await runAlerts({ dbPath: db, env: { ...ON, NTFY_TOPIC: "antipode_test_topic" }, now: () => NOW, fetchImpl: n.fetchImpl, log: () => {} });
+    expect(r).toMatchObject({ alertable: 2, newTonight: 2, candidates: 2, routesWithHistory: 1, newFinds: 1, sent: 3 });
+    expect(n.calls[0].headers.Title).toBe("Rare find: Lisbon, Portugal $300");
+  });
+
   it("records nothing when the first push fails, so the next night retries", async () => {
     const db = await seededDb();
     const failing = (async () => new Response("down", { status: 503 })) as unknown as typeof fetch;
-    const r = await runAlerts({ dbPath: db, env: { NTFY_TOPIC: "t1" }, now: () => NOW, fetchImpl: failing, log: () => {} });
+    const r = await runAlerts({ dbPath: db, env: { ...ON, NTFY_TOPIC: "t1" }, now: () => NOW, fetchImpl: failing, log: () => {} });
     expect(r).toMatchObject({ sent: 0, errors: 1 });
     const d = sqliteD1(db);
     expect(loadOpenFinds(d.raw)).toHaveLength(0);
@@ -285,9 +340,9 @@ describe("nightly alert step (SQLite, fake ntfy)", () => {
 });
 
 describe("backtest", () => {
-  it("replays each route day by day against earlier days only", () => {
+  it("replays each route-month day by day against earlier days only", () => {
     const series: Observation[] = [...hist(12).reverse(), { day: day(0), price: 300 }];
-    const r = backtest(new Map([["WAS-LIS-rt", series]]), "test");
+    const r = backtest(new Map([[RK, series]]), "test");
     expect(r.evaluated).toBe(12);
     expect(r.wouldFire).toBe(1);
     expect(r.pass.history).toBe(3); // the 10th earlier day lands 27 days in
@@ -299,13 +354,15 @@ describe("backtest", () => {
     expect(r).toMatchObject({ days: 1, evaluated: 0, wouldFire: 0 });
   });
 
-  it("reconstructs daily minimums from fares.found_at", () => {
+  it("rebuilds route-month observations from the cached DC round trips, on their found_at day", () => {
     const h = historyFromFares([
-      { origin_city: "WAS", dest_city: "LIS", return_date: "", price_usd: 400, found_at: "2026-12-10T05:00:00Z" },
-      { origin_city: "WAS", dest_city: "LIS", return_date: "", price_usd: 380, found_at: "2026-12-10T07:00:00Z" },
-      { origin_city: "WAS", dest_city: "LIS", return_date: "2027-01-02", price_usd: 700, found_at: "2026-12-11T00:00:00Z" },
-    ]);
-    expect(h.get("WAS-LIS-ow")).toEqual([{ day: "2026-12-10", price: 380 }]);
-    expect(h.get("WAS-LIS-rt")).toEqual([{ day: "2026-12-11", price: 700 }]);
+      fare({ priceUsd: 400, foundAt: "2026-12-10T05:00:00Z" }),
+      fare({ priceUsd: 380, airline: "UA", foundAt: "2026-12-10T07:00:00Z" }),
+      fare({ priceUsd: 700, departDate: "2027-03-02", returnDate: "2027-03-09", foundAt: "2026-12-11T00:00:00Z" }),
+      fare({ priceUsd: 100, returnDate: null, foundAt: "2026-12-10T00:00:00Z" }), // one-way: left out
+      fare({ priceUsd: 90, destCity: "LAX", destAirport: "LAX", foundAt: "2026-12-10T00:00:00Z" }), // domestic: left out
+    ], geo);
+    expect([...h.keys()].sort()).toEqual([RK, "WAS-LIS-rt-2027-03"]);
+    expect(h.get(RK)).toEqual([{ day: "2026-12-10", price: 400 }, { day: "2026-12-10", price: 380 }]);
   });
 });
