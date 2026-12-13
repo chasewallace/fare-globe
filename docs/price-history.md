@@ -1,6 +1,6 @@
 # Price history on the trip card (task 8, Dec 13)
 
-Behind `FEATURES.priceHistory` in `src/flags.ts`, **off by default**. Switch it on for a session with `?flags=+priceHistory`.
+Behind `FLAGS.priceHistory` in `src/flags.ts` (the one flags list), **off by default**. Switch it on for a session with `?flags=+priceHistory`.
 
 ## Data
 `GET /api/history/CC.json` (static file `public/api/history/CC.json`, served by the existing `/api/(.*)` rewrite), one per destination country, loaded when that country's card opens:

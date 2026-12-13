@@ -1,4 +1,4 @@
-// Price history export for the trip card (feature flag FEATURES.priceHistory, src/flags.ts).
+// Price history export for the trip card (feature flag FLAGS.priceHistory, src/flags.ts).
 // The UI is static, so the price_history table (src/history.ts: cheapest price seen per route per UTC day)
 // reaches it as small JSON files, one per destination country: public/api/history/CC.json, loaded when
 // that country's card opens.

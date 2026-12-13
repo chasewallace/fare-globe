@@ -1,14 +1,31 @@
-// Shared feature flags for features that are built but not switched on yet. Read by the UI (and by the
-// backend where a feature needs it). Each one defaults to off; a URL can switch one on for a session with
-// ?flags=+name (or off with ?flags=-name), the same syntax as the UI's FLAGS in ui/src/views.ts.
-//
-// Other in-flight branches may add their own entries here: keep one line per flag, alphabetical.
-export const FEATURES = {
-  /** Price history per route on the country card: a sparkline and a "how good is this price" percentile. */
+// The one feature-flag list for Antipode, read by the UI (and by the backend where a feature needs it).
+// The v1 entries (visited ... ladder) shipped on and stay on; every feature added since is off by default.
+// A URL switches one for a session with ?flags=+name or ?flags=-name (bare name = on).
+// Keep one line per flag with a comment saying where the feature lives.
+export const FLAGS = {
+  // v1 additions; each can be switched off without breaking the rest (?flags=-visa,-chains ...)
+  visited: true,
+  visa: true,
+  bestMonths: true,
+  layovers: true,
+  chains: true,
+  positioning: true,
+  deals: true,
+  stitched: true,
+  ladder: true,
+  // off by default; turn on with ?flags=leaderboard (ui/src/leaderboard/)
+  leaderboard: false,
+  // Offline home-screen app: saved snapshot + freshness badge (ui/src/offline/). Off by default;
+  // ?flags=offline turns it on and is remembered on the device, VITE_OFFLINE=1 turns it on for a build.
+  offline: false,
+  // Backlog twists (ui/src/twists): been-there overlay, surprise me, weekend escapes. Off by default; ?flags=twists
+  twists: false,
+  // Price history per route on the country card: sparkline + "how good is this price" percentile
+  // (ui/src/history/). Off by default; ?flags=priceHistory
   priceHistory: false,
 };
 
-export type FeatureName = keyof typeof FEATURES;
+export type FeatureName = keyof typeof FLAGS;
 
 /** Apply a ?flags= value ("+a,-b,c") to a flag object; unknown names are ignored. */
 export function applyFlagParam<T extends Record<string, boolean>>(param: string | null, flags: T): T {

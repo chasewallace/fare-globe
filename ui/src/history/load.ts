@@ -1,4 +1,4 @@
-// Loads public/api/history/CC.json when a country card opens (only with FEATURES.priceHistory on).
+// Loads public/api/history/CC.json when a country card opens (only with FLAGS.priceHistory on).
 // In-memory cache per country; the service worker caches /api/* for offline use. There is no sample
 // history: only real observed prices are shown, so fixtures mode gets no history block.
 import type { HistoryFile } from "../../../src/price-history";

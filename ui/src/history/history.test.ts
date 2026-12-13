@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { applyFlagParam, FEATURES } from "../../../src/flags";
+import { applyFlagParam, FLAGS } from "../../../src/flags";
 import { createGeo } from "../../../src/geo";
 import {
   buildHistoryFiles,
@@ -121,7 +121,7 @@ describe("price history on the card (ui/src/history)", () => {
   });
 
   it("the flag is off by default and ?flags=+priceHistory turns it on", () => {
-    expect(FEATURES.priceHistory).toBe(false);
+    expect(FLAGS.priceHistory).toBe(false);
     const f = { priceHistory: false, other: true };
     applyFlagParam("+priceHistory,-other,nope", f);
     expect(f).toEqual({ priceHistory: true, other: false });

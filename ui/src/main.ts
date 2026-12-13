@@ -1,6 +1,6 @@
 // Antipode (repo: fare-globe): app state and wiring between the globe, the sheet and the data.
 import "./styles.css";
-import { applyFlagParam, FEATURES } from "../../src/flags";
+import { applyFlagParam } from "../../src/flags";
 import { loadHistory } from "./history/load";
 import { ANTIPODE } from "./antipode";
 import { api, onModeChange, usingFixtures } from "./api";
@@ -53,11 +53,7 @@ import { beenThereCount, beenThereSet, withBeenThere } from "./twists/been-there
 import { mountTwists } from "./twists/ui";
 
 // ---- flags (?flags=-visa,-chains) -----------------------------------------------------------------
-for (const f of (new URLSearchParams(location.search).get("flags") ?? "").split(",")) {
-  const name = f.replace(/^[-+]/, "") as keyof typeof FLAGS;
-  if (name in FLAGS) FLAGS[name] = !f.startsWith("-");
-}
-applyFlagParam(new URLSearchParams(location.search).get("flags"), FEATURES); // shared flags (src/flags.ts), e.g. +priceHistory
+applyFlagParam(new URLSearchParams(location.search).get("flags"), FLAGS); // one list: src/flags.ts
 FLAGS.offline = resolveOfflineFlag(location.search, safeStorage(), FLAGS.offline || import.meta.env.VITE_OFFLINE === "1");
 function safeStorage(): Storage | null {
   try {
@@ -470,7 +466,7 @@ async function openCountry(cc: string, opts: { fly?: boolean } = {}) {
   updatePills();
   updateRotation();
   if (opts.fly !== false) flyToCountry(cc);
-  if (FEATURES.priceHistory)
+  if (FLAGS.priceHistory)
     void loadHistory(cc).then(() => {
       const c = state.card as Card;
       if (c && c.kind === "country" && c.cc === cc) render();

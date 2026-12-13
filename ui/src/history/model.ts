@@ -1,4 +1,4 @@
-// Price history on the trip card (FEATURES.priceHistory): pure logic, no DOM. The data is
+// Price history on the trip card (FLAGS.priceHistory): pure logic, no DOM. The data is
 // public/api/history/CC.json (src/price-history.ts), one file per destination country.
 import { HISTORY_RULE, HOME_KEY, hasEnoughHistory, pricePercentile, routeObs, type HistoryFile, type Obs } from "../../../src/price-history";
 import type { Fare } from "../types";

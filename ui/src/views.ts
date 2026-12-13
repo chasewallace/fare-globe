@@ -38,34 +38,18 @@ import {
 import { bandFor, colorFor } from "./scale";
 import { buildRoute, comboTitle, headlineOf, savingsText, sortOptions, ticketCount, type Route } from "./trip";
 import { GROUND } from "../../src/config";
-import { FEATURES } from "../../src/flags";
+import { FLAGS } from "../../src/flags";
 import { historyFor, historyModel, priceHistoryHtml } from "./history";
 import { faresForTrip, otherTypeLabel, type Shown, type TripType } from "./triptype";
 import type { DateFilter, Flex } from "./dates";
 import type { Combo, CountryResponse, Coverage, Fare, GlobeResponse, Option, Stitched, Structure } from "./types";
 import { isVisited } from "./visited";
 
+// The one flags list lives in src/flags.ts; re-exported here so existing imports keep working.
+export { FLAGS };
+
 export type View = "anywhere" | "country" | "dates";
 
-export const FLAGS = {
-  // v1 additions; each can be switched off without breaking the rest (?flags=-visa,-chains ...)
-  visited: true,
-  visa: true,
-  bestMonths: true,
-  layovers: true,
-  chains: true,
-  positioning: true,
-  deals: true,
-  stitched: true,
-  ladder: true,
-  // off by default; turn on with ?flags=leaderboard (ui/src/leaderboard/)
-  leaderboard: false,
-  // Offline home-screen app: saved snapshot + freshness badge (ui/src/offline/). Off by default;
-  // ?flags=offline turns it on and is remembered on the device, VITE_OFFLINE=1 turns it on for a build.
-  offline: false,
-  // Backlog twists (ui/src/twists): been-there overlay, surprise me, weekend escapes. Off by default; ?flags=twists
-  twists: false,
-};
 
 const AIRPORT_NAMES: Record<string, string> = {
   IAD: "Washington Dulles",
@@ -403,7 +387,7 @@ export function countryHtml(m: CountryModel): string {
     if (fare.unusual) html += `<div class="soft-flag">Unusually cheap, check live before you plan around it</div>`;
     const tags = fareTags(fare).filter((t) => t.kind !== "estimate");
     if (tags.length) html += `<div class="tags">${tags.map(tagHtml).join("")}</div>`;
-    if (FEATURES.priceHistory) html += priceHistoryHtml(historyModel(historyFor(cc) ?? null, fare, !!dated));
+    if (FLAGS.priceHistory) html += priceHistoryHtml(historyModel(historyFor(cc) ?? null, fare, !!dated));
     const pos = FLAGS.positioning ? fare.options?.find((o) => showPositioning(o.positioning, o.total)) : undefined;
     if (pos?.positioning) html += positioningHtml(pos.positioning);
   } else if (dated?.nothing) {
