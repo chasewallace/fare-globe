@@ -57,3 +57,14 @@ Stitched rung: `{ legs: [Fare, Fare], total: number, via: "MEL" }`. Leg 1 is a D
 - The Estimate tag goes on open-jaw ½RT sums, sums of legs from different searches, and anything that includes a ground cost.
 - Old fares are never hidden or greyed in lists or cards. The globe alone paints fares last seen more than 7 days ago at lower opacity (one constant, `GLOBE_OLD_FARE_DAYS`).
 - The UI no longer uses `stale`.
+
+## Static snapshot (v1, Dec 13)
+v1 has no live Worker. A nightly job writes the contract as files, and the site and files deploy as static assets (`dist/api/...`). The UI reads the files directly when built with the default `VITE_API_MODE=static` (`worker` restores the query-string endpoints above).
+
+Files, each the same shape as the matching endpoint response:
+- `api/globe.json`, `api/cheapest.json`, `api/country/<CC>.json`, `api/combos/<CC>.json`: all dates. `<CC>` is upper-case ISO alpha-2.
+- Optional per month, for the date filter: `api/globe/<YYYY-MM>.json`, `api/country/<CC>/<YYYY-MM>.json`, `api/combos/<CC>/<YYYY-MM>.json`. The UI merges the months in a range (cheapest per country, per city, per combo). When a country or combos month file is missing, it cuts the all-dates file to fares departing in the range; a globe range with no month files falls back to `api/globe.json`.
+- Every file carries `generatedAt` (ISO time the file was written). `asOf` stays the time of the last fare pull; the UI shows `asOf` and uses `generatedAt` only when `asOf` is absent.
+- `api/cheapest.json` holds at least 50 fares; the UI slices `limit` itself.
+
+`vercel.json` rewrites the contract paths onto the files (`/api/globe` to `/api/globe.json`, `/api/combos?country=PT` to `/api/combos/PT.json`) so they work for other readers too, but ignores `from`/`to`; the UI does the range work. `.json` paths are served as files. The service worker caches `/api/*` network-first, files included.

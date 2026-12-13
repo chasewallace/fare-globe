@@ -1,6 +1,7 @@
 // Sample-data adapter: answers /api/* paths from ui/fixtures/*.json, the way the Worker would.
 // Loaded lazily, only in fixtures mode. asOf is shifted to "2h ago" so the age text looks real.
 import { countryName } from "./countries";
+import { mergeGlobes, monthsIn } from "./snapshot";
 import type { CheapestResponse, CombosResponse, CountryResponse, Fare, GlobeResponse } from "./types";
 
 const files = import.meta.glob("../fixtures/*.json");
@@ -15,38 +16,18 @@ async function load<T>(name: string): Promise<T | null> {
 
 const asOf = () => new Date(Date.now() - 2 * 3600 * 1000).toISOString();
 
-function months(from: string, to: string): string[] {
-  const out: string[] = [];
-  let [y, m] = from.split("-").map(Number);
-  const [ty, tm] = to.split("-").map(Number);
-  while ((y < ty || (y === ty && m <= tm)) && out.length < 24) {
-    out.push(`${y}-${String(m).padStart(2, "0")}`);
-    m++;
-    if (m > 12) {
-      m = 1;
-      y++;
-    }
-  }
-  return out;
-}
-
 const inRange = (date: string, from?: string | null, to?: string | null) =>
   !from || !to || (date.slice(0, 7) >= from && date.slice(0, 7) <= to);
 
 async function globeFor(from: string | null, to: string | null): Promise<GlobeResponse> {
   if (!from || !to) return (await load<GlobeResponse>("globe"))!;
-  const merged: GlobeResponse = { asOf: asOf(), countries: {} };
-  for (const ym of months(from, to)) {
+  const parts: GlobeResponse[] = [];
+  for (const ym of monthsIn({ from, to })) {
     const g = await load<GlobeResponse>(`globe-${ym}`);
-    if (!g) continue;
-    for (const [cc, v] of Object.entries(g.countries)) {
-      const cur = merged.countries[cc]?.cheapest ?? null;
-      const next = v.cheapest;
-      if (!merged.countries[cc] || (next && (!cur || next.price < cur.price))) merged.countries[cc] = { cheapest: next };
-    }
+    if (g) parts.push(g);
   }
-  if (!Object.keys(merged.countries).length) return (await load<GlobeResponse>("globe"))!;
-  return merged;
+  if (!parts.length) return (await load<GlobeResponse>("globe"))!;
+  return { ...mergeGlobes(parts), asOf: asOf() };
 }
 
 export async function handleFixture(path: string): Promise<unknown> {
