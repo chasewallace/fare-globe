@@ -48,7 +48,7 @@ describe.skipIf(!hasProbeFixtures)("pipeline end to end on probe fixtures (no ne
     const total = perInvocation.reduce((a, b) => a + b, 0);
     expect(ledger.scheduled).toBe(total);
     expect(total).toBe(api.urls.length);
-    expect(total).toBeLessThanOrEqual(900);
+    expect(total).toBeLessThanOrEqual(850);
     // Day 1 = 72 seeds + 4 catch-alls + inbound routes for every paired candidate city (no combos yet -> no outbound routes)
     expect(total).toBeGreaterThan(76);
     for (const u of api.urls) {
@@ -88,10 +88,10 @@ describe.skipIf(!hasProbeFixtures)("pipeline end to end on probe fixtures (no ne
   it("an invocation never exceeds the remaining daily budget even mid-queue", async () => {
     const d = sqliteD1();
     const api = fixtureApi();
-    d.raw.prepare("INSERT INTO call_ledger (day, scheduled, reserve) VALUES ('2026-12-13', 890, 0)").run();
+    d.raw.prepare("INSERT INTO call_ledger (day, scheduled, reserve) VALUES ('2026-12-13', 840, 0)").run();
     const r = await runPullInvocation(d, geo, NOW, api.makeClient);
     expect(r.requests).toBe(10);
-    expect((await getLedger(d, "2026-12-13")).scheduled).toBe(900);
+    expect((await getLedger(d, "2026-12-13")).scheduled).toBe(850);
     expect((await runPullInvocation(d, geo, NOW + 60_000, api.makeClient)).requests).toBe(0);
   });
 });

@@ -31,10 +31,28 @@ export const ENDPOINTS = {
 } as const;
 
 export const BUDGET = {
-  dailyScheduled: 900, // hard cap for planned pulls per UTC day
-  reserve: 100, // on-demand only (detail views); never used by the scheduler
+  dailyScheduled: 850, // planned pulls per UTC day (sweep + combo legs + fill), counted in call_ledger
+  hardCap: 900, // never more than this per UTC day, whatever --max-calls says
+  reserve: 50, // kept free under the hard cap (on-demand only; never used by the scheduler)
   perInvocation: 40, // Cloudflare free plan: 50 subrequests per invocation, keep 10 spare
 } as const;
+
+/**
+ * Nightly search plan (docs/search-plan.md). Phase 1 = the planner queue (sweep seeds first by priority,
+ * then per-route legs for combos), capped at plannedMax calls. Phase 2 = fill: per-destination calls for
+ * countries the sweep missed or marked weak, with whatever budget is left.
+ */
+export const SEARCH = {
+  plannedMax: 250,
+  /** a fill cell that returned rows is not re-checked for this many days; an empty one waits longer */
+  recheckDays: 3,
+  recheckEmptyDays: 10,
+  /** pages per prices_for_dates call when a response comes back capped at LIMIT rows */
+  maxPages: 3,
+} as const;
+
+/** Weak price rule (Duet): single observation AND >= 40% above the median of the 5 nearest countries with fares. */
+export const WEAK = { aboveMedian: 0.4, neighbors: 5, minNeighbors: 3 } as const;
 
 export const BACKOFF_DAYS = [7, 14, 28] as const; // after 1st / 2nd / 3rd+ consecutive empty result
 export const STALE_DAYS = 7; // fare age above this is shown as stale

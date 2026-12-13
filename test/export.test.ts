@@ -22,7 +22,8 @@ describe("export-snapshot (synthetic API, no network)", () => {
     const r = await runExport({ dbPath: t.db, outDir: t.out, maxCalls: 120, pull: true, token: TOKEN, fetchImpl: api.fetchImpl, clientClock: api.clientClock, now: () => NOW, log: () => {} });
     expect(r.calls).toBe(api.urls.length);
     expect(r.calls).toBeLessThanOrEqual(120);
-    expect(r.invocations).toBeGreaterThanOrEqual(Math.ceil(r.calls / 40));
+    expect(r.invocations).toBeGreaterThanOrEqual(Math.ceil((r.callsByPhase.sweep + r.callsByPhase.legs) / 40));
+    expect(r.callsByPhase.sweep + r.callsByPhase.legs + r.callsByPhase.fill).toBe(r.calls);
     expect(r.rtSeeds.rows).toBeGreaterThan(0);
     for (const f of ["globe.json", "cheapest.json", "country/AR.json", "combos/AR.json", "combos/CL.json", "globe/2027-01.json"]) {
       const doc = read(join(t.out, f));

@@ -15,6 +15,7 @@ import { monthsFrom } from "./planner";
 import { buildCombo, buildCityOptions, type ApiCombo, type ApiFare, type ApiOption, type TripCtx } from "./trips";
 import { buildStitched, type ApiStitched } from "./stitched";
 import { rejectReason } from "./rejects";
+import { countryStatus, coverageOf, outboundByCountry, type CountryStatus, type Coverage } from "./coverage";
 import type { CityPair, Fare } from "./types";
 
 export const COMBOS_PER_COUNTRY = 40;
@@ -44,6 +45,9 @@ export interface SnapshotStats {
 export interface Snapshot {
   files: Map<string, unknown>; // path relative to public/api/ -> JSON document
   stats: SnapshotStats;
+  /** best RT / OW fare per country with the weak flag */
+  status: Map<string, CountryStatus>;
+  coverage: Coverage;
 }
 
 export function countryOf(geo: Geo, f: Pick<Fare, "destAirport" | "destCity">): string | undefined {
@@ -170,8 +174,11 @@ export function buildSnapshot(input: SnapshotInput): Snapshot {
     files.set(`combos/${cc}.json`, { ...head, combos: ranked });
   }
 
+  const status = countryStatus(outboundByCountry(fares, geo, today), geo, input.history);
   return {
     files,
+    status,
+    coverage: coverageOf(status, allCountries),
     stats: {
       fares: fares.length,
       rejected,

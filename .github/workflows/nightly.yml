@@ -1,6 +1,7 @@
-# Nightly static snapshot: pull fares (planner budget, <=40 calls per invocation), run the join in Node
-# against data/antipode.sqlite, write public/api/*.json, and commit both back to main (one bot commit,
-# skipped when nothing changed). Vercel redeploys from the push.
+# Nightly static snapshot: pull fares (docs/search-plan.md: sweep first, then fill; at most 850 calls per
+# UTC day, hard cap 900), run the join in Node against data/antipode.sqlite, write public/api/*.json, and
+# commit both back to main (one bot commit, skipped when nothing changed). The committed SQLite carries
+# fares, price history and the fill rotation between nights. Vercel redeploys from the push.
 name: nightly-export
 
 on:
@@ -42,7 +43,7 @@ jobs:
       - name: Export snapshot
         env:
           TRAVELPAYOUTS_TOKEN: ${{ secrets.TRAVELPAYOUTS_TOKEN }}
-        run: npm run export
+        run: npm run export -- --max-calls 850
 
       - name: Build (sanity check that the site builds with the new snapshot)
         run: npm run build

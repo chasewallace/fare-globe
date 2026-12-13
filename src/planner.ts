@@ -4,8 +4,10 @@
 //   value      : seeds 100, catch-alls 50, routes 1 + bonuses (in a top combo, country with no fare yet)
 //   staleness  : time since last pull / target interval (never pulled = 10, capped at 10)
 //   volatility : EWMA of relative min-price change between pulls, mapped to [0.5, 3]
-// Routes that come back empty back off 7 / 14 / 28 days. Budget: 900 scheduled requests per UTC day
-// (+100 reserve for on-demand, never used here), at most 40 requests per Worker invocation.
+// Routes that come back empty back off 7 / 14 / 28 days. Budget: 850 scheduled requests per UTC day
+// (50 reserve under the 900 hard cap, never used here), at most 40 requests per Worker invocation.
+// The planner queue is phase 1 of the nightly search (sweep + combo legs, capped at SEARCH.plannedMax);
+// phase 2, the fill, lives in search.ts.
 import { BACKOFF_DAYS, BUDGET, HOME_SEEDS, MARKET, NEAR_MONTHS, ROUTE_HOME } from "./config";
 import type { RouteState } from "./types";
 
@@ -85,13 +87,13 @@ export const isDue = (r: RouteState, now: number) => r.nextDue === null || now >
 export const scheduledRemaining = (l: LedgerView) => Math.max(0, BUDGET.dailyScheduled - l.scheduled);
 export const reserveRemaining = (l: LedgerView) => Math.max(0, BUDGET.reserve - l.reserve);
 
-/** Today's queue: due routes by descending priority, truncated to the remaining scheduled budget. */
-export function planDay(routes: RouteState[], now: number, ledger: LedgerView): string[] {
+/** Today's queue: due routes by descending priority, truncated to the remaining scheduled budget (and to `limit`). */
+export function planDay(routes: RouteState[], now: number, ledger: LedgerView, limit = Infinity): string[] {
   return routes
     .filter((r) => isDue(r, now))
     .map((r) => ({ key: r.key, p: priority(r, now) }))
     .sort((a, b) => b.p - a.p || a.key.localeCompare(b.key))
-    .slice(0, scheduledRemaining(ledger))
+    .slice(0, Math.min(limit, scheduledRemaining(ledger)))
     .map((x) => x.key);
 }
 

@@ -20,7 +20,8 @@ export interface Fare {
   link?: string;
 }
 
-export type RouteKind = "out_seed" | "in_seed" | "out_catchall" | "in_catchall" | "out_route" | "in_route";
+/** fill = one search cell of the nightly fill (src/search.ts): origin -> destination city, all cached dates, RT or OW. */
+export type RouteKind = "out_seed" | "in_seed" | "out_catchall" | "in_catchall" | "out_route" | "in_route" | "fill";
 
 export interface RouteState {
   key: string;

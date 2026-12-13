@@ -9,6 +9,7 @@ import type { Geo } from "./geo";
 import { cheapestPerCountry } from "./globe";
 import { joinAll } from "./join";
 import { candidateCities, generatePairs } from "./pairs";
+import { loadCells, saveCells, sweepCell, type Cell } from "./search";
 import { applyResult, cityRoutes, DAY_MS, mergeRoutes, monthsFrom, nextBatch, planDay, routeValue, scheduledRemaining, seedRoutes } from "./planner";
 import type { Fare, RouteState } from "./types";
 
@@ -47,6 +48,8 @@ export interface InvocationResult {
   rtSeeds: { pulled: number; rows: number };
   /** Fares pulled in this invocation (for price history). */
   pulledFares?: Fare[];
+  /** API calls by route kind (pages included) */
+  callsByKind: Record<string, number>;
   cursor: number;
   queueLength: number;
   done: boolean;
@@ -58,6 +61,7 @@ export async function runPullInvocation(
   geo: Geo,
   now: number,
   makeClient: (maxRequests: number) => TpClient,
+  opts: { queueLimit?: number } = {},
 ): Promise<InvocationResult> {
   const day = utcDay(now);
   const ledger = await db.getLedger(d, day);
@@ -66,11 +70,11 @@ export async function runPullInvocation(
   if (!state) {
     routes = mergeRoutes(routes, await desiredRoutes(d, geo, now));
     await db.saveRoutes(d, routes);
-    state = { queue: planDay(routes, now, ledger), cursor: 0 };
+    state = { queue: planDay(routes, now, ledger, opts.queueLimit), cursor: 0 };
     await db.setCursor(d, day, state.queue, 0);
   }
   const batch = nextBatch(state.queue, state.cursor, ledger);
-  const res: InvocationResult = { day, requests: 0, pulled: 0, fares: 0, errors: [], rtSeeds: { pulled: 0, rows: 0 }, cursor: state.cursor, queueLength: state.queue.length, done: batch.done };
+  const res: InvocationResult = { day, requests: 0, pulled: 0, fares: 0, errors: [], rtSeeds: { pulled: 0, rows: 0 }, callsByKind: {}, cursor: state.cursor, queueLength: state.queue.length, done: batch.done };
   if (!batch.keys.length) return res;
 
   // Hard cap in the HTTP client itself (retries included): never more than this batch, never past today's budget.
@@ -79,6 +83,8 @@ export async function runPullInvocation(
   const byKey = new Map(routes.map((r) => [r.key, r]));
   const updated: RouteState[] = [];
   const fares: Fare[] = [];
+  const sweepPrev = await loadCells(d, "sweep");
+  const sweep: Cell[] = [];
   const pulledAt = new Date(now).toISOString();
   let processed = 0;
   try {
@@ -86,9 +92,12 @@ export async function runPullInvocation(
       const r = byKey.get(key);
       processed++;
       if (!r) continue;
+      const before = client.count;
       try {
         const p = await pullRoute(client, r, { pulledAt, cityCode: geo.cityCode });
         fares.push(...p.fares);
+        const cell = sweepCell(r, p.fares, now, sweepPrev.get(`sweep:${r.origin}:-:${r.month}:${r.oneWay === false ? "rt" : "ow"}`));
+        if (cell) sweep.push(cell);
         if (r.kind === "out_seed" && r.oneWay === false) {
           res.rtSeeds.pulled++;
           res.rtSeeds.rows += p.fares.filter((f) => f.returnDate !== null).length;
@@ -102,6 +111,8 @@ export async function runPullInvocation(
           throw e;
         }
         res.errors.push(`${key}: ${(e as Error).message}`); // route keeps its old state and is retried on a later day
+      } finally {
+        res.callsByKind[r.kind] = (res.callsByKind[r.kind] ?? 0) + (client.count - before);
       }
     }
   } catch (e) {
@@ -111,6 +122,7 @@ export async function runPullInvocation(
     res.requests = client.count;
     await db.upsertFares(d, fares);
     await db.saveRoutes(d, updated);
+    await saveCells(d, sweep);
     await db.addToLedger(d, day, client.count, 0, pulledAt);
     await db.setCursor(d, day, state.queue, state.cursor + processed);
   }

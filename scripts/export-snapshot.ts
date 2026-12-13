@@ -4,9 +4,12 @@
 //
 //   npx tsx scripts/export-snapshot.ts [--db data/antipode.sqlite] [--out public/api] [--max-calls N] [--no-pull]
 //
-// - Pulls go through the planner exactly as the Worker crons would: today's queue, <= 40 requests per
-//   invocation (invocations are looped in this process), never past the daily scheduled budget (900) and
-//   never past --max-calls. The token is read from TRAVELPAYOUTS_TOKEN and only ever sent as a header.
+// - Pulls run in two phases (docs/search-plan.md). Phase 1 is the planner queue exactly as the Worker crons
+//   would run it (sweep seeds first, then combo legs), <= 40 requests per invocation, capped at
+//   SEARCH.plannedMax calls. Phase 2, the fill (src/search.ts), spends what is left on per-destination calls
+//   for countries the sweep missed or marked weak. Both count in call_ledger: never past the daily budget
+//   (850, hard cap 900 per UTC day) and never past --max-calls. The token is read from TRAVELPAYOUTS_TOKEN
+//   and only ever sent as a header.
 // - Fails (non-zero exit, nothing written) when one_way=false seeds return no RT rows, when the DB holds
 //   no RT fares at all, when every pull errored, or when the export has zero countries with a fare.
 // - Prunes fares/history/ledger older than 120 days (and past departures), then VACUUMs, so the SQLite
@@ -14,12 +17,16 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { BUDGET } from "../src/config";
-import { loadFares } from "../src/db";
+import { BUDGET, SEARCH } from "../src/config";
+import { commercialCountries, countryStatus, outboundByCountry, type Coverage } from "../src/coverage";
+import { getLedger, loadFares } from "../src/db";
 import { buildSnapshot, type SnapshotStats } from "../src/export";
 import { createGeo } from "../src/geo";
 import { loadHistory, recordHistory } from "../src/history";
 import { runPullInvocation, utcDay } from "../src/pipeline";
+import { scheduledRemaining } from "../src/planner";
+import { rejectReason } from "../src/rejects";
+import { fillTargets, loadCells, loadCountryChecks, planFill, rankCities, runFill, saveCountryStatus } from "../src/search";
 import { createClient } from "./lib/tp";
 import { sqliteD1 } from "./lib/sqlite-d1";
 
@@ -43,6 +50,12 @@ export interface ExportOptions {
 
 export interface ExportReport {
   calls: number;
+  /** calls by phase: sweep = seeds + catch-alls, legs = per-route combo legs (phase 1), fill = phase 2 */
+  callsByPhase: { sweep: number; legs: number; fill: number };
+  /** calls already in today's ledger before this run (an earlier run the same UTC day) */
+  ledgerBefore: number;
+  fill: { planned: number; cells: number; withRows: number; countries: number; targets: number; fares: number };
+  coverage?: Coverage;
   invocations: number;
   routesPulled: number;
   faresPulled: number;
@@ -62,7 +75,9 @@ export async function runExport(o: ExportOptions): Promise<ExportReport> {
   const d = sqliteD1(o.dbPath);
   const geo = createGeo();
   const report: ExportReport = {
-    calls: 0, invocations: 0, routesPulled: 0, faresPulled: 0, errors: 0, rtSeeds: { pulled: 0, rows: 0 },
+    calls: 0, callsByPhase: { sweep: 0, legs: 0, fill: 0 }, ledgerBefore: 0,
+    fill: { planned: 0, cells: 0, withRows: 0, countries: 0, targets: 0, fares: 0 },
+    invocations: 0, routesPulled: 0, faresPulled: 0, errors: 0, rtSeeds: { pulled: 0, rows: 0 },
     stats: undefined as unknown as SnapshotStats, files: 0,
   };
   const firstErrors: string[] = [];
@@ -72,12 +87,20 @@ export async function runExport(o: ExportOptions): Promise<ExportReport> {
       if (!o.token) throw new ExportError("TRAVELPAYOUTS_TOKEN is not set");
       const token = o.token;
       const maxCalls = Math.min(o.maxCalls, BUDGET.dailyScheduled);
-      for (let i = 0; i < MAX_INVOCATIONS && report.calls < maxCalls; i++) {
-        const left = maxCalls - report.calls;
+      report.ledgerBefore = (await getLedger(d, utcDay(now()))).scheduled;
+      // Phase 1: sweep + combo legs (planner queue), capped at SEARCH.plannedMax.
+      const phase1Max = Math.min(maxCalls, SEARCH.plannedMax);
+      for (let i = 0; i < MAX_INVOCATIONS && report.calls < phase1Max; i++) {
+        const left = phase1Max - report.calls;
         const t = now();
         const res = await runPullInvocation(d, geo, t, (maxRequests) =>
           createClient({ token, fetchImpl: o.fetchImpl, maxRequests: Math.min(maxRequests, left + 1), maxRetries: 2, log: () => {}, ...o.clientClock }),
+          { queueLimit: SEARCH.plannedMax },
         );
+        for (const [k, n] of Object.entries(res.callsByKind)) {
+          if (k === "out_route" || k === "in_route") report.callsByPhase.legs += n;
+          else report.callsByPhase.sweep += n;
+        }
         report.invocations++;
         report.calls += res.requests;
         report.routesPulled += res.pulled;
@@ -89,6 +112,31 @@ export async function runExport(o: ExportOptions): Promise<ExportReport> {
         if (res.pulledFares?.length) await recordHistory(d, utcDay(t), res.pulledFares);
         log(`invocation ${report.invocations}: ${res.requests} calls, ${res.pulled} routes, ${res.fares} fares, cursor ${res.cursor}/${res.queueLength}${res.errors.length ? `, ${res.errors.length} errors` : ""}`);
         if (res.done || (res.requests === 0 && res.cursor >= res.queueLength)) break;
+      }
+
+      // Phase 2: fill, with what is left of --max-calls and of today's budget.
+      const t2 = now();
+      const fillBudget = Math.min(maxCalls - report.calls, scheduledRemaining(await getLedger(d, utcDay(t2))));
+      if (fillBudget > 0) {
+        const today2 = utcDay(t2);
+        const all = await loadFares(d, today2, new Date(t2 - RETENTION_DAYS * DAY_MS).toISOString());
+        const valid = all.filter((f) => !rejectReason(f, geo, t2));
+        const status = countryStatus(outboundByCountry(valid, geo, today2), geo, await loadHistory(d));
+        const onGlobe = new Set(Object.keys(geo.countryNames()));
+        const targets = fillTargets(status, [...commercialCountries()].filter((cc) => onGlobe.has(cc)), await loadCountryChecks(d));
+        const seen = new Map<string, number>();
+        for (const f of valid) for (const c of [f.originCity, f.destCity]) seen.set(c, (seen.get(c) ?? 0) + 1);
+        const plan = planFill(targets, (cc) => rankCities(cc, seen, geo), await loadCells(d, "fill"), t2, fillBudget);
+        log(`fill: ${targets.length} targets (${new Set(targets.map((x) => x.cc)).size} countries), ${plan.length} cells planned, budget ${fillBudget}`);
+        const fr = await runFill(d, geo, t2, plan, fillBudget, (maxRequests) =>
+          createClient({ token, fetchImpl: o.fetchImpl, maxRequests, maxRetries: 2, log: () => {}, ...o.clientClock }), log);
+        report.calls += fr.requests;
+        report.callsByPhase.fill = fr.requests;
+        report.faresPulled += fr.fares;
+        report.routesPulled += fr.cells;
+        report.errors += fr.errors.length;
+        for (const e of fr.errors) if (firstErrors.length < 5) firstErrors.push(e);
+        report.fill = { planned: fr.planned, cells: fr.cells, withRows: fr.withRows, countries: fr.countries, targets: targets.length, fares: fr.fares };
       }
       for (const e of firstErrors) log(`  error: ${e}`); // tp.ts redacts the token from every message
       if (report.routesPulled === 0 && report.errors > 0) throw new ExportError(`every pull failed (${report.errors} errors)`);
@@ -106,6 +154,8 @@ export async function runExport(o: ExportOptions): Promise<ExportReport> {
     const fares = await loadFares(d, today, new Date(t - RETENTION_DAYS * DAY_MS).toISOString());
     const snap = buildSnapshot({ fares, geo, now: t, history: await loadHistory(d) });
     report.stats = snap.stats;
+    report.coverage = snap.coverage;
+    if (snap.status) await saveCountryStatus(d, snap.status, new Date(t).toISOString());
     if (snap.stats.countriesWithFare === 0) throw new ExportError("export produced zero countries with a fare");
 
     saveTopCombos(d.raw, snap.files, new Date(t).toISOString());

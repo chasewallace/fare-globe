@@ -17,19 +17,19 @@ describe("seeds", () => {
 });
 
 describe("budget + batching", () => {
-  it("planDay never queues more than the 900 scheduled budget", () => {
+  it("planDay never queues more than the 850 scheduled budget", () => {
     const routes = [...seedRoutes(monthsFrom(NOW, 12)), ...manyRoutes(2000)];
     expect(planDay(routes, NOW, { scheduled: 0, reserve: 0 }).length).toBe(BUDGET.dailyScheduled);
-    expect(planDay(routes, NOW, { scheduled: 850, reserve: 0 }).length).toBe(50);
-    expect(planDay(routes, NOW, { scheduled: 900, reserve: 0 }).length).toBe(0);
+    expect(planDay(routes, NOW, { scheduled: 800, reserve: 0 }).length).toBe(50);
+    expect(planDay(routes, NOW, { scheduled: 850, reserve: 0 }).length).toBe(0);
     expect(planDay(routes, NOW, { scheduled: 2000, reserve: 0 }).length).toBe(0);
   });
 
-  it("reserve is separate: scheduled planning ignores reserve use; reserve caps at 100", () => {
+  it("reserve is separate: scheduled planning ignores reserve use; reserve caps at 50", () => {
     const routes = manyRoutes(1000);
-    expect(planDay(routes, NOW, { scheduled: 0, reserve: 100 }).length).toBe(900);
-    expect(reserveRemaining({ scheduled: 0, reserve: 99 })).toBe(1);
-    expect(reserveRemaining({ scheduled: 900, reserve: 100 })).toBe(0);
+    expect(planDay(routes, NOW, { scheduled: 0, reserve: 50 }).length).toBe(850);
+    expect(reserveRemaining({ scheduled: 0, reserve: 49 })).toBe(1);
+    expect(reserveRemaining({ scheduled: 850, reserve: 50 })).toBe(0);
   });
 
   it("batches are <= 40, walk the queue once via the cursor, and stop at the budget", () => {
@@ -47,10 +47,10 @@ describe("budget + batching", () => {
       invocations++;
       if (b.done || b.keys.length === 0) break;
     }
-    expect(seen.length).toBe(900);
-    expect(new Set(seen).size).toBe(900);
-    expect(ledger.scheduled).toBe(900);
-    expect(invocations).toBe(Math.ceil(900 / 40));
+    expect(seen.length).toBe(850);
+    expect(new Set(seen).size).toBe(850);
+    expect(ledger.scheduled).toBe(850);
+    expect(invocations).toBe(Math.ceil(850 / 40));
     expect(scheduledRemaining(ledger)).toBe(0);
     // a later invocation the same day sends nothing
     expect(nextBatch(queue, cursor, ledger).keys).toEqual([]);
@@ -58,8 +58,8 @@ describe("budget + batching", () => {
 
   it("a partly spent ledger shrinks the batch (retries counted elsewhere still respected)", () => {
     const queue = planDay(manyRoutes(100), NOW, { scheduled: 0, reserve: 0 });
-    expect(nextBatch(queue, 0, { scheduled: 890, reserve: 0 }).keys.length).toBe(10);
-    expect(nextBatch(queue, 0, { scheduled: 890, reserve: 0 }).done).toBe(true);
+    expect(nextBatch(queue, 0, { scheduled: 840, reserve: 0 }).keys.length).toBe(10);
+    expect(nextBatch(queue, 0, { scheduled: 840, reserve: 0 }).done).toBe(true);
   });
 });
 

@@ -1,6 +1,7 @@
 // Synthetic Travelpayouts API for exporter tests (runs on a fresh clone; no probe fixtures needed).
 // Outbound seeds (WAS, 2027-01): one-ways to BUE and SCL, round trips to BUE, SCL, MVD. Inbound seed:
-// one-ways SCL->WAS and BUE->WAS. Everything else is an empty result.
+// one-ways SCL->WAS and BUE->WAS. Fill (per-destination, no departure_at): WAS->LIS one-way and round trip,
+// WAS->NBO round trip on two dates. Everything else is an empty result.
 import { createClient } from "../../scripts/lib/tp";
 
 export const pfd = (o: string, d: string, depart: string, ret: string | null, price: number, extra: Record<string, unknown> = {}) => ({
@@ -34,6 +35,10 @@ export function syntheticApi(opts: SyntheticOpts = {}) {
         : opts.noRt
           ? []
           : [pfd("WAS", "BUE", "2027-01-10", "2027-01-24", 760, { destination_airport: "EZE" }), pfd("WAS", "SCL", "2027-01-10", "2027-01-24", 820), pfd("WAS", "MVD", "2027-01-12", "2027-01-22", 900)];
+    } else if (u.pathname === "/aviasales/v3/prices_for_dates" && q("origin") === "WAS" && q("destination") && !q("departure_at")) {
+      const ow = q("one_way") === "true";
+      if (q("destination") === "LIS") data = ow ? [pfd("WAS", "LIS", "2027-02-03", null, 310)] : [pfd("WAS", "LIS", "2027-02-03", "2027-02-12", 540), pfd("WAS", "LIS", "2027-03-03", "2027-03-12", 610)];
+      if (q("destination") === "NBO" && !ow) data = [pfd("WAS", "NBO", "2027-02-10", "2027-02-24", 1180), pfd("WAS", "NBO", "2027-04-10", "2027-04-24", 1250)];
     } else if (u.pathname === "/aviasales/v3/get_latest_prices" && q("destination") === "WAS" && q("beginning_of_period") === "2027-01-01") {
       data = [latest("SCL", "WAS", "2027-01-22", 390, foundAt), latest("BUE", "WAS", "2027-01-25", 410, foundAt)];
     }

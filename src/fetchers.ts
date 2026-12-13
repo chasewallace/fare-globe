@@ -1,6 +1,6 @@
 // One API request per RouteState, using the endpoints chosen by the probe (src/config.ts).
 import type { createClient, Params } from "../scripts/lib/tp";
-import { ENDPOINTS, ROUTE_HOME } from "./config";
+import { ENDPOINTS, ROUTE_HOME, SEARCH } from "./config";
 import { fromLatest, fromPricesForDates, type NormalizeCtx } from "./normalize";
 import type { Fare, RouteState } from "./types";
 
@@ -24,6 +24,9 @@ export function requestFor(r: RouteState): { path: string; params: Params; parse
       return { path: ENDPOINTS.route, parse: "pfd", params: { origin: r.origin ?? ROUTE_HOME, destination: r.destination, one_way: true, unique: false, limit: LIMIT, page: 1, sorting: "price", market } };
     case "in_route":
       return { path: ENDPOINTS.route, parse: "pfd", params: { origin: r.origin, destination: r.destination ?? ROUTE_HOME, one_way: true, unique: false, limit: LIMIT, page: 1, sorting: "price", market } };
+    case "fill":
+      // Every cached date for the route in one call (no departure_at), round trip or one-way.
+      return { path: ENDPOINTS.route, parse: "pfd", params: { origin: r.origin, destination: r.destination, one_way: r.oneWay ?? true, unique: false, limit: LIMIT, page: 1, sorting: "price", market } };
   }
 }
 
@@ -31,19 +34,32 @@ export interface PullResult {
   route: RouteState;
   fares: Fare[];
   rows: number;
-  truncated: boolean; // rows == LIMIT: more may exist (never seen in probes; ~100 rows/call typical)
+  pages: number;
+  truncated: boolean; // the last page was still capped at LIMIT rows after SEARCH.maxPages pages
   error?: string;
 }
 
 export function sourceOf(r: RouteState): Fare["source"] {
-  return r.kind === "out_route" || r.kind === "in_route" ? "route" : r.kind;
+  return r.kind === "out_route" || r.kind === "in_route" || r.kind === "fill" ? "route" : r.kind;
 }
 
+/**
+ * One route, paged: when a response comes back capped at LIMIT rows, the next page is requested (each page
+ * is one more API call, counted by the client), up to SEARCH.maxPages. Probes never saw a capped response.
+ */
 export async function pullRoute(client: TpClient, r: RouteState, ctx: Omit<NormalizeCtx, "market" | "source">): Promise<PullResult> {
   const req = requestFor(r);
-  const body = await client.get(req.path, req.params);
-  const rows: any[] = Array.isArray(body?.data) ? body.data : [];
+  const rows: any[] = [];
+  let pages = 0;
+  let last = 0;
+  do {
+    pages++;
+    const body = await client.get(req.path, { ...req.params, page: pages });
+    const data: any[] = Array.isArray(body?.data) ? body.data : [];
+    rows.push(...data);
+    last = data.length;
+  } while (last >= LIMIT && pages < SEARCH.maxPages);
   const nctx: NormalizeCtx = { ...ctx, market: r.market, source: sourceOf(r) };
   const fares = req.parse === "pfd" ? fromPricesForDates(rows, nctx) : fromLatest(rows, nctx);
-  return { route: r, fares, rows: rows.length, truncated: rows.length >= LIMIT };
+  return { route: r, fares, rows: rows.length, pages, truncated: last >= LIMIT };
 }
