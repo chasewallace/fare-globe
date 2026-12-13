@@ -10,22 +10,30 @@
 //
 // Order: tier 0 = country with no fare at all, tier 1 = weak fare, tier 2 = missing one trip type; within a
 // tier, the country checked longest ago first. Round-robin: every target gets its best unchecked cell before
-// any target gets a second one. A country's cells go city by city (hubs and cities already seen in fare data
-// first, then the static ranking), WAS before BWI.
+// any target gets a second one. A country's cells go WAS city by city first (hubs and cities already seen in fare
+// data first, then the static ranking), then BWI city by city: in the first real fill BWI cells returned fares 2
+// times in 302 and WAS cells 27 times in 387 (docs/coverage.md), so BWI waits until every WAS city is asked.
+//
+// Return legs (docs/coverage.md): a second, smaller fill asks X->WAS one-way (every cached date, WAS route
+// queries include BWI arrivals) for countries that have an outbound fare but no fare home into WAS/BWI, so a
+// complete trip can be priced. Capped at SEARCH.returnMax calls a night and run before the outbound fill.
 import { RequestCapError } from "../scripts/lib/tp";
-import { BUDGET, HOME_SEEDS, HUBS, MARKET, SEARCH } from "./config";
-import { commercialCities, type CountryStatus, type Trip, TRIPS } from "./coverage";
+import { BUDGET, HOME_SEEDS, HUBS, MARKET, ROUTE_HOME, SEARCH } from "./config";
+import { commercialCities, commercialCountries, countryStatus, outboundByCountry, type CountryStatus, type Trip, TRIPS } from "./coverage";
 import * as db from "./db";
 import type { DB } from "./db";
 import { pullRoute, type TpClient } from "./fetchers";
+import { inboundByCountry } from "./gaps";
 import type { Geo } from "./geo";
-import { recordHistory } from "./history";
+import { loadHistory, recordHistory } from "./history";
 import { DAY_MS } from "./planner";
+import { rejectReason } from "./rejects";
 import type { Fare, RouteState } from "./types";
 
 export interface Cell {
   key: string;
-  kind: "sweep" | "fill";
+  /** sweep = phase 1 seed; fill = HOME -> city; return = city -> WAS (the leg home) */
+  kind: "sweep" | "fill" | "return";
   origin: string;
   dest: string;
   country: string;
@@ -155,30 +163,87 @@ export function isEligible(c: Cell | undefined, now: number): boolean {
 export function planFill(targets: FillTarget[], citiesFor: (cc: string) => string[], cells: Map<string, Cell>, now: number, budget: number): Cell[] {
   const queues = targets.map((t) => {
     const list: Cell[] = [];
-    for (const city of citiesFor(t.cc)) {
-      for (const origin of HOME_SEEDS) {
+    // every WAS city before any BWI city (BWI's yield is a tenth of WAS's, docs/coverage.md)
+    for (const origin of HOME_SEEDS) {
+      for (const city of citiesFor(t.cc)) {
         const key = cellKey("fill", origin, city, "", t.trip);
         const prev = cells.get(key);
         if (!isEligible(prev, now)) continue;
         list.push(prev ?? { key, kind: "fill", origin, dest: city, country: t.cc, month: "", trip: t.trip, lastChecked: null, rows: 0, bestPrice: null, bestDepart: null, bestReturn: null, checks: 0, emptyStreak: 0 });
       }
     }
-    // never-checked first, then least recently checked; stable on the city/origin order above
-    return list.map((c, i) => ({ c, i })).sort((a, b) => (a.c.lastChecked ?? -1) - (b.c.lastChecked ?? -1) || a.i - b.i).map((x) => x.c);
+    return oldestFirst(list);
   });
+  return roundRobin(queues, budget);
+}
+
+/** Never-checked first, then least recently checked; stable on the given order. */
+const oldestFirst = (list: Cell[]) =>
+  list.map((c, i) => ({ c, i })).sort((a, b) => (a.c.lastChecked ?? -1) - (b.c.lastChecked ?? -1) || a.i - b.i).map((x) => x.c);
+
+/** One cell per queue per round until the budget is spent or every queue is empty. */
+function roundRobin(queues: Cell[][], budget: number): Cell[] {
   const out: Cell[] = [];
   for (let round = 0; out.length < budget; round++) {
     let any = false;
     for (const q of queues) {
       if (round < q.length) {
         any = true;
-        out.push({ ...q[round], country: q[round].country });
+        out.push({ ...q[round] });
         if (out.length >= budget) break;
       }
     }
     if (!any) break;
   }
   return out;
+}
+
+// ---- return legs (pure) ---------------------------------------------------------------------------
+
+export interface ReturnTarget {
+  cc: string;
+  /** last time any return cell of this country was asked (null = never) */
+  lastChecked: number | null;
+}
+
+/**
+ * Countries that have an outbound fare (either trip type) but no fare home (city -> WAS/BWI): without a way
+ * home a complete trip shows no price. Never-asked countries first, then the one asked longest ago.
+ */
+export function returnTargets(status: Map<string, CountryStatus>, inbound: Set<string>, countries: Iterable<string>, cells: Map<string, Cell>): ReturnTarget[] {
+  const last = new Map<string, number>();
+  for (const c of cells.values()) {
+    if (c.kind !== "return" || c.lastChecked === null) continue;
+    last.set(c.country, Math.max(last.get(c.country) ?? 0, c.lastChecked));
+  }
+  const out: ReturnTarget[] = [];
+  for (const cc of countries) {
+    const s = status.get(cc);
+    if (!s || !(s.rt || s.ow) || inbound.has(cc)) continue;
+    out.push({ cc, lastChecked: last.get(cc) ?? null });
+  }
+  return out.sort((a, b) => (a.lastChecked ?? -1) - (b.lastChecked ?? -1) || a.cc.localeCompare(b.cc));
+}
+
+/** Cities to fly home from: the cities the country's outbound fares fly into (cheapest trip first), then the fill ranking. */
+export function returnCities(cc: string, status: CountryStatus | undefined, ranked: string[]): string[] {
+  const first = [status?.rt?.fare.destCity, status?.ow?.fare.destCity].filter((c): c is string => !!c);
+  return [...new Set([...first, ...ranked])];
+}
+
+/** The night's return cells (city -> WAS, one-way, every cached date), at most `budget`, round-robin over countries. */
+export function planReturns(targets: ReturnTarget[], citiesFor: (cc: string) => string[], cells: Map<string, Cell>, now: number, budget: number): Cell[] {
+  const queues = targets.map((t) => {
+    const list: Cell[] = [];
+    for (const city of citiesFor(t.cc)) {
+      const key = cellKey("return", city, ROUTE_HOME, "", "ow");
+      const prev = cells.get(key);
+      if (!isEligible(prev, now)) continue;
+      list.push(prev ?? { key, kind: "return", origin: city, dest: ROUTE_HOME, country: t.cc, month: "", trip: "ow", lastChecked: null, rows: 0, bestPrice: null, bestDepart: null, bestReturn: null, checks: 0, emptyStreak: 0 });
+    }
+    return oldestFirst(list);
+  });
+  return roundRobin(queues, budget);
 }
 
 export const cellRoute = (c: Cell): RouteState => ({
@@ -208,7 +273,10 @@ export async function runFill(
   budget: number,
   makeClient: (maxRequests: number) => TpClient,
   log: (line: string) => void = () => {},
+  opts: { label?: string; markCountries?: boolean } = {},
 ): Promise<FillResult> {
+  const label = opts.label ?? "fill";
+  const markCountries = opts.markCountries ?? true; // return cells keep their own rotation (search_cells), not country_search
   const res: FillResult = { requests: 0, planned: plan.length, cells: 0, withRows: 0, fares: 0, countries: 0, errors: [], pulledFares: [] };
   const day = new Date(now).toISOString().slice(0, 10);
   const nowIso = new Date(now).toISOString();
@@ -244,13 +312,13 @@ export async function runFill(
       await db.upsertFares(d, batchFares);
       if (batchFares.length) await recordHistory(d, day, batchFares);
       await saveCells(d, updated);
-      await markCountriesChecked(d, perCountry, nowIso);
+      if (markCountries) await markCountriesChecked(d, perCountry, nowIso);
       await db.addToLedger(d, day, client.count, 0, nowIso);
     }
     for (const cc of perCountry.keys()) countries.add(cc);
     res.fares += batchFares.length;
     res.pulledFares.push(...batchFares);
-    log(`fill batch: ${client.count} calls, ${updated.length} cells, ${batchFares.length} fares, ${i}/${plan.length} planned`);
+    log(`${label} batch: ${client.count} calls, ${updated.length} cells, ${batchFares.length} fares, ${i}/${plan.length} planned`);
     if (client.count === 0) break;
   }
   res.countries = countries.size;
@@ -264,4 +332,60 @@ export function sweepCell(r: RouteState, fares: Fare[], now: number, prev?: Cell
   const key = cellKey("sweep", r.origin, "", r.month, trip);
   const base: Cell = prev ?? { key, kind: "sweep", origin: r.origin, dest: "", country: "", month: r.month, trip, lastChecked: null, rows: 0, bestPrice: null, bestDepart: null, bestReturn: null, checks: 0, emptyStreak: 0 };
   return checked(base, fares, now);
+}
+
+// ---- phase 2 as a whole ---------------------------------------------------------------------------
+
+export interface FillPhaseResult {
+  /** outbound fill (HOME -> city) */
+  fill: FillResult;
+  targets: number;
+  /** return-leg fill (city -> WAS) */
+  returns: FillResult;
+  returnTargets: number;
+}
+
+/**
+ * Phase 2 of the night with `budget` calls: plan from the fares in the DB (rejects applied), run the return-leg
+ * fill first (at most SEARCH.returnMax), then the outbound fill with everything that is left.
+ */
+export async function runFillPhase(
+  d: DB,
+  geo: Geo,
+  now: number,
+  budget: number,
+  makeClient: (maxRequests: number) => TpClient,
+  log: (line: string) => void = () => {},
+  retentionDays = 120,
+): Promise<FillPhaseResult> {
+  const today = new Date(now).toISOString().slice(0, 10);
+  const all = await db.loadFares(d, today, new Date(now - retentionDays * DAY_MS).toISOString());
+  const valid = all.filter((f) => !rejectReason(f, geo, now));
+  const status = countryStatus(outboundByCountry(valid, geo, today), geo, await loadHistory(d));
+  const onGlobe = new Set(Object.keys(geo.countryNames()));
+  const countries = [...commercialCountries()].filter((cc) => onGlobe.has(cc));
+  const seen = new Map<string, number>();
+  for (const f of valid) for (const c of [f.originCity, f.destCity]) seen.set(c, (seen.get(c) ?? 0) + 1);
+  const ranked = (cc: string) => rankCities(cc, seen, geo);
+
+  // Return legs first: small, and the complete-trip prices depend on them.
+  const retCells = await loadCells(d, "return");
+  const rTargets = returnTargets(status, new Set(inboundByCountry(valid, geo, today).keys()), countries, retCells);
+  // a combo leg (in_route, city -> WAS) is the same call: skip cities phase 1 asked within the empty-recheck window
+  const askedHome = new Set(
+    (await db.loadRoutes(d))
+      .filter((r) => r.kind === "in_route" && r.origin && r.lastPulled !== null && now - r.lastPulled < SEARCH.recheckEmptyDays * DAY_MS)
+      .map((r) => r.origin!),
+  );
+  const homeCities = (cc: string) => returnCities(cc, status.get(cc), ranked(cc)).filter((c) => !askedHome.has(c));
+  const rPlan = planReturns(rTargets, homeCities, retCells, now, Math.min(SEARCH.returnMax, budget));
+  log(`return legs: ${rTargets.length} countries with an outbound fare and no fare home, ${rPlan.length} cells planned`);
+  const returns = await runFill(d, geo, now, rPlan, Math.min(SEARCH.returnMax, budget), makeClient, log, { label: "return", markCountries: false });
+
+  const left = budget - returns.requests;
+  const targets = fillTargets(status, countries, await loadCountryChecks(d));
+  const plan = left > 0 ? planFill(targets, ranked, await loadCells(d, "fill"), now, left) : [];
+  log(`fill: ${targets.length} targets (${new Set(targets.map((x) => x.cc)).size} countries), ${plan.length} cells planned, budget ${left}`);
+  const fill = await runFill(d, geo, now, plan, Math.max(0, left), makeClient, log);
+  return { fill, targets: targets.length, returns, returnTargets: rTargets.length };
 }

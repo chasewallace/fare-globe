@@ -1,7 +1,8 @@
 // Synthetic Travelpayouts API for exporter tests (runs on a fresh clone; no probe fixtures needed).
 // Outbound seeds (WAS, 2027-01): one-ways to BUE and SCL, round trips to BUE, SCL, MVD. Inbound seed:
 // one-ways SCL->WAS and BUE->WAS. Fill (per-destination, no departure_at): WAS->LIS one-way and round trip,
-// WAS->NBO round trip on two dates. Everything else is an empty result.
+// WAS->NBO round trip on two dates. Round-trip catch-all (v2 latest, origin WAS, one_way=false): WAS->ACC.
+// Return leg (per-route, no departure_at): PDP->WAS one-way. Everything else is an empty result.
 import { createClient } from "../../scripts/lib/tp";
 
 export const pfd = (o: string, d: string, depart: string, ret: string | null, price: number, extra: Record<string, unknown> = {}) => ({
@@ -10,8 +11,8 @@ export const pfd = (o: string, d: string, depart: string, ret: string | null, pr
   transfers: 1, return_transfers: ret ? 1 : undefined, duration_to: 660, link: `/search/${o}${depart.slice(8, 10)}${depart.slice(5, 7)}${d}${ret ? ret.slice(8, 10) + ret.slice(5, 7) : ""}1?t=XX`, ...extra,
 });
 
-export const latest = (o: string, d: string, depart: string, price: number, foundAt: string) => ({
-  origin: o, destination: d, value: price, depart_date: depart, return_date: null, number_of_changes: 1, found_at: foundAt, duration: 660,
+export const latest = (o: string, d: string, depart: string, price: number, foundAt: string, ret: string | null = null) => ({
+  origin: o, destination: d, value: price, depart_date: depart, return_date: ret, number_of_changes: 1, found_at: foundAt, duration: 660,
 });
 
 export interface SyntheticOpts {
@@ -39,6 +40,10 @@ export function syntheticApi(opts: SyntheticOpts = {}) {
       const ow = q("one_way") === "true";
       if (q("destination") === "LIS") data = ow ? [pfd("WAS", "LIS", "2027-02-03", null, 310)] : [pfd("WAS", "LIS", "2027-02-03", "2027-02-12", 540), pfd("WAS", "LIS", "2027-03-03", "2027-03-12", 610)];
       if (q("destination") === "NBO" && !ow) data = [pfd("WAS", "NBO", "2027-02-10", "2027-02-24", 1180), pfd("WAS", "NBO", "2027-04-10", "2027-04-24", 1250)];
+    } else if (u.pathname === "/aviasales/v3/prices_for_dates" && q("origin") === "PDP" && q("destination") === "WAS" && !q("departure_at")) {
+      if (q("one_way") === "true") data = [pfd("PDP", "WAS", "2027-01-20", null, 640)];
+    } else if (u.pathname === "/v2/prices/latest" && q("origin") === "WAS" && q("one_way") === "false") {
+      data = [latest("WAS", "ACC", "2027-03-02", 1150, foundAt, "2027-03-16")];
     } else if (u.pathname === "/aviasales/v3/get_latest_prices" && q("destination") === "WAS" && q("beginning_of_period") === "2027-01-01") {
       data = [latest("SCL", "WAS", "2027-01-22", 390, foundAt), latest("BUE", "WAS", "2027-01-25", 410, foundAt)];
     }
