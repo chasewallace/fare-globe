@@ -4,6 +4,12 @@ Status: spec for four parallel build tasks (`duet/tb-airports`, `duet/tb-engine`
 `duet/tb-ui`). Everything ships behind a trip-builder flag that is **off by default** (§9).
 Audited against `main` at 2f2f2f3 and the committed `data/antipode.sqlite`; no live Travelpayouts calls.
 
+**No estimates anywhere (Chase, Dec 13 9:53 AM ET).** Every leg of every trip shown is a real observed
+fare. No estimated, half-round-trip, stitched-estimate, ground (bus, ferry, drive) or otherwise unpriced
+leg is ever shown or summed. A trip that can't be fully priced from real fares is not shown at all; it only
+appears in a saved trip's watch status as "waiting for a real fare on HNL → TYO". Two real one-way fares
+paired into a complete trip are allowed and labeled "2 tickets" (pending Chase's confirmation).
+
 The goal: Chase writes one sentence, gets the cheapest **complete** trip home to DC from what is cached,
 can save it, and the nightly batch keeps re-pricing it and pings him when it gets cheaper. It beats Google
 Flights where Google Flights is weak: mixing separate tickets, alternate airports with the drive priced in,
@@ -36,8 +42,8 @@ These facts drive several rules below. Re-measure before relying on them.
   - `event`: be in a place for an event date: arrive at least `arriveDaysBefore` days before (by arrival
     date), leave at least `leaveDaysAfter` days after, each side with `flexDays` of slack. Vegas and Texas
     weddings are `event`s, not anchors, because the wedding date is not a flight date.
-  - `explore`: spend N days (min-max) anywhere in a region; entry and exit city may differ within one
-    country (ground between them, priced as an estimate with `groundCost` from `src/trips.ts`).
+  - `explore`: spend N days (min-max) anywhere in a region. Exit city = entry city, unless a real cached
+    fare exists for the hop between them (then it is a priced flight leg). No ground legs.
 - **Itinerary**: a sequence of legs that starts and ends in DC, grouped into tickets. Never a lone one-way.
 - **Watch**: a saved trip re-priced every night until it expires (§7).
 
@@ -45,7 +51,7 @@ These facts drive several rules below. Re-measure before relying on them.
 
 1. **Hawaii then Asia.** `anchor(hawaii, arrive Jun 14 ± 2, stay 6-8)` → `explore(japan-or-nearby,
    stay 6-8)` → home. The original sentence had no Hawaii stay length; the parser requires one (default 7
-   days when the user writes "a week"). Output: best complete itinerary (multi-city or separate tickets)
+   days when the user writes "a week"). Output: best complete itinerary (round trips or real one-way tickets)
    with a total, plus the top 3 alternatives, and a per-country ranking for the explore region (Japan,
    Korea, Taiwan, Vietnam, Philippines) by `rankUsd` (§5.3).
 2. **Vegas wedding (May).** `event(las, eventDate, arriveDaysBefore 1, leaveDaysAfter 1, flexDays 3)`.
@@ -64,11 +70,11 @@ Files: `data/trip-places.json`, `src/tripbuilder/places.ts`, tests in `test/tb-p
   "version": 1,
   "groups": {
     "hawaii": { "label": "Hawaii", "cities": ["HNL", "OGG", "KOA", "LIH"], "preferred": "HNL",
-                "intraNote": "Inter-island flights not included" },
+                "sameExitCity": true },
     "las": { "label": "Las Vegas", "cities": ["LAS"] },
     "central-texas": { "label": "Central Texas", "cities": ["AUS", "SAT", "DFW", "HOU"], "preferred": "AUS",
       "optional": ["HOU"],
-      "ground": { "SAT": { "extraDriveHours": 1.3 }, "DFW": { "extraDriveHours": 3.0 },
+      "drive": { "SAT": { "extraDriveHours": 1.3 }, "DFW": { "extraDriveHours": 3.0 },
                   "HOU": { "extraDriveHours": 2.7 } } }
   },
   "regions": {
@@ -135,8 +141,9 @@ export interface TripSpec {
 export interface ResolvedPlace {
   ref: PlaceRef; label: string;
   cities: { city: CityCode; country: Country; preferred: boolean;
-            extraDriveHours: number; rentalDeltaUsd: number; extraNights: number }[];
-  preferredCountries: Country[]; preferUsd: number; intraNote?: string;
+            extraDriveHours: number }[];
+  preferredCountries: Country[]; preferUsd: number;
+  sameExitCity: boolean;   // true = leave from the arrival city unless a real fare covers the hop
 }
 export interface PlaceIndex { resolve(p: PlaceRef): ResolvedPlace; label(p: PlaceRef): string }
 
@@ -152,30 +159,25 @@ export interface LegSource {
   oneWay(from: CityCode, to: CityCode, departFrom: ISODate, departTo: ISODate): CachedLeg[];
   roundTrip(from: CityCode, to: CityCode, departFrom: ISODate, departTo: ISODate,
             returnFrom: ISODate, returnTo: ISODate): CachedLeg[];
-  covers(from: CityCode): boolean;   // false = this origin was never pulled (gap, not "no flights")
+  covers(from: CityCode): boolean;   // false = this origin was never pulled (waiting, not "no flights")
 }
 
-export type LegStatus = "priced" | "estimate" | "gap";
+/** Every leg is a real observed fare. There is no estimate, gap or ground leg type, on purpose. */
 export interface PricedLeg {
-  from: CityCode; to: CityCode; depart: ISODate | null;  // null only on a gap leg with no date
-  mode: "flight" | "ground";
-  status: LegStatus;
-  priceUsd: number | null;          // per traveller; null on a gap
+  from: CityCode; to: CityCode; depart: ISODate;
+  priceUsd: number;                  // per traveller, the observed fare (a RT fare sits on its ticket)
   ticket: number;                    // index into Itinerary.tickets
-  fare?: CachedLeg;                  // the cached fare behind a priced leg
-  checkLiveUrl: string;              // Google Flights for exactly this leg and date
-  note?: string;                     // "inter-island not included", "by ground ~4 h"
+  fare: CachedLeg;                   // the cached fare behind the leg
+  checkLiveUrl: string;              // Google Flights for exactly this leg and date (verification link)
 }
-export interface Ticket { kind: "round-trip" | "one-way" | "ground"; legs: number[]; priceUsd: number | null }
+export interface Ticket { kind: "round-trip" | "one-way"; legs: number[]; priceUsd: number }
 export interface SelfTransfer { at: CityCode; afterLeg: number; overnight: boolean; note: string }
 
 export interface Itinerary {
   key: string;                       // stable hash of legs (cities + dates + ticket split)
   legs: PricedLeg[]; tickets: Ticket[];
-  totalUsd: number | null;           // x travelers; null when any leg is a gap
-  pricedPartUsd: number;             // sum of priced legs, shown as "from $X + 1 leg to check live"
-  complete: boolean;                 // no gap legs
-  estimate: boolean;                 // any estimate leg, or 2+ tickets (separate searches)
+  totalUsd: number;                  // sum of real ticket prices x travelers; always complete
+  ticketCount: number;               // 2+ shows as "2 tickets" etc.
   selfTransfers: SelfTransfer[];
   rankUsd: number;                   // §5.3
   why: string;                       // one line, §5.6
@@ -183,7 +185,7 @@ export interface Itinerary {
   googleFlightsUrl: string;          // multi-city link via gfMultiCity() in src/trips.ts
 }
 
-export interface FlexCell { out: ISODate; back: ISODate; totalUsd: number | null; key?: string; checkLiveUrl: string }
+export interface FlexCell { out: ISODate; back: ISODate; totalUsd: number | null; key?: string; checkLiveUrl?: string } // blank cell: all null/absent
 export interface FlexGrid { outDates: ISODate[]; backDates: ISODate[]; cells: FlexCell[][] } // [out][back]
 
 export interface RegionRow { country: Country; bestTotalUsd: number | null; rankUsd: number; key?: string }
@@ -196,15 +198,16 @@ export interface RouteNeed {       // what the engine wished it had; tb-watches 
 
 export interface TripResult {
   tripId: string; pricedAt: string; dataAsOf: string;
-  best: Itinerary | null;            // best COMPLETE itinerary; null if none
-  alternatives: Itinerary[];         // up to 3 more, complete first, then incomplete
+  best: Itinerary | null;            // null = no trip fully priced from real fares
+  alternatives: Itinerary[];         // up to 3 more, all complete
   grid?: FlexGrid;                   // event trips with a single place
   region?: RegionRow[];              // explore segments
   needs: RouteNeed[];
-  notes: string[];                   // plain-language data notes for the UI
+  waitingFor: { from: CityCode; to: CityCode }[];  // legs with no real fare, for the watch status only
+  notes: string[];                   // plain-language data notes for the UI (no prices in them)
 }
 
-export interface TripHistoryPoint { day: ISODate; bestTotalUsd: number | null; key: string | null; complete: boolean }
+export interface TripHistoryPoint { day: ISODate; bestTotalUsd: number | null; key: string | null }
 export interface TripWatchState {
   baselineUsd: number | null; lastAlertDay: ISODate | null;
   expiresOn: ISODate; status: "active" | "expired" | "paused";
@@ -237,10 +240,11 @@ export next to the existing files; not used by the globe. If any file passes 500
 ### 5.2 Building candidates
 
 For each segment, expand dates within its windows, cities within its place, and tickets:
-- **Ticket shapes**, all ending in DC: one round trip (single-place trips); round trip + inner one-ways;
-  open jaw; separate one-ways; **two DC round trips** (DC⇄Hawaii, then DC⇄Asia; always a complete
-  candidate built from DC data, which exists today); via-hub fallback (§6.2). Reuse the structure
-  semantics of `src/trips.ts` (`estimate` on half-RT sums, two separate searches, or ground cost).
+- **Ticket shapes**, all ending in DC, every ticket a real cached fare: one round trip (single-place
+  trips); round trip + inner one-ways; separate one-ways ("2 tickets", pending Chase's confirmation);
+  **two DC round trips** (DC⇄Hawaii, then DC⇄Asia; built from DC data, which exists today); via-hub
+  fallback (§6.2). Do **not** reuse the estimate structures in `src/trips.ts`, `src/join.ts` or
+  `src/stitched.ts` (half-RT open jaw, ground legs); see "Estimate paths found" in the PR.
 - **Separate-ticket gaps** (connection risk): between two legs on different tickets,
   - times known on both: at least 3 h at the same airport domestic, 4 h if either is international,
     6 h if the airports differ within one city code;
@@ -250,51 +254,48 @@ For each segment, expand dates within its windows, cities within its place, and 
 - **Arrival date**: `departAt + durationMin` when both exist; otherwise assume arrival on the departure
   date for flights shorter than 8 h, the next day for longer ones (eastbound Asia → DC lands same day by
   clock, so use the timestamp when present). Event rules (`arriveDaysBefore`) use the arrival date.
-- **Explore entry/exit**: exit city may differ from entry within the same country (`connectedByLand` from
-  `src/landmass.ts`); the move is a ground leg priced with `groundCost`, status `estimate`. Cross-country
-  moves inside the region are not built in v1.
-- **Airport group exit**: leaving Hawaii from a different island than the arrival island is allowed; the
-  leg carries the group's `intraNote` ("Inter-island flights not included").
+- **Explore entry/exit**: exit from the entry city. A different exit city only when a real cached fare
+  covers the hop (a priced flight leg on its own ticket). No ground legs, no unpriced moves.
+- **Airport group exit**: leave Hawaii from the arrival island, unless a real inter-island fare is cached.
 
-Never invent a fare. A needed leg with no cached fare becomes a **gap leg** (`status: "gap"`,
-`priceUsd: null`, Google Flights link). Gap itineraries rank after every complete one and show
-"from $X + 1 leg to check live".
+Never invent a fare. A candidate with any leg lacking a real cached fare is **dropped**, not shown.
+The missing legs go into `waitingFor` (and `needs`), which feed the watch status and the nightly pulls.
 
 ### 5.3 Ranking ("the fuzzy score", made explicit)
 
 `rankUsd = totalUsd`
-`+ 0.10 × (sum of estimate legs)` (an estimate can move)
 `+ 5 × (days the oldest leg's fare is past 7 days old, capped at 30)`
 `+ 40 × (number of self-transfers)`
 `+ preferUsd` if the explore country is not in `preferredCountries` (Japan wins unless another country is
 more than $100 cheaper)
 `+ drive cost` for an alternate airport (§5.4).
-Incomplete itineraries: `rankUsd = Infinity`, ordered among themselves by `pricedPartUsd`. All constants go
+Only complete itineraries are ranked. All constants go
 in `TRIPS` in `src/config.ts` so the UI and backend share them.
 
 ### 5.4 Alternate airport (case 3)
 
-`netSavings = (preferredTotal − altTotal) − 2 × extraDriveHours × 25 − rentalDeltaUsd − extraNights × 150`
+`netSavings = (preferredTotal − altTotal) − 2 × extraDriveHours × 25`
 where totals already include `travelers`, and the drive cost is counted **once per party** (one car).
 Show the alternate only if `netSavings ≥ TRIPS.altMinNetSavingsUsd` (default **$100**). Example: two
 travellers, AUS $330 each, DFW $255 each → fares save $150, driving costs 2 × 3 × 25 = $150, net $0 → not
 shown. A near miss shows only in the "why" detail ("DFW saves $150 on fares, $0 after 6 h of driving"),
 never as the pick.
-`rentalDeltaUsd` and `extraNights` default 0 and live in `trip-places.json`.
+No guessed rental or hotel cost is added (no-estimates rule); the $25/h drive time is Chase's own rate,
+applied only to decide whether to suggest the alternate, never shown as a fare.
 
 ### 5.5 Flex grid (case 2)
 
 Rows: outbound date, `eventDate − arriveDaysBefore − flexDays` … `eventDate − arriveDaysBefore`
 (latest arrival day last). Columns: return date, `eventDate + leaveDaysAfter` … `+ flexDays`.
 Default `flexDays 3` → **4 × 4**. Each cell is the cheapest complete trip for that date pair (RT or two
-one-ways, WAS or BWI, any city in the group). An empty cell shows "no cached fare" and a Google Flights
-link for that exact pair. Cells are never interpolated. Expect most cells empty until the nightly targeted
+one-ways, WAS or BWI, any city in the group). A date pair without a complete real-fare trip is a blank
+cell with no price, label or link. Cells are never interpolated. Expect most cells empty until the nightly targeted
 route calls run (§6).
 
 ### 5.6 "Why this pick"
 
 One line built from the rank components, e.g. "Cheapest complete trip; Japan beat Korea by $140",
-"Two separate round trips from DC: $180 less than one multi-city", "AUS: DFW was $150 cheaper on fares, $0
+"Two DC round trips: $180 less than the cheapest one-way pairing", "AUS: DFW was $150 cheaper on fares, $0
 after 6 h of driving". Template strings live in the engine so UI and alerts say the same thing.
 
 ## 6. tb-watches: saved trips, nightly pulls, history, alerts
@@ -329,7 +330,8 @@ cross-device listing, Vercel deployment protection is the cleaner fix than a pub
 3. **Via-hub fallback** (only when 1-2 returned nothing for an anchor → region hop): origin sweeps from
    LAX, SFO, SEA for the same months, and HNL → hub one-ways. The engine then builds
    HNL → hub → region on separate tickets with the overnight rule (§5.2).
-4. Anything still missing stays a gap leg in the result; it is not re-asked until the recheck window.
+4. Anything still missing is listed in `waitingFor` and is not re-asked until the recheck window. No
+   trip containing it is shown.
 
 Cells are recorded in `search_cells` with `kind='trip'` and the same recheck rule (3 days after rows,
 10 after empty).
@@ -345,7 +347,7 @@ export const TRIPS = {
   nightlyMax: 120,           // all saved trips together
   perTripMax: 30,            // one trip per night
   dailyUntilDays: 60,        // trips whose first departure is within 60 days: every night; else every 2nd night
-  altMinNetSavingsUsd: 100, driveUsdPerHour: 25, extraNightUsd: 150,
+  altMinNetSavingsUsd: 100, driveUsdPerHour: 25,
   alertPct: 0.10, alertUsd: 75,
 } as const;
 ```
@@ -360,7 +362,8 @@ tripsUsed`) rather than computing it; whichever branch lands second rebases onto
 ### 6.4 Re-pricing and history
 
 After the fares phase, for each active trip: `priceTrip` with the SQLite leg source, append one
-`TripHistoryPoint` per night (table `trip_history(trip_id, day, best_total_usd, itinerary_key, complete)`),
+`TripHistoryPoint` per night (table `trip_history(trip_id, day, best_total_usd, itinerary_key)`; null
+total = no complete real-fare trip that night),
 update `trip_watch(trip_id, baseline_usd, last_alert_day, expires_on, status)`, and write
 `public/api/trips/<id>.json` as a `TripFile` (last 120 history points).
 
@@ -372,12 +375,12 @@ $75)**. "Whichever is smaller" means the looser trigger: $75 for any trip over $
 - **Baseline** = the first complete best total after saving (no alert for that). After an alert the
   baseline **ratchets down** to the alerted total, so the same drop never alerts twice. A price rise never
   raises the baseline.
-- **Became complete**: one alert, once, when a trip that had gaps first prices complete.
+- **First real price**: one alert, once, when a trip that was waiting for real fares first prices complete.
 - At most **1 alert per trip per day** (`last_alert_day`, ET date), which also covers manual reruns.
 - Expiry: the watch stops after the **latest possible first departure** (first segment's window end, ET).
   Status → `expired`; history stays; no more calls.
 - Message: title "Antipode trip: <label> $<total> (−$<drop>)", body = the `why` line, click = the trip's
-  page. Estimate totals say "estimate · check live" in the body. Tagged `trip` so it is told apart from
+  page. Tagged `trip` so it is told apart from
   rare-find alerts.
 
 `src/notify.ts`: `sendNtfy(n: { title: string; body: string; tags: string[]; click?: string; priority?: 1|2|3|4|5 }): Promise<boolean>`.
@@ -396,13 +399,15 @@ next to them. Visual direction comes later from Fare Globe Design; v1 reuses exi
   `<n> days exploring <region>`, `<place> wedding <date> [arrive 1 day early, leave day after]`, `home`.
   Anything not understood stays visible as an `unparsed` chip; never guess a date or place silently.
   Each chip edits one field: place, date, ± flex, stay, travelers.
-- **Results**: the existing timeline sheet (legs, dates, per-leg price or "no cached fare · check live",
-  ticket brackets, self-transfer lines, total). Estimate totals are labeled "estimate", never styled like a
-  real fare. Then the top 3 alternatives, the region ranking, the flex grid for event trips, the one-line
+- **Results**: the existing timeline sheet (legs, dates, real per-leg price with its Google Flights
+  verification link, ticket brackets with "2 tickets" when separate, self-transfer lines, total). No
+  "estimate" label exists because no estimate is ever shown. Then the top 3 alternatives, the region
+  ranking, the flex grid for event trips, the one-line
   "why", and the savings note when an alternate airport or country wins.
 - **Data**: ad-hoc builds fetch `public/api/legs/<origin>.json` for DC and every place city and run
-  `priceTrip` in the browser. When `covers(origin)` is false (HNL tonight), the gap legs say
-  "Not pulled yet. Save & watch adds this route to tonight's batch." Saved trips load
+  `priceTrip` in the browser. When no trip prices fully from real fares (HNL → Asia tonight), no trip is
+  shown; the sheet says "No complete trip from real fares yet. Save & watch pulls HNL → Tokyo tonight."
+  A saved trip in that state shows the watch status "waiting for a real fare on HNL → TYO". Saved trips load
   `public/api/trips/<id>.json` and show the price history sparkline.
 - **Save & watch**: the GitHub new-file link and Copy JSON (§6.1).
 
@@ -418,8 +423,9 @@ next to them. Visual direction comes later from Fare Globe Design; v1 reuses exi
 All four start from `main` and add `src/tripbuilder/types.ts` exactly as §4. `TRIPS` in `src/config.ts`
 is added once, in full as §6.3, by every branch that needs it (identical text merges cleanly). Suggested
 merge order: airports → engine → watches → ui. Each branch ships tests for its own acceptance points:
-- engine: case 1 builds a complete "two DC round trips" itinerary from today's DB and a gap itinerary
-  for HNL → TYO; case 2 grid is 4 × 4 with exactly the cached cells filled; case 3 DFW example above is
+- engine: case 1 builds a complete "two DC round trips" itinerary from today's DB, shows no itinerary
+  that needs HNL → TYO, and lists HNL → TYO in `waitingFor`; no leg type other than a real cached fare
+  exists; case 2 grid is 4 × 4 with exactly the cached cells filled; case 3 DFW example above is
   rejected at $0 net; no itinerary ever ends outside DC; no fare appears that is not in `CachedLeg[]`.
 - watches: alert threshold table ($300 → $30, $750 → $75, $3,000 → $75), ratchet, one per day, expiry,
   budget never exceeds `nightlyMax` or the ledger cap, no NTFY_TOPIC → skip.
@@ -434,6 +440,7 @@ merge order: airports → engine → watches → ui. Each branch ships tests for
 ## 10. Open questions for Chase
 
 1. HOU drive time (placeholder 2.7 h) and whether HOU is on by default.
-2. The $100 alternate-airport bar, the $100 "prefer Japan" margin and the $150 extra-night cost.
+2. The $100 alternate-airport bar and the $100 "prefer Japan" margin.
+5. Two real one-way fares paired into one trip ("2 tickets"): allowed under the no-estimates rule?
 3. Public trip files behind a random id vs Vercel deployment protection (§6.1).
 4. Whether "a week" in Hawaii is 7 nights exactly or 6-8.
