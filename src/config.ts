@@ -77,6 +77,27 @@ export const MAX_PAIR_KM = 2500;
  *   (Channel Tunnel) skip the path check.
  */
 export const GROUND = { minSavingsUsd: 500, maxKm: 2000, maxDetour: 1.5, detourSlackKm: 50 } as const;
+/**
+ * Trip builder search engine (src/tripbuilder/engine.ts, docs/trip-builder-spec.md §5). Separate from TRIPS
+ * (which is shared text across the trip-builder branches) so the branches merge cleanly.
+ * - pairOneWays: allow a trip whose way out of DC and way home are two separate real one-way fares
+ *   ("2 tickets"). Chase confirmed on Dec 13 that two real observed one-ways make a complete trip. false = the
+ *   DC legs must sit on round-trip tickets (inner one-ways between places are still allowed).
+ * - staleAfterDays / staleUsdPerDay / staleCapDays: rank penalty for old fares (§5.3).
+ * - selfTransferUsd: rank penalty per self-transfer (overnight connection on separate tickets).
+ * - viaHubs: connection cities tried when no direct fare covers a hop between two places (§6.2 step 3).
+ * - maxHubWaitDays / maxRejoinDays / maxHomeGapDays: how long a connection, a return to the round-trip city,
+ *   or a night at home between two DC round trips may last.
+ * - alternatives: how many alternatives after the best trip; maxCandidates: search safety cap.
+ */
+export const TRIP_ENGINE = {
+  pairOneWays: true,
+  staleAfterDays: 7, staleUsdPerDay: 5, staleCapDays: 30,
+  selfTransferUsd: 40,
+  viaHubs: ["LAX", "SFO", "SEA"],
+  maxHubWaitDays: 2, maxRejoinDays: 2, maxHomeGapDays: 3,
+  alternatives: 3, maxCandidates: 50_000, maxWaitingFor: 12,
+} as const;
 export const NEAR_MONTHS = 6; // months 0..5 refresh daily, the rest twice a week
 export const MONTHS_AHEAD = 12;
 

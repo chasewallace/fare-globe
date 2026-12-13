@@ -18,12 +18,13 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { BUDGET, SEARCH } from "../src/config";
+import { BUDGET, SEARCH, TRIPS } from "../src/config";
 import type { Coverage } from "../src/coverage";
 import { getLedger, loadFares } from "../src/db";
 import { apiFare, buildSnapshot, type PlannerTarget, type SnapshotStats } from "../src/export";
 import { buildProgress, loadRecord, saveRecord } from "../src/antipode-progress";
 import { createGeo } from "../src/geo";
+import { buildLegFiles } from "../src/tripbuilder/legs-export";
 import { loadHistory, recordHistory } from "../src/history";
 import { buildHistoryFiles } from "../src/price-history";
 import { runPullInvocation, utcDay } from "../src/pipeline";
@@ -200,6 +201,9 @@ export async function runExport(o: ExportOptions): Promise<ExportReport> {
     const progress = buildProgress({ fares, geo, now: t, history, prev: prevRecord, asOf, toApi: (f) => apiFare(f, geo, t, { history }) });
     if (progress.record !== prevRecord) saveRecord(d.raw, progress.record, new Date(t).toISOString());
     snap.files.set("antipode.json", progress.doc);
+
+    // Trip builder legs (docs/trip-builder-spec.md §5.1), only behind the backend half of the flag.
+    if (TRIPS.enabled) for (const [rel, doc] of buildLegFiles(fares, geo, t)) snap.files.set(rel, doc);
 
     rmSync(o.outDir, { recursive: true, force: true });
     for (const [rel, doc] of snap.files) {
