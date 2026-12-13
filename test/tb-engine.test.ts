@@ -347,7 +347,7 @@ describe("leg sources and the legs export", () => {
   });
 });
 
-describe("live committed DB (smoke: invariants only, data changes nightly)", () => {
+describe("[snapshot] live committed DB (smoke: invariants only, data changes nightly)", () => {
   const dir = mkdtempSync(join(tmpdir(), "tb-engine-"));
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
 

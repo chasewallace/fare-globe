@@ -152,7 +152,7 @@ describe("runNonDc (fake API)", () => {
   });
 });
 
-describe("non-DC fares never show on their own", () => {
+describe("[snapshot] non-DC fares never show on their own", () => {
   it("the globe, country, combo and date files are byte-identical with or without non-DC fares in the DB", async () => {
     const dir = mkdtempSync(join(tmpdir(), "antipode-nondc-snap-"));
     const copy = join(dir, "a.sqlite");

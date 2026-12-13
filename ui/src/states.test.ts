@@ -1,6 +1,6 @@
 // US states (FLAGS.usStates): hit-testing on the real shapes, round-trip-only fares, list merge, and the
 // state card never showing an estimate or a one-way.
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { buildStatesGeo, isShowableStateFare, mergeByPrice, stateAt, stateListFares, stateShown, statesCoverageText } from "./states";
@@ -10,7 +10,10 @@ import { FLAGS, homeHtml, rowHtml } from "./views";
 
 const ROOT = join(import.meta.dirname, "..", "..");
 const geo = buildStatesGeo(JSON.parse(readFileSync(join(ROOT, "ui", "data", "us-states-10m.json"), "utf8")));
-const snapshot = JSON.parse(readFileSync(join(ROOT, "public", "api", "states.json"), "utf8")) as StatesResponse;
+const STATES_JSON = join(ROOT, "public", "api", "states.json");
+// The committed snapshot, read lazily so the unit run (npm run test:unit, before the nightly export) never
+// depends on it. Only the [snapshot] block below uses it.
+const snapshot = (existsSync(STATES_JSON) ? JSON.parse(readFileSync(STATES_JSON, "utf8")) : null) as StatesResponse;
 
 const rt = (st: string, price: number, depart: string, ret: string, over: Partial<Fare> = {}): Fare =>
   ({
@@ -77,7 +80,7 @@ describe("state fares", () => {
   });
 });
 
-describe("state card and list", () => {
+describe.skipIf(!snapshot)("[snapshot] state card and list", () => {
   it("shows a state's real round trip, and nothing estimated", () => {
     const m = stateShown(snapshot, null);
     const [st, fare] = [...m].find(([, f]) => f)!;
