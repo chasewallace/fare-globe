@@ -41,3 +41,19 @@ export function visaText(v: CountryRef["visa"] | undefined): string {
       return "Unknown";
   }
 }
+
+/**
+ * The State Department's page for a country, so a visa badge from a secondary source is one tap from the
+ * primary one. Pages follow travel.state.gov/en/international-travel/travel-advisories/<name>.html with the
+ * English name in lowercase and hyphens (checked for France, Japan, Costa Rica, South Africa, Trinidad and
+ * Tobago, Bosnia and Herzegovina on Dec 13, 2026). Names whose slug we couldn't confirm (accents, apostrophes,
+ * renamed or politically varying names) link to the advisories index instead of guessing a page.
+ */
+export const STATE_DEPT_BASE = "https://travel.state.gov/en/international-travel/travel-advisories";
+const STATE_DEPT_UNSURE =
+  /[^A-Za-z \-]|^(North |South )?Korea$|Congo|Bahamas|Gambia|Micronesia|Timor|Vatican|Palestine|Macau|Hong Kong|Turkey|Czechia|Eswatini|Myanmar|Laos|Taiwan|Islands|Lands/;
+export function stateDeptUrl(countryName: string): string {
+  const name = countryName.trim();
+  if (!name || STATE_DEPT_UNSURE.test(name)) return `${STATE_DEPT_BASE}.html`;
+  return `${STATE_DEPT_BASE}/${name.toLowerCase().replace(/\s+/g, "-")}.html`;
+}

@@ -25,7 +25,7 @@ import {
 } from "./format";
 import { AIRPORT_COORDS, formatKmToGo, isNested, kmToGo, ladder } from "./antipode";
 import { countryOfAirport, placeSync } from "./geo";
-import { countryRef, stopoverPrograms, visaText } from "./ref";
+import { countryRef, stateDeptUrl, stopoverPrograms, visaText } from "./ref";
 import {
   FOUR_STRUCTURES,
   optionDelta,
@@ -441,8 +441,12 @@ function refRows(cc: string): string {
   if (FLAGS.visa) {
     const v = r?.visa;
     const src = v
-      ? `<span class="src">US passport · ${extLink(v.url, v.source, "src-link")} · checked ${esc(formatCheckedOn(v.checkedOn))}</span>`
-      : `<span class="src">US passport · not in our table yet</span>`;
+      ? `<span class="src">US passport · ${extLink(v.url, v.source, "src-link")} · checked ${esc(formatCheckedOn(v.checkedOn))} · ${extLink(
+          stateDeptUrl(countryName(cc)),
+          "State Dept ›",
+          "src-link",
+        )}</span>`
+      : `<span class="src">US passport · not in our table yet · ${extLink(stateDeptUrl(countryName(cc)), "State Dept ›", "src-link")}</span>`;
     out += `<div><dt>Visa</dt><dd><span class="tag${v ? "" : " tag-unknown"}">${esc(visaText(v))}</span>${
       v?.note ? `<span class="src">${esc(v.note)}</span>` : ""
     }${src}</dd></div>`;

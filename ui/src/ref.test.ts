@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countryRef, stopoverPrograms, visaText } from "./ref";
+import { countryRef, stateDeptUrl, stopoverPrograms, visaText } from "./ref";
 
 describe("reference data", () => {
   it("every visa entry names a source, an https URL and a checked date", () => {
@@ -24,5 +24,16 @@ describe("reference data", () => {
       expect(p.url.startsWith("https://"), p.airline).toBe(true);
       expect(p.checkedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     }
+  });
+});
+
+describe("stateDeptUrl", () => {
+  it("lowercase hyphenated page for a plain name", () => {
+    expect(stateDeptUrl("Trinidad and Tobago")).toBe("https://travel.state.gov/en/international-travel/travel-advisories/trinidad-and-tobago.html");
+    expect(stateDeptUrl("France")).toBe("https://travel.state.gov/en/international-travel/travel-advisories/france.html");
+  });
+  it("unconfirmed names go to the index, never a guessed page", () => {
+    for (const n of ["Côte d'Ivoire", "South Korea", "Republic of the Congo", "Turkey", "Bahamas", "Cocos (Keeling) Islands"])
+      expect(stateDeptUrl(n)).toBe("https://travel.state.gov/en/international-travel/travel-advisories.html");
   });
 });
