@@ -56,6 +56,8 @@ export const FLAGS = {
   deals: true,
   stitched: true,
   ladder: true,
+  // Backlog twists (ui/src/twists): been-there overlay, surprise me, weekend escapes. Off by default; ?flags=twists
+  twists: false,
 };
 
 const AIRPORT_NAMES: Record<string, string> = {
