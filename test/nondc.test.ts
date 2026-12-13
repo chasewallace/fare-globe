@@ -201,8 +201,13 @@ describe("export with the non-DC phase (synthetic API)", () => {
     raw.close();
   });
 
-  it("is on for the nightly CLI unless --no-nondc, and off for direct callers that do not ask for it", async () => {
-    expect(parseArgs([]).nondc).toBe(NONDC.enabled);
+  it("is off by default (feature flag), on with --nondc, and off for direct callers that do not ask for it", async () => {
+    // Rule: every feature sits behind its own flag, off by default.
+    expect(NONDC.enabled).toBe(false);
+    expect(parseArgs([]).nondc).toBe(false);
+    expect(parseArgs(["--max-calls", "850"]).nondc).toBe(false);
+    expect(parseArgs(["--nondc"]).nondc).toBe(true);
+    expect(parseArgs(["--nondc", "--no-nondc"]).nondc).toBe(false);
     expect(parseArgs(["--no-nondc"]).nondc).toBe(false);
     const dir = mkdtempSync(join(tmpdir(), "antipode-nondc-off-"));
     const api = syntheticApi();

@@ -125,6 +125,9 @@ export const HUBS = [
  * - routes: per-route calls (no departure_at = every cached date), re-asked after 3 days with rows, 10 empty.
  * One-ways only: every leg the trip builder chains is its own ticket, and a non-DC round trip would also be
  * picked up by the stitched rungs on the country cards (src/stitched.ts), which is a display change.
+ *
+ * Feature flag: `enabled` is OFF by default, so the nightly spends nothing on non-DC origins until Chase turns
+ * it on (set `enabled: true`, or pass `--nondc` to the export). `--no-nondc` forces it off either way.
  */
 export const NONDC = {
   enabled: false,            // off by default like every feature since v1; the trip builder's saved-trip needs still run when TRIPS.enabled
