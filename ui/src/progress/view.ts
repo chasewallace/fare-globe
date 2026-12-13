@@ -28,8 +28,12 @@ export function meterPct(kmToGoValue: number, halfEarthKm: number = PROGRESS.hal
   return Math.max(0, Math.min(100, (1 - kmToGoValue / halfEarthKm) * 100));
 }
 
-/** Complete round trips among UI fares: round trips from a DC airport (DCA/IAD/BWI or the WAS metro code). */
-export const isCompleteRoundTrip = (f: Fare) => !f.oneWay && !!f.return && HOME_CITIES.has(f.originAirport);
+/**
+ * Complete round trips among UI fares: real observed round-trip fares from a DC airport (DCA/IAD/BWI or the WAS
+ * metro code). No estimates anywhere (Chase, Dec 13): an estimated or unpriced fare never counts.
+ */
+export const isCompleteRoundTrip = (f: Fare) =>
+  !f.oneWay && !!f.return && HOME_CITIES.has(f.originAirport) && !f.estimate && Number.isFinite(f.price) && f.price > 0;
 
 /** Today's closest complete round trip among loaded fares, by the shared rule (fallback when antipode.json is missing). */
 export function closestLoaded(fares: Fare[], place: (code: string) => [number, number] | null): (Fare & { km: number }) | null {
@@ -48,7 +52,7 @@ export function closestLoaded(fares: Fare[], place: (code: string) => [number, n
 }
 
 export function progressView(doc: ProgressDoc | null, loaded: Fare[], place: (code: string) => [number, number] | null): ProgressView {
-  if (doc) return { closest: doc.closest, record: doc.record, halfEarthKm: doc.halfEarthKm || PROGRESS.halfEarthKm, asOf: doc.asOf, source: "snapshot" };
+  if (doc) return { closest: doc.closest && isCompleteRoundTrip(doc.closest) ? doc.closest : null, record: doc.record, halfEarthKm: doc.halfEarthKm || PROGRESS.halfEarthKm, asOf: doc.asOf, source: "snapshot" };
   return { closest: closestLoaded(loaded, place), record: null, halfEarthKm: PROGRESS.halfEarthKm, asOf: null, source: "loaded" };
 }
 
@@ -94,8 +98,8 @@ export function progressHtml(v: ProgressView): string {
     trip = `<button type="button" class="row pg-trip" data-action="open" data-cc="${esc(c.countryCode)}"><span class="main"><span class="sub">Cheapest round trip that gets closest</span><span class="name">${esc(
       c.destCityName,
     )} · ${esc(c.originAirport)} ⇄ ${esc(c.destAirport)}</span><span class="sub">${esc(formatDateRange(c.depart, c.return))}</span></span><span class="right"><span class="price">${esc(
-      formatPrice(c.price, c.estimate),
-    )}</span></span></button>${ageLine(v.asOf, c.seenDaysAgo, { estimate: c.estimate, url: links.check, compare: links.compare })}`;
+      formatPrice(c.price),
+    )}</span></span></button>${ageLine(v.asOf, c.seenDaysAgo, { url: links.check, compare: links.compare })}`;
   }
   return `<section class="block progress" aria-label="Antipode progress"><div class="caption">Antipode progress</div>${meter}${trip}${recordLine(v)}</section>`;
 }

@@ -49,6 +49,12 @@ describe("meter", () => {
 });
 
 describe("closestLoaded (fallback when antipode.json is missing)", () => {
+  it("never uses an estimate", () => {
+    const est = { ...rt("IAD", "PER", 1500), estimate: true };
+    expect(closestLoaded([est, rt("IAD", "MEL", 1144)], place)).toMatchObject({ destAirport: "MEL" });
+    const doc = { closest: { ...est, km: 1408 }, record: null, halfEarthKm: 20015, asOf: "" } as unknown as ProgressDoc;
+    expect(progressView(doc, [], place).closest).toBeNull();
+  });
   it("uses only complete round trips from DC", () => {
     const got = closestLoaded([rt("IAD", "PER", 600, "2027-03-04", null), rt("JFK", "PER", 700), rt("IAD", "MEL", 1144), rt("BWI", "SYD", 900)], place);
     expect(got).toMatchObject({ destAirport: "MEL", price: 1144 });
@@ -75,6 +81,7 @@ describe("progressHtml", () => {
     expect(html).toContain("first seen Dec 10");
     expect(html).toContain("Today's trip");
     expect(html).toMatch(/width:81\.\d\d%/);
+    expect(html).not.toMatch(/estimate/i);
   });
   it("without the file, picks from loaded fares and says the record starts later", () => {
     const html = progressHtml(progressView(null, [rt("IAD", "MEL", 1144)], place));

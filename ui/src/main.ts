@@ -486,13 +486,15 @@ async function openAntipode() {
   if (card?.kind !== "antipode") return;
   const auFares = au.status === "fulfilled" ? au.value.data.fares : [];
   if (au.status === "fulfilled") card.asOf = au.value.data.asOf;
-  const perth = auFares.filter((f) => f.destAirport === "PER" || f.destCity === "PER").sort((a, b) => a.price - b.price)[0] ?? null;
+  const perth = auFares.filter((f) => !f.estimate && (f.destAirport === "PER" || f.destCity === "PER")).sort((a, b) => a.price - b.price)[0] ?? null;
+  // No estimates on the antipode card (Chase, Dec 13): only real observed fares, and two-ticket rungs whose
+  // tickets are both real.
   const pool = [
     ...auFares,
     ...(state.fares ?? []),
     ...[...shown().values()].flatMap((s) => (s.fare ? [s.fare] : [])),
-  ];
-  const stitched = au.status === "fulfilled" ? au.value.data.stitched ?? [] : [];
+  ].filter((f) => !f.estimate);
+  const stitched = (au.status === "fulfilled" ? au.value.data.stitched ?? [] : []).filter((x) => x.legs.every((l) => !l.estimate));
   const toPerth = validStitched(stitched).filter((x) => x.legs[1].destAirport === "PER" || x.legs[1].destCity === "PER");
   card.perth = perth;
   card.perthStitched = perth ? null : toPerth[0] ?? null;

@@ -51,9 +51,13 @@ export function tripKm(stops: TripStop[], geo: Geo): { km: number; stop: TripSto
 
 const isHome = (code: string | undefined) => !!code && HOME_CITIES.has(code);
 
-/** Complete round trips among single fares: round trips that leave from DC (city or airport code). */
+/**
+ * Complete round trips among single fares: observed round-trip fares that leave from DC (city or airport code).
+ * Every row in `fares` is a real observed price; nothing estimated or summed from separate searches is read here
+ * (no estimates anywhere, Chase, Dec 13).
+ */
 export function completeRoundTrips(fares: Fare[]): Fare[] {
-  return fares.filter((f) => f.returnDate !== null && (isHome(f.originCity) || isHome(f.originAirport)));
+  return fares.filter((f) => f.returnDate !== null && (isHome(f.originCity) || isHome(f.originAirport)) && f.priceUsd > 0);
 }
 
 /** Record candidates from route history ('<origin>-<dest>-rt' -> daily min prices): city-level, one per route. */
