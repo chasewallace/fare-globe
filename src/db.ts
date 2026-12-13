@@ -1,5 +1,5 @@
 // D1 access. Only uses prepare/bind/run/all/first/batch, so tests can back it with node:sqlite.
-import type { Combo, CountryBest, Fare, RouteState, CityPair } from "./types";
+import type { Fare, RouteState } from "./types";
 
 export interface Stmt {
   bind(...values: unknown[]): Stmt;
@@ -103,33 +103,3 @@ export async function setCursor(db: DB, day: string, queue: string[], cursor: nu
     .run();
 }
 
-export async function replacePairs(db: DB, pairs: CityPair[]): Promise<void> {
-  const stmts = [db.prepare("DELETE FROM city_pairs"), ...pairs.map((p) => db.prepare("INSERT INTO city_pairs (a_city, b_city, km) VALUES (?,?,?)").bind(p.a, p.b, Math.round(p.km)))];
-  for (let i = 0; i < stmts.length; i += 100) await db.batch(stmts.slice(i, i + 100));
-}
-
-export async function replaceCombos(db: DB, combos: Combo[], nowIso: string): Promise<void> {
-  const sql = `INSERT INTO combos (a_city, b_city, month, kind, total_usd, out_price_usd, in_price_usd, out_date, in_date, out_airline, in_airline,
-      out_market, in_market, flexible_dates, estimate, age_days, stale, label, km, computed_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`;
-  const stmts = [
-    db.prepare("DELETE FROM combos"),
-    ...combos.map((c) =>
-      db.prepare(sql).bind(
-        c.a, c.b, c.month, c.kind, c.totalUsd, c.outPriceUsd, c.inPriceUsd, c.out?.departDate ?? null, c.inb?.departDate ?? null,
-        c.out?.airline ?? null, c.inb?.airline ?? null, c.out?.market ?? null, c.inb?.market ?? null, c.flexibleDates ? 1 : 0, c.estimate ? 1 : 0,
-        c.ageDays, c.stale ? 1 : 0, c.label, Math.round(c.km), nowIso,
-      ),
-    ),
-  ];
-  for (let i = 0; i < stmts.length; i += 100) await db.batch(stmts.slice(i, i + 100));
-}
-
-export async function replaceCountryBest(db: DB, rows: CountryBest[], nowIso: string): Promise<void> {
-  const sql = `INSERT INTO country_best (country, month, price_usd, dest_city, trip, depart_date, return_date, airline, age_days, stale, computed_at)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?)`;
-  const stmts = [
-    db.prepare("DELETE FROM country_best"),
-    ...rows.map((r) => db.prepare(sql).bind(r.country, r.month, r.priceUsd, r.destCity, r.trip, r.departDate, r.returnDate, r.airline, r.ageDays, r.stale ? 1 : 0, nowIso)),
-  ];
-  for (let i = 0; i < stmts.length; i += 100) await db.batch(stmts.slice(i, i + 100));
-}

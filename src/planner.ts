@@ -40,6 +40,9 @@ export function seedRoutes(months: string[]): RouteState[] {
       out.push(blank(`in_seed:${home}:${m}`, "in_seed", 100, { destination: home, month: m, oneWay: true }));
     }
     out.push(blank(`out_catchall:${home}`, "out_catchall", 50, { origin: home, oneWay: true }));
+    // Round-trip catch-all (docs/coverage.md): the one-way catch-all is the only source for 10 countries in the
+    // Dec 13 cache, and its round-trip twin had never been asked. 2 calls a night.
+    out.push(blank(`out_catchall:${home}:rt`, "out_catchall", 50, { origin: home, oneWay: false }));
     out.push(blank(`in_catchall:${home}`, "in_catchall", 50, { destination: home, oneWay: true }));
   }
   return out;

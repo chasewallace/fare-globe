@@ -1,0 +1,31 @@
+/* Countries-per-dollar leaderboard (FLAGS.leaderboard). Rows reuse .rank-list / .row from styles.css. */
+.lb-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin: 8px 0 4px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(127, 127, 127, 0.12);
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.lb-row .right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.lb-score {
+  font-size: 12px;
+  opacity: 0.65;
+  font-variant-numeric: tabular-nums;
+}
+.lb-more {
+  display: block;
+  margin: 8px auto;
+}

@@ -18,7 +18,6 @@ export function staticApiPlugin(apiDir: string): Plugin {
         const url = new URL(req.url ?? "/", "http://dev.local");
         if (!url.pathname.startsWith("/api/")) return next();
         let rel = url.pathname.slice("/api/".length);
-        if (rel === "combos" && url.searchParams.get("country")) rel = `combos/${url.searchParams.get("country")!.toUpperCase()}`;
         if (!rel.endsWith(".json")) rel += ".json";
         const file = normalize(join(root, rel));
         if (!file.startsWith(root) || !existsSync(file) || !statSync(file).isFile()) {

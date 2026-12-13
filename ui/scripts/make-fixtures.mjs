@@ -1,6 +1,8 @@
 // Builds the sample-data fixtures in ui/fixtures/ (committed). Every file is a valid response
 // for one endpoint in docs/api-contract.md, so `?fixtures=1` exercises the same code paths as
 // the real API. Prices, dates and facts here are invented sample values, not real fares.
+// Every price is a complete trip from DC back to DC (a round-trip ticket, or "2 tickets": a one-way out
+// and a one-way home); nothing is an estimate, and there are no combos or stitched trips.
 //   node ui/scripts/make-fixtures.mjs
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, unlinkSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -61,7 +63,6 @@ function fare(dest, price, depart, nightsOrNull, o = {}) {
     market: "us",
     seenDaysAgo: o.seen ?? 1,
     stale: (o.seen ?? 1) > 7,
-    estimate: o.estimate ?? false,
   };
   for (const k of ["layovers", "pctBelowUsual", "deepLink", "rareFind", "verified", "options", "unusual", "onlyFareSeen"])
     if (o[k] !== undefined) f[k] = o[k];
@@ -69,9 +70,10 @@ function fare(dest, price, depart, nightsOrNull, o = {}) {
   const ddmm = (d) => d.slice(8, 10) + d.slice(5, 7);
   f.link = `/search/${origin}${ddmm(depart)}${dest}${ret ? ddmm(ret) : ""}1`;
   f.gate = GATES[(dest.charCodeAt(0) + dest.charCodeAt(2)) % GATES.length];
+  if (ret) f.trip = { kind: "round-trip", pieces: [structuredClone(f)], googleFlightsUrl: gf(`Flights from ${origin} to ${dest} on ${depart} through ${ret}`) };
   return f;
 }
-// One-way leg between any two airports (for combos).
+// One-way leg between any two airports (a piece of a "2 tickets" trip).
 function leg(from, to, price, depart, o = {}) {
   const f = fare(to, price, depart, null, o);
   f.originAirport = from;
@@ -119,7 +121,7 @@ const H = [
   ["SCL", 760, "2027-03-10", 10, "IAD", "LA", 1, { seen: 2 }],
   ["LIM", 498, "2027-02-18", 8, "IAD", "LA", 0, { seen: 1 }],
   ["UIO", 470, "2027-02-09", 8, "IAD", "UA", 1, { seen: 5 }],
-  ["MVD", 845, "2027-03-12", 10, "IAD", "UA", 1, { seen: 3, estimate: true }],
+  ["MVD", 845, "2027-03-12", 10, "IAD", "UA", 1, { seen: 3 }],
   ["PTY", 311, "2027-01-30", 6, "IAD", "CM", 0, { seen: 1 }],
   ["SJO", 298, "2027-02-04", 7, "DCA", "UA", 1, { seen: 2 }],
   ["GUA", 342, "2027-03-05", 7, "IAD", "UA", 1, { seen: 3 }],
@@ -138,7 +140,7 @@ const H = [
   ["UVF", 512, "2027-02-06", 7, "IAD", "AA", 1, { seen: 12 }],
   ["ANU", 478, "2027-03-13", 7, "IAD", "AA", 1, { seen: 3 }],
   ["GND", 560, "2027-02-25", 7, "IAD", "AA", 1, { seen: 5 }],
-  ["HAV", 371, "2027-01-24", 5, "IAD", "AA", 1, { seen: 2, estimate: true }],
+  ["HAV", 371, "2027-01-24", 5, "IAD", "AA", 1, { seen: 2 }],
   ["CPH", 548, "2027-03-21", 7, "IAD", "SK", 0, { seen: 1 }],
   ["ARN", 590, "2027-04-08", 7, "IAD", "FI", 1, { seen: 4 }],
   ["OSL", 575, "2027-03-17", 7, "IAD", "SK", 1, { seen: 3 }],
@@ -198,10 +200,30 @@ for (const [dest, price, depart, n, origin, airline, stops, extra] of H) {
   headline.set(f.countryCode, f);
 }
 
+/** "2 tickets": a real one-way out and a real one-way home from the same city; the price is their sum. */
+function twoTickets(origin, dest, outPrice, backPrice, depart, nightsN, o = {}) {
+  const out = leg(origin, dest, outPrice, depart, { seen: o.seen ?? 2, airline: o.airline });
+  const back = leg(dest, origin, backPrice, addDays(depart, nightsN), { seen: (o.seen ?? 2) + 1, airline: o.airline });
+  back.countryCode = out.countryCode;
+  const f = fare(dest, outPrice + backPrice, depart, nightsN, { origin, ...o });
+  delete f.link;
+  delete f.gate;
+  f.airline = out.airline === back.airline ? out.airline : "";
+  f.trip = {
+    kind: "two-one-ways",
+    pieces: [out, back],
+    googleFlightsUrl: gf(`Multi-city flights ${origin} to ${dest} on ${depart}, ${dest} to ${origin} on ${back.depart}`),
+  };
+  return f;
+}
+// Uruguay's cheapest complete trip is two one-ways (sample values).
+headline.set("UY", twoTickets("BWI", "MVD", 402, 431, "2027-03-12", 10, { airline: "UA", stops: 1, seen: 3 }));
+
 // ---- Month files: /api/globe?from=YYYY-MM&to=YYYY-MM for each month of the window ----
 const MONTHS = [];
 for (let i = 0; i < 12; i++) MONTHS.push(`2027-${pad(i + 1)}`);
 const NO_FARE_EVER = new Set(["US", "PR", "VI", "GU", "AS", "MP", "UM"]); // origin + US territories (domestic)
+const NO_WAY_HOME = new Set(["MN"]); // a one-way out seen, no way home: grey, no price
 const allCC = iso.map((c) => c.cc);
 
 const monthGlobe = {};
@@ -210,16 +232,16 @@ for (const m of MONTHS) {
   for (const cc of allCC) {
     const h = headline.get(cc);
     if (!h || NO_FARE_EVER.has(cc)) {
-      countries[cc] = { cheapest: null };
+      countries[cc] = NO_WAY_HOME.has(cc) ? { cheapestTrip: null, noWayHome: true } : { cheapestTrip: null };
       continue;
     }
     const hm = h.depart.slice(0, 7);
     if (m === hm) {
-      countries[cc] = { cheapest: h };
+      countries[cc] = { cheapestTrip: h };
       continue;
     }
     if (rnd() < 0.35) {
-      countries[cc] = { cheapest: null };
+      countries[cc] = { cheapestTrip: null };
       continue;
     }
     const factor = 1.08 + rnd() * 0.55;
@@ -230,9 +252,8 @@ for (const m of MONTHS) {
       airline: h.airline,
       stops: h.stops,
       seen: Math.floor(rnd() * 12),
-      estimate: rnd() < 0.08,
     });
-    countries[cc] = { cheapest: f };
+    countries[cc] = { cheapestTrip: f };
   }
   monthGlobe[m] = { asOf: AS_OF, countries };
 }
@@ -242,7 +263,10 @@ for (const m of MONTHS) write(`globe-${m}.json`, monthGlobe[m]);
 
 // Full window
 const globe = { asOf: AS_OF, countries: {} };
-for (const cc of allCC) globe.countries[cc] = { cheapest: NO_FARE_EVER.has(cc) ? null : headline.get(cc) ?? null };
+for (const cc of allCC) {
+  const f = NO_FARE_EVER.has(cc) ? null : headline.get(cc) ?? null;
+  globe.countries[cc] = !f && NO_WAY_HOME.has(cc) ? { cheapestTrip: null, noWayHome: true } : { cheapestTrip: f };
+}
 write("globe.json", globe);
 
 // Cheapest anywhere (top 50 by price; a second Mexico fare is included so the list dedupes by country)
@@ -253,21 +277,20 @@ write("cheapest.json", { asOf: AS_OF, fares: cheapest });
 
 // ---- Country files (/api/country/:cc) ----
 const strip = (f) => { const c = structuredClone(f); delete c.options; return c; };
-const rt = (f, twoOneWays, twoEstimate = true) => [
-  { structure: "round-trip", label: "round trip", total: f.price, legs: [strip(f)], estimate: f.estimate, missingLeg: false,
+const rt = (f, twoOneWays) => [
+  { structure: "round-trip", label: "round trip", total: f.price, legs: [strip(f)],
     googleFlightsUrl: gf(`Flights from ${f.originAirport} to ${f.destAirport} on ${f.depart} through ${f.return}`) },
-  twoOneWays == null
-    ? { structure: "two-one-ways", label: "two one-ways", total: null, legs: [], estimate: false, missingLeg: true,
-        googleFlightsUrl: gf(`One way flights from ${f.originAirport} to ${f.destAirport} on ${f.depart}`) }
-    : { structure: "two-one-ways", label: "est., two one-ways", total: twoOneWays,
+  // "2 tickets": only when both one-ways were seen (null = no priced pair, so no option)
+  ...(twoOneWays == null ? [] : [{ structure: "two-one-ways", label: "2 tickets", total: twoOneWays,
         legs: [leg(f.originAirport, f.destAirport, Math.round(twoOneWays * 0.52), f.depart, { seen: f.seenDaysAgo + 1 }),
                leg(f.destAirport, f.originAirport, twoOneWays - Math.round(twoOneWays * 0.52), f.return, { seen: f.seenDaysAgo + 2 })],
-        estimate: twoEstimate, missingLeg: false,
-        googleFlightsUrl: gf(`Multi-city flights ${f.originAirport} to ${f.destAirport} on ${f.depart} and ${f.destAirport} to ${f.originAirport} on ${f.return}`) },
+        googleFlightsUrl: gf(`Multi-city flights ${f.originAirport} to ${f.destAirport} on ${f.depart} and ${f.destAirport} to ${f.originAirport} on ${f.return}`) }]),
 ];
 function withOptions(f, twoOneWays) {
   const o = structuredClone(f);
-  o.options = rt(o, twoOneWays);
+  if (o.trip?.kind !== "round-trip") return o;
+  const opts = rt(o, twoOneWays);
+  if (opts.length > 1) o.options = opts;
   return o;
 }
 // Keep the round-trip legs free of nested options (one level only)
@@ -321,26 +344,14 @@ countryFile("CL", "Chile", [
   withOptions(fare("PUQ", 1090, "2027-02-02", 12, { airline: "LA", stops: 2, seen: 6 }), null),
 ]);
 countryFile("PT", "Portugal", [
-  (() => {
-    const f = withOptions(H_("PT"), 455);
-    f.options[0].positioning = { origin: "PHL", groundCost: 32, groundHint: "Amtrak", savings: 124 };
-    return f;
-  })(),
+  withOptions(H_("PT"), 455),
   withOptions(fare("OPO", 448, "2027-03-12", 7, { airline: "TP", stops: 1, seen: 2 }), 470),
   withOptions(fare("FAO", 521, "2027-04-09", 7, { airline: "TP", stops: 1, seen: 10 }), null),
 ]);
 countryFile("IS", "Iceland", [withOptions(H_("IS"), 330)]);
-countryFile("MN", "Mongolia", [], { reachable: ["IAD", "IST", "ULN"] });
-// Australia: Melbourne priced, no Perth fare; one stitched rung reaches Perth on two tickets
-// (docs/antipode-v1.md: IAD-MEL Mar 4-18 + MEL-PER Mar 6-15).
-{
-  const mel = H_("AU");
-  const melPer = fare("PER", 288, "2027-03-06", 9, { origin: "MEL", airline: "QF", stops: 0, seen: 3 });
-  melPer.originAirport = "MEL";
-  countryFile("AU", "Australia", [mel, fare("SYD", 1420, "2027-05-04", 14, { airline: "UA", stops: 1, seen: 2 })], {
-    stitched: [{ legs: [mel, melPer], total: mel.price + melPer.price, via: "MEL" }],
-  });
-}
+countryFile("MN", "Mongolia", [], { noWayHome: true });
+// Australia: Melbourne priced, no Perth fare (the antipode card then shows the closest priced trip).
+countryFile("AU", "Australia", [H_("AU"), fare("SYD", 1420, "2027-05-04", 14, { airline: "UA", stops: 1, seen: 2 })]);
 countryFile("BR", "Brazil", [
   withOptions(H_("BR"), 760),
   withOptions(fare("GIG", 744, "2027-03-05", 10, { airline: "LA", stops: 1, seen: 3 }), 790),
@@ -350,107 +361,6 @@ countryFile("JP", "Japan", [
   withOptions(fare("KIX", 912, "2027-03-28", 10, { airline: "NH", stops: 1, seen: 2 }), 980),
 ]);
 countryFile("IT", "Italy", [withOptions(H_("IT"), 590)]);
-countryFile("ES", "Spain", [
-  (() => {
-    const f = withOptions(H_("ES"), 498);
-    // Below the positioning threshold (< $100): the hint must stay hidden.
-    f.options[0].positioning = { origin: "NYC", groundCost: 40, groundHint: "bus", savings: 64 };
-    return f;
-  })(),
-]);
-
-// ---- Combos (/api/combos?country=:cc) ----
-function combo({ A, B, groundKm, groundHint, groundMode, out, back, rtA, rtB, ojExtra = 84, partialBack = false, stops, ground }) {
-  const pa = place(A), pb = place(B);
-  const options = [];
-  // two one-ways (sum of legs from different searches => estimate)
-  if (out && back && !partialBack) {
-    options.push({ structure: "two-one-ways", label: "est., two one-ways", total: out.price + back.price, legs: [out, back],
-      estimate: true, missingLeg: false,
-      googleFlightsUrl: gf(`Multi-city flights ${out.originAirport} to ${out.destAirport} on ${out.depart} and ${back.originAirport} to ${back.destAirport} on ${back.depart}`) });
-    options.push({ structure: "open-jaw-estimate", label: "open-jaw estimate", total: out.price + back.price + ojExtra,
-      legs: [out, back], estimate: true, missingLeg: false,
-      googleFlightsUrl: gf(`Multi-city flights ${out.originAirport} to ${out.destAirport} on ${out.depart} and ${back.originAirport} to ${back.destAirport} on ${back.depart}`) });
-  } else if (out) {
-    options.push({ structure: "two-one-ways", label: "no recent fare for this leg", total: null, legs: [out], estimate: false, missingLeg: true,
-      googleFlightsUrl: gf(`Multi-city flights IAD to ${A} on ${out.depart} and ${B} to IAD`) });
-  }
-  if (rtA) options.push({ structure: "rt-a-ground-back", label: `round trip to ${pa.city} + ${groundMode ?? "ground"} back`, total: rtA.price, legs: [rtA],
-    estimate: rtA.estimate, missingLeg: false, googleFlightsUrl: gf(`Flights from ${rtA.originAirport} to ${rtA.destAirport} on ${rtA.depart} through ${rtA.return}`) });
-  if (rtB) options.push({ structure: "rt-b-ground-start", label: `round trip to ${pb.city} + ${groundMode ?? "ground"} out`, total: rtB.price, legs: [rtB],
-    estimate: rtB.estimate, missingLeg: false, googleFlightsUrl: gf(`Flights from ${rtB.originAirport} to ${rtB.destAirport} on ${rtB.depart} through ${rtB.return}`) });
-  options.sort((a, b) => (a.total ?? Infinity) - (b.total ?? Infinity));
-  const head = options.find((o) => o.total != null) ?? null;
-  const c = { cityA: pa.city, cityAName: pa.name, countryA: pa.cc, cityB: pb.city, cityBName: pb.name, countryB: pb.cc,
-    groundKm, groundHint, options, headline: head };
-  if (groundMode) c.groundMode = groundMode;
-  if (stops) c.stops = stops;
-  if (ground) c.ground = ground;
-  return c;
-}
-
-function chain({ stops, legs, ground, label = "3-city chain" }) {
-  const s = stops.map((a) => { const p = place(a); return { city: p.city, cityName: p.name, country: p.cc }; });
-  const total = legs.reduce((t, l) => t + l.price, 0);
-  const opt = { structure: "three-city-chain", label, total, legs, estimate: true, missingLeg: false,
-    googleFlightsUrl: gf("Multi-city flights " + legs.map((l) => `${l.originAirport} to ${l.destAirport} on ${l.depart}`).join(" and ")) };
-  const g0 = ground[0] ?? { km: 0, hint: "" };
-  return { cityA: s[0].city, cityAName: s[0].cityName, countryA: s[0].country, cityB: s[1].city, cityBName: s[1].cityName,
-    countryB: s[1].country, groundKm: g0.km, groundHint: g0.hint ?? "", options: [opt], headline: opt, stops: s,
-    ground: ground.map((g) => ({ ...g })) };
-}
-
-const AR_combos = [
-  combo({ A: "EZE", B: "SCL", groundKm: 1140, groundHint: "by ground ~20 h", groundMode: "bus",
-    out: leg("IAD", "EZE", 612, "2027-03-06", { airline: "AR", seen: 3 }),
-    back: leg("SCL", "IAD", 588, "2027-03-17", { airline: "LA", seen: 3 }),
-    rtA: fare("EZE", 1116, "2027-03-06", 11, { airline: "AR", seen: 2 }),
-    rtB: fare("SCL", 1331, "2027-03-06", 11, { airline: "LA", seen: 5 }) }),
-  combo({ A: "EZE", B: "MVD", groundKm: 205, groundHint: "by ground ~3 h", groundMode: "ferry",
-    out: leg("IAD", "EZE", 612, "2027-03-06", { airline: "AR", seen: 3 }),
-    back: leg("MVD", "IAD", 655, "2027-03-16", { airline: "UA", seen: 8 }),
-    rtA: fare("EZE", 1116, "2027-03-06", 10, { airline: "AR", seen: 2 }) }),
-  chain({ stops: ["EZE", "MDZ", "SCL"],
-    legs: [leg("IAD", "EZE", 612, "2027-03-06", { airline: "AR", seen: 3 }), leg("AEP" in geo.places ? "AEP" : "EZE", "MDZ", 74, "2027-03-10", { airline: "AR", seen: 2, estimate: true }),
-           leg("SCL", "IAD", 588, "2027-03-17", { airline: "LA", seen: 3 })],
-    ground: [{ from: "MDZ", to: "SCL", km: 360, hint: "by ground ~7 h", mode: "bus" }] }),
-  combo({ A: "IGR", B: "ASU", groundKm: 330, groundHint: "by ground ~6 h", groundMode: "bus",
-    out: leg("IAD", "IGR", 702, "2027-04-02", { airline: "LA", seen: 4 }), back: null, partialBack: true }),
-];
-// Chain stop order: fly into BUE, then fly BUE -> MDZ, then ground MDZ -> SCL, fly home from SCL.
-write("combos-AR.json", { asOf: AS_OF, combos: AR_combos });
-
-write("combos-UY.json", { asOf: AS_OF, combos: [
-  combo({ A: "MVD", B: "EZE", groundKm: 205, groundHint: "by ground ~3 h", groundMode: "ferry",
-    out: leg("IAD", "MVD", 640, "2027-03-12", { airline: "UA", seen: 3 }), back: leg("EZE", "IAD", 575, "2027-03-22", { airline: "AR", seen: 4 }),
-    rtA: H_("UY"), rtB: fare("EZE", 1116, "2027-03-12", 10, { airline: "AR", seen: 2 }) }),
-  combo({ A: "MVD", B: "POA", groundKm: 860, groundHint: "by ground ~12 h", groundMode: "bus",
-    out: leg("IAD", "MVD", 640, "2027-03-12", { airline: "UA", seen: 3 }), back: leg("POA", "IAD", 690, "2027-03-24", { airline: "LA", seen: 9 }) }),
-] });
-
-write("combos-CL.json", { asOf: AS_OF, combos: [
-  combo({ A: "SCL", B: "EZE", groundKm: 1140, groundHint: "by ground ~20 h", groundMode: "bus",
-    out: leg("IAD", "SCL", 560, "2027-03-10", { airline: "LA", seen: 2 }), back: leg("EZE", "IAD", 575, "2027-03-21", { airline: "AR", seen: 4 }),
-    rtA: H_("CL"), rtB: fare("EZE", 1116, "2027-03-10", 11, { airline: "AR", seen: 2 }) }),
-  combo({ A: "SCL", B: "MDZ", groundKm: 360, groundHint: "by ground ~7 h", groundMode: "bus",
-    out: leg("IAD", "SCL", 560, "2027-03-10", { airline: "LA", seen: 2 }), back: leg("MDZ", "IAD", 701, "2027-03-20", { airline: "LA", seen: 12 }),
-    rtA: H_("CL") }),
-] });
-
-write("combos-PT.json", { asOf: AS_OF, combos: [
-  combo({ A: "LIS", B: "OPO", groundKm: 313, groundHint: "by ground ~3 h", groundMode: "train",
-    out: leg("IAD", "LIS", 236, "2027-03-06", { airline: "TP", seen: 1 }), back: leg("OPO", "IAD", 251, "2027-03-14", { airline: "TP", seen: 2 }),
-    rtA: H_("PT") }),
-  chain({ stops: ["LIS", "FCO", "ATH"],
-    legs: [leg("IAD", "LIS", 392, "2027-03-06", { airline: "TP", seen: 0 }), leg("LIS", "FCO", 74, "2027-03-11", { airline: "FR", seen: 2 }),
-           leg("FCO", "ATH", 88, "2027-03-14", { airline: "A3", seen: 2 }), leg("ATH", "IAD", 431, "2027-03-20", { airline: "UA", seen: 1 })],
-    ground: [] }),
-] });
-
-write("combos-BR.json", { asOf: AS_OF, combos: [
-  combo({ A: "GRU", B: "GIG", groundKm: 430, groundHint: "by ground ~6 h", groundMode: "bus",
-    out: leg("IAD", "GRU", 390, "2027-03-03", { airline: "LA", seen: 2 }), back: leg("GIG", "IAD", 402, "2027-03-13", { airline: "UA", seen: 3 }),
-    rtA: H_("BR"), rtB: fare("GIG", 744, "2027-03-03", 10, { airline: "LA", seen: 3 }) }),
-] });
+countryFile("ES", "Spain", [withOptions(H_("ES"), 498)]);
 
 console.log("fixtures:", readdirSync(outDir).length, "files");

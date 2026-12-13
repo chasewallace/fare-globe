@@ -20,9 +20,32 @@
    "market": "us",
    "seenDaysAgo": 4,
    "stale": false,
-   "estimate": false,
    "link": "/search/IAD0202MAD11021",
    "gate": "Trip.com",
+   "trip": {
+    "kind": "round-trip",
+    "pieces": [
+     {
+      "price": 455,
+      "depart": "2027-02-02",
+      "return": "2027-02-11",
+      "oneWay": false,
+      "originAirport": "IAD",
+      "destAirport": "MAD",
+      "destCity": "MAD",
+      "destCityName": "Madrid",
+      "countryCode": "ES",
+      "airline": "IB",
+      "stops": 0,
+      "market": "us",
+      "seenDaysAgo": 4,
+      "stale": false,
+      "link": "/search/IAD0202MAD11021",
+      "gate": "Trip.com"
+     }
+    ],
+    "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20MAD%20on%202027-02-02%20through%202027-02-11"
+   },
    "options": [
     {
      "structure": "round-trip",
@@ -44,24 +67,39 @@
        "market": "us",
        "seenDaysAgo": 4,
        "stale": false,
-       "estimate": false,
        "link": "/search/IAD0202MAD11021",
-       "gate": "Trip.com"
+       "gate": "Trip.com",
+       "trip": {
+        "kind": "round-trip",
+        "pieces": [
+         {
+          "price": 455,
+          "depart": "2027-02-02",
+          "return": "2027-02-11",
+          "oneWay": false,
+          "originAirport": "IAD",
+          "destAirport": "MAD",
+          "destCity": "MAD",
+          "destCityName": "Madrid",
+          "countryCode": "ES",
+          "airline": "IB",
+          "stops": 0,
+          "market": "us",
+          "seenDaysAgo": 4,
+          "stale": false,
+          "link": "/search/IAD0202MAD11021",
+          "gate": "Trip.com"
+         }
+        ],
+        "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20MAD%20on%202027-02-02%20through%202027-02-11"
+       }
       }
      ],
-     "estimate": false,
-     "missingLeg": false,
-     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20MAD%20on%202027-02-02%20through%202027-02-11",
-     "positioning": {
-      "origin": "NYC",
-      "groundCost": 40,
-      "groundHint": "bus",
-      "savings": 64
-     }
+     "googleFlightsUrl": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20MAD%20on%202027-02-02%20through%202027-02-11"
     },
     {
      "structure": "two-one-ways",
-     "label": "est., two one-ways",
+     "label": "2 tickets",
      "total": 498,
      "legs": [
       {
@@ -79,7 +117,6 @@
        "market": "us",
        "seenDaysAgo": 5,
        "stale": false,
-       "estimate": false,
        "link": "/search/IAD0202MAD1",
        "gate": "Trip.com"
       },
@@ -98,13 +135,10 @@
        "market": "us",
        "seenDaysAgo": 6,
        "stale": false,
-       "estimate": false,
        "link": "/search/IAD1102IAD1",
        "gate": "Priceline"
       }
      ],
-     "estimate": true,
-     "missingLeg": false,
      "googleFlightsUrl": "https://www.google.com/travel/flights?q=Multi-city%20flights%20IAD%20to%20MAD%20on%202027-02-02%20and%20MAD%20to%20IAD%20on%202027-02-11"
     }
    ]

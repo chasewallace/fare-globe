@@ -6,8 +6,6 @@ import * as db from "./db";
 import type { DB } from "./db";
 import { pullRoute, type TpClient } from "./fetchers";
 import type { Geo } from "./geo";
-import { cheapestPerCountry } from "./globe";
-import { joinAll } from "./join";
 import { candidateCities, generatePairs } from "./pairs";
 import { loadCells, saveCells, sweepCell, type Cell } from "./search";
 import { applyResult, cityRoutes, DAY_MS, mergeRoutes, monthsFrom, nextBatch, planDay, routeValue, scheduledRemaining, seedRoutes } from "./planner";
@@ -61,7 +59,7 @@ export async function runPullInvocation(
   geo: Geo,
   now: number,
   makeClient: (maxRequests: number) => TpClient,
-  opts: { queueLimit?: number } = {},
+  opts: { queueLimit?: number; /** dense sweep (DATES_PULL); default from config */ dense?: boolean } = {},
 ): Promise<InvocationResult> {
   const day = utcDay(now);
   const ledger = await db.getLedger(d, day);
@@ -94,7 +92,7 @@ export async function runPullInvocation(
       if (!r) continue;
       const before = client.count;
       try {
-        const p = await pullRoute(client, r, { pulledAt, cityCode: geo.cityCode });
+        const p = await pullRoute(client, r, { pulledAt, cityCode: geo.cityCode }, { dense: opts.dense });
         fares.push(...p.fares);
         const cell = sweepCell(r, p.fares, now, sweepPrev.get(`sweep:${r.origin}:-:${r.month}:${r.oneWay === false ? "rt" : "ow"}`));
         if (cell) sweep.push(cell);
@@ -131,35 +129,6 @@ export async function runPullInvocation(
   res.cursor = state.cursor + processed;
   res.done = res.cursor >= state.queue.length || scheduledRemaining({ scheduled: ledger.scheduled + client.count, reserve: 0 }) <= 0;
   return res;
-}
-
-export interface NightlyResult {
-  fares: number;
-  pairs: number;
-  combos: { real: number; estimate: number; none: number };
-  countries: number;
-  ms: number;
-}
-
-/** Nightly: pairs from current fares, join, keep real + estimate combos, rebuild the globe layer. */
-export async function runNightly(d: DB, geo: Geo, now: number, opts: { writePairs?: boolean } = {}): Promise<NightlyResult> {
-  const t0 = Date.now();
-  const fares = await db.loadFares(d, utcDay(now), new Date(now - FARE_WINDOW_DAYS * DAY_MS).toISOString());
-  const pairs = generatePairs(candidateCities(fares, geo), geo);
-  const combos = joinAll(pairs, fares, monthsFrom(now, MONTHS_AHEAD), now);
-  const kept = combos.filter((c) => c.kind !== "none"); // "none" is derived in the UI; storing it would blow D1's daily write quota
-  const nowIso = new Date(now).toISOString();
-  if (opts.writePairs) await db.replacePairs(d, pairs);
-  await db.replaceCombos(d, kept, nowIso);
-  const globe = cheapestPerCountry(fares, geo, now);
-  await db.replaceCountryBest(d, globe, nowIso);
-  return {
-    fares: fares.length,
-    pairs: pairs.length,
-    combos: { real: kept.filter((c) => c.kind === "real").length, estimate: kept.filter((c) => c.kind === "estimate").length, none: combos.length - kept.length },
-    countries: new Set(globe.map((g) => g.country)).size,
-    ms: Date.now() - t0,
-  };
 }
 
 export function workerClient(token: string) {

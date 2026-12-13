@@ -1,17 +1,12 @@
-// Ground legs (Dec 13): never across water, and only when the ground option saves >= GROUND.minSavingsUsd
-// against the cheapest all-flight trip to the same country. Acceptance tests run on the real snapshot in
-// public/api (regenerated offline from data/antipode.sqlite).
+// Ground legs: the landmass table and land-path check (still used by the pull planner's city pairs, src/pairs.ts)
+// never join cities across water. Since Dec 13 (no estimates) no price includes a ground leg at all: the
+// acceptance test below checks the real snapshot in public/api (regenerated offline from data/antipode.sqlite).
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { GROUND } from "../src/config";
-import { applyGroundRule, groundKmBetween } from "../src/export";
 import { createGeo } from "../src/geo";
 import { connectedByLand, landmassOf } from "../src/landmass";
-import { groundCost, type ApiCombo, type ApiOption } from "../src/trips";
 import { landPathKm } from "../src/water";
-import { groundCombos } from "../ui/src/trip";
-import type { Combo, CombosResponse, CountryResponse } from "../ui/src/types";
 
 const geo = createGeo();
 const API = join(import.meta.dirname, "..", "public", "api");
@@ -20,7 +15,6 @@ const city = (c: string) => geo.city(c)!;
 describe("landmass table and land path", () => {
   it("Manila and Okinawa are not connected by land (Chase's iPhone bug)", () => {
     expect(connectedByLand(city("MNL"), city("OKA"))).toBe(false);
-    expect(groundKmBetween(city("MNL"), city("OKA"))).toBeNull();
   });
 
   it("islands and island nations are their own landmass", () => {
@@ -54,89 +48,16 @@ describe("landmass table and land path", () => {
   });
 });
 
-const opt = (structure: ApiOption["structure"], total: number): ApiOption => ({
-  structure, label: structure, total, legs: [], estimate: true, missingLeg: false, googleFlightsUrl: "",
-});
-const combo = (options: ApiOption[], km = 500): ApiCombo => ({
-  cityA: "A", cityAName: "A", countryA: "XA", cityB: "B", cityBName: "B", countryB: "XB",
-  groundKm: km, groundHint: "", options, headline: options[0] ?? null,
-});
-
-describe("savings rule (applyGroundRule)", () => {
-  const flight = opt("round-trip", 1500);
-
-  it("keeps an option saving exactly the threshold, drops one a dollar short; savings net of ground cost", () => {
-    // rt-* totals already include the ground estimate; the others get groundCost(km) added.
-    const g = groundCost(500);
-    const kept = applyGroundRule([combo([opt("rt-a-ground-back", 1000), opt("two-one-ways", 1000 - g + 1)])], flight);
-    expect(kept).toHaveLength(1);
-    expect(kept[0].options.map((o) => [o.structure, o.savings])).toEqual([["rt-a-ground-back", GROUND.minSavingsUsd]]);
-    expect(kept[0].headline!.structure).toBe("rt-a-ground-back");
-  });
-
-  it("drops a combo with no option saving enough, and everything when there is no all-flight price", () => {
-    expect(applyGroundRule([combo([opt("rt-b-ground-start", 1001)])], flight)).toEqual([]);
-    expect(applyGroundRule([combo([opt("rt-b-ground-start", 100)])], null)).toEqual([]);
-  });
-
-  it("the threshold comes from config (one constant)", () => {
-    expect(GROUND.minSavingsUsd).toBe(500);
-    expect(applyGroundRule([combo([opt("rt-a-ground-back", 1200)])], flight, 300)).toHaveLength(1);
-  });
-
-  it("UI guard: options without a savings figure (older snapshots) or under the threshold are not shown", () => {
-    const c = (savings: number | undefined) => ({ ...combo([{ ...opt("rt-a-ground-back", 900), savings }]) }) as unknown as Combo;
-    expect(groundCombos([c(undefined), c(499)])).toEqual([]);
-    expect(groundCombos([c(500)])).toHaveLength(1);
-  });
-});
-
-describe.skipIf(!existsSync(join(API, "combos")))("acceptance: the real snapshot in public/api", () => {
-  const files = readdirSync(join(API, "combos")).filter((f) => f.endsWith(".json"));
-  const docs = files.map((f) => [f.slice(0, 2), JSON.parse(readFileSync(join(API, "combos", f), "utf8")) as CombosResponse] as const);
-  const all = docs.flatMap(([cc, d]) => d.combos.map((c) => [cc, c, d.allFlight ?? null] as const));
-
-  it("has combo files and some ground combos", () => {
-    expect(docs.length).toBeGreaterThan(50);
-    expect(all.length).toBeGreaterThan(0);
-  });
-
-  it("no combo crosses water by ground: same landmass (or listed fixed link), land path within limits", () => {
-    for (const [, c] of all) {
-      const a = city(c.cityA), b = city(c.cityB);
-      expect(connectedByLand(a, b), `${c.cityA}-${c.cityB}`).toBe(true);
-      const km = groundKmBetween(a, b);
-      expect(km, `${c.cityA}-${c.cityB}`).not.toBeNull();
-      expect(c.groundKm).toBeLessThanOrEqual(GROUND.maxKm);
-      expect(Math.abs(c.groundKm - km!)).toBeLessThanOrEqual(1);
-    }
-  });
-
-  it("MNL / OKA never appear as a ground pair", () => {
-    for (const [, c] of all) expect([c.cityA, c.cityB].sort().join("-")).not.toBe("MNL-OKA");
-  });
-
-  it("every ground option beats the all-flight alternative of its country by >= $500, and says by how much", () => {
-    for (const [cc, c, allFlight] of all) {
-      expect(allFlight?.total, cc).toBeTypeOf("number");
-      expect([c.countryA, c.countryB]).toContain(cc);
-      expect(c.options.length).toBeGreaterThan(0);
-      expect(c.headline).toEqual(c.options[0]);
-      for (const o of c.options) {
-        const ground = o.structure === "rt-a-ground-back" || o.structure === "rt-b-ground-start" ? 0 : groundCost(c.groundKm);
-        expect(o.savings, `${cc} ${c.cityA}-${c.cityB} ${o.structure}`).toBe(Math.round(allFlight!.total! - (o.total! + ground)));
-        expect(o.savings!).toBeGreaterThanOrEqual(GROUND.minSavingsUsd);
+describe("[snapshot] no ground legs in any price (Chase, Dec 13: no estimates)", () => {
+  it("the snapshot has no combos folder and no ground structures anywhere", () => {
+    expect(existsSync(join(API, "combos"))).toBe(false);
+    for (const dir of ["", "country", "dates"]) {
+      const d = join(API, dir);
+      if (!existsSync(d)) continue;
+      for (const f of readdirSync(d).filter((x) => x.endsWith(".json"))) {
+        const text = readFileSync(join(d, f), "utf8");
+        expect(text, `${dir}/${f}`).not.toMatch(/ground-back|ground-start|groundKm|groundCost|open-jaw-estimate/);
       }
-    }
-  });
-
-  it("the all-flight version is the country's cheapest flight-only trip (never dearer than its cheapest round trip)", () => {
-    for (const [cc, d] of docs) {
-      const file = join(API, "country", `${cc}.json`);
-      if (!d.allFlight || !existsSync(file)) continue;
-      const country = JSON.parse(readFileSync(file, "utf8")) as CountryResponse;
-      expect(["round-trip", "two-one-ways"]).toContain(d.allFlight.structure);
-      if (country.cheapestRoundTrip) expect(d.allFlight.total!, cc).toBeLessThanOrEqual(country.cheapestRoundTrip.price);
     }
   });
 });

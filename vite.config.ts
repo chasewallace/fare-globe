@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import { serviceWorkerPlugin } from "./ui/scripts/sw-plugin.ts";
 import { staticApiPlugin } from "./ui/scripts/api-plugin.ts";
+import { offlineIndexPlugin } from "./ui/scripts/offline-plugin.ts";
 
 export default defineConfig({
   root: "ui",
@@ -25,5 +26,10 @@ export default defineConfig({
     assetsInlineLimit: 0,
     chunkSizeWarningLimit: 2500,
   },
-  plugins: [serviceWorkerPlugin(), staticApiPlugin(fileURLToPath(new URL("./public/api", import.meta.url)))],
+  plugins: [
+    serviceWorkerPlugin(),
+    staticApiPlugin(fileURLToPath(new URL("./public/api", import.meta.url))),
+    // After serviceWorkerPlugin, so offline-snapshot.json stays out of the precache list.
+    offlineIndexPlugin(fileURLToPath(new URL("./public/api", import.meta.url))),
+  ],
 });

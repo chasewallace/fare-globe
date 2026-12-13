@@ -18,6 +18,8 @@ describe("requestFor (endpoint + params per route kind)", () => {
       [route("out_seed", { origin: "BWI", month: "2027-03", oneWay: false }), "/aviasales/v3/prices_for_dates", { origin: "BWI", departure_at: "2027-03", unique: true, one_way: false }],
       [route("in_seed", { destination: "WAS", month: "2027-03" }), "/aviasales/v3/get_latest_prices", { destination: "WAS", group_by: "directions", period_type: "month", beginning_of_period: "2027-03-01" }],
       [route("in_catchall", { destination: "BWI" }), "/v2/prices/latest", { destination: "BWI", period_type: "year", show_to_affiliates: false }],
+      [route("out_catchall", { origin: "WAS", oneWay: true }), "/v2/prices/latest", { origin: "WAS", period_type: "year", one_way: true }],
+      [route("out_catchall", { origin: "BWI", oneWay: false }), "/v2/prices/latest", { origin: "BWI", period_type: "year", one_way: false }],
       [route("in_route", { origin: "LON", destination: "WAS", market: "gb" }), "/aviasales/v3/prices_for_dates", { origin: "LON", destination: "WAS", one_way: true, market: "gb" }],
     ];
     for (const [r, path, expected] of cases) {

@@ -87,14 +87,14 @@ function build(topo: any): World {
   return { shapes, borders, coast };
 }
 
-function unionBounds(fs: Feature[]): [[number, number], [number, number]] {
+export function unionBounds(fs: Feature[]): [[number, number], [number, number]] {
   if (fs.length === 1) return geoBounds(fs[0]);
   const fc = { type: "FeatureCollection", features: fs } as const;
   return geoBounds(fc as any);
 }
 
 /** Centroid of the largest polygon (keeps France's anchor in Europe, not between it and Guiana). */
-function anchorOf(fs: Feature[]): [number, number] {
+export function anchorOf(fs: Feature[]): [number, number] {
   let best: { area: number; c: [number, number] } | null = null;
   for (const f of fs) {
     const g = f.geometry;
@@ -112,7 +112,7 @@ function anchorOf(fs: Feature[]): [number, number] {
   return best?.c ?? geoCentroid(fs[0]);
 }
 
-function inBounds(b: CountryShape["bounds"], lng: number, lat: number): boolean {
+export function inBounds(b: CountryShape["bounds"], lng: number, lat: number): boolean {
   const [[w, s], [e, n]] = b;
   if (lat < s - 0.01 || lat > n + 0.01) return false;
   return w <= e ? lng >= w - 0.01 && lng <= e + 0.01 : lng >= w - 0.01 || lng <= e + 0.01;

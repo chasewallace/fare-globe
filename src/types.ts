@@ -1,4 +1,5 @@
-export type FareSource = "out_seed" | "in_seed" | "out_catchall" | "in_catchall" | "route";
+/** nondc = a fare from an origin outside DC (src/nondc.ts); only ever a piece of a whole DC trip, never shown alone. */
+export type FareSource = "out_seed" | "in_seed" | "out_catchall" | "in_catchall" | "route" | "nondc";
 
 /** One cached fare, priced in USD, tagged with the market it was requested under. */
 export interface Fare {
@@ -46,37 +47,3 @@ export interface CityPair {
   km: number;
 }
 
-export type ComboKind = "real" | "estimate" | "none";
-
-export interface Combo {
-  a: string;
-  b: string;
-  month: string;
-  kind: ComboKind;
-  totalUsd: number | null;
-  out?: Fare;
-  inb?: Fare;
-  outPriceUsd: number | null;
-  inPriceUsd: number | null;
-  flexibleDates: boolean;
-  estimate: boolean;
-  ageDays: number | null;
-  stale: boolean;
-  label: string;
-  km: number;
-  /** For kind "none": which leg(s) have no recent one-way fare. */
-  missing?: ("out" | "in")[];
-}
-
-export interface CountryBest {
-  country: string;
-  month: string;
-  priceUsd: number;
-  destCity: string;
-  trip: "OW" | "RT";
-  departDate: string;
-  returnDate: string | null;
-  airline: string;
-  ageDays: number;
-  stale: boolean;
-}

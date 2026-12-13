@@ -1,5 +1,5 @@
 // Product rules for the v1 additions (Dec 13). Pure, unit-tested in rules.test.ts.
-import type { Fare, Layover, Option, Positioning } from "./types";
+import type { Fare, Layover, Option } from "./types";
 
 /** Layover worth exploring: in a third country, 8–23h = "day stop", 24h+ = "stopover". */
 export interface LayoverStop {
@@ -36,20 +36,6 @@ export function bestLayoverStop(
   return best;
 }
 
-/** Positioning hint: savings >= $100 AND >= 20% of the trip's price, net of the ground cost. */
-export const POSITIONING_MIN_SAVINGS = 100;
-export const POSITIONING_MIN_PCT = 0.2;
-
-export function showPositioning(p: Positioning | undefined, total: number | null): boolean {
-  if (!p || !Number.isFinite(p.savings) || total == null || total <= 0) return false;
-  return p.savings >= POSITIONING_MIN_SAVINGS && p.savings / total >= POSITIONING_MIN_PCT;
-}
-
-export function positioningText(p: Positioning): { lead: string; savings: string } {
-  const ground = p.groundHint ? ` + ${p.groundHint}` : "";
-  return { lead: `From ${p.origin}${ground}, save `, savings: "$" + Math.round(p.savings).toLocaleString("en-US") };
-}
-
 export interface StopoverProgram {
   airline: string; // IATA airline code
   airlineName: string;
@@ -71,14 +57,11 @@ export function stopoverProgramFor(f: Fare, programs: StopoverProgram[]): Stopov
   return p;
 }
 
-/** The four comparable structures for a two-city combo, in display order. */
-export const FOUR_STRUCTURES = ["open-jaw-estimate", "two-one-ways", "rt-a-ground-back", "rt-b-ground-start"] as const;
-
 /** A rare find counts as one only once verified; until then it is labeled "Unverified" (product, Dec 13). */
 export const isRareFind = (f: Pick<Fare, "rareFind" | "verified">) => f.rareFind === true && f.verified === true;
 export const isUnverified = (f: Pick<Fare, "rareFind" | "verified">) => f.rareFind === true && f.verified !== true;
 
-export type TagKind = "deal" | "rare" | "estimate" | "stop" | "unverified" | "stopover-program";
+export type TagKind = "deal" | "rare" | "stop" | "unverified" | "stopover-program";
 export interface Tag {
   kind: TagKind;
   text: string;
@@ -87,7 +70,7 @@ export interface Tag {
 }
 
 /**
- * Tag family in priority order (spec §16.10): Deal > Rare find > Estimate > Day stop/Stopover > Unverified.
+ * Tag family in priority order (spec §16.10): Deal > Rare find > Day stop/Stopover > Unverified.
  * "Free stopover possible" (stopover programs) comes last. Lists show at most 2, cards up to 3 per line.
  */
 export function tagsFor(
@@ -98,7 +81,6 @@ export function tagsFor(
   if (typeof f.pctBelowUsual === "number" && f.pctBelowUsual > 0)
     tags.push({ kind: "deal", text: `${Math.round(f.pctBelowUsual)}% below usual` });
   if (isRareFind(f)) tags.push({ kind: "rare", text: "Rare find" });
-  if (f.estimate) tags.push({ kind: "estimate", text: "Estimate" });
   if (opts.countryOfAirport) {
     const s = bestLayoverStop(f, opts.countryOfAirport);
     if (s) tags.push({ kind: "stop", text: s.text, country: s.country });
@@ -132,7 +114,7 @@ export function dedupeByCountry(fares: Fare[]): Fare[] {
 }
 
 export function optionDelta(o: Option, headline: Option | null): number | null {
-  if (!headline || o === headline || o.total == null || headline.total == null) return null;
+  if (!headline || o === headline) return null;
   return o.total - headline.total;
 }
 
