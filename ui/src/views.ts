@@ -60,6 +60,9 @@ export const FLAGS = {
   ladder: true,
   // off by default; turn on with ?flags=leaderboard (ui/src/leaderboard/)
   leaderboard: false,
+  // Offline home-screen app: saved snapshot + freshness badge (ui/src/offline/). Off by default;
+  // ?flags=offline turns it on and is remembered on the device, VITE_OFFLINE=1 turns it on for a build.
+  offline: false,
 };
 
 const AIRPORT_NAMES: Record<string, string> = {

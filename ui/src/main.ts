@@ -10,6 +10,7 @@ import { fetchedText, formatPrice } from "./format";
 import { countryAt, loadPlaces, loadWorld, nearestCountry, ORIGIN, placeSync, type World } from "./geo";
 import { GlobeView, type GlobeViewOptions, type Pill, type RouteDraw } from "./globe";
 import { createPainter, type CountryStyle, type Painter } from "./paint";
+import { resolveOfflineFlag, showFreshness, startOffline, stopOffline } from "./offline";
 import { isRareFind } from "./rules";
 import { datedShown, homeList } from "./selection";
 import { cheapCutoff, colorFor, GLOBE_OLD_FARE_DAYS, isDeal, withAlpha } from "./scale";
@@ -55,6 +56,14 @@ for (const f of (new URLSearchParams(location.search).get("flags") ?? "").split(
   if (name in FLAGS) FLAGS[name] = !f.startsWith("-");
 }
 applyFlagParam(new URLSearchParams(location.search).get("flags"), FEATURES); // shared flags (src/flags.ts), e.g. +priceHistory
+FLAGS.offline = resolveOfflineFlag(location.search, safeStorage(), FLAGS.offline || import.meta.env.VITE_OFFLINE === "1");
+function safeStorage(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
 
 // ---- safe areas as px numbers (CSS env() can't be read back from custom properties) ---------------
 function measureSafeAreas() {
@@ -386,6 +395,7 @@ async function loadHome() {
     state.cached = g.cached;
     board.reset(g.data);
     state.fares = listFares();
+    if (FLAGS.offline) showFreshness(g.data, g.cached, usingFixtures());
   } catch (e) {
     if (seq !== loadSeq) return;
     state.error = navigator.onLine ? "The fare service didn't answer." : "You're offline.";
@@ -875,6 +885,10 @@ if ("serviceWorker" in navigator && import.meta.env.PROD) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("/sw.js").catch((e) => console.warn("SW registration failed", e));
   });
+}
+if (import.meta.env.PROD) {
+  if (FLAGS.offline) startOffline();
+  else stopOffline();
 }
 
 // Debug handle for the console and screenshot tests.
