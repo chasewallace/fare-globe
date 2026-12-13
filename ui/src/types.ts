@@ -41,6 +41,11 @@ export interface Fare {
   onlyFareSeen?: boolean;
   /** Soft flag: "unusually cheap, check live". Never hides the fare. */
   unusual?: boolean;
+  /**
+   * Weak price: the country's best fare of this trip type is a single observation AND >= 40% above the
+   * median of its 5 nearest countries with fares. Shown as a muted "limited data" tag; never hides the fare.
+   */
+  weak?: boolean;
   /** km from the destination airport to the antipode; the UI computes it when absent */
   km?: number;
 }

@@ -185,6 +185,12 @@ export function tripToggle(trip: TripType): string {
   return `<div class="seg seg-trip" role="radiogroup" aria-label="Trip type" data-trip="${trip}"><span class="seg-thumb"></span>${item("rt", "Round trip")}${item("ow", "One way")}</div>`;
 }
 
+/** Muted "limited data" tag on a weak price (backend rule in src/coverage.ts). Never hides the fare. */
+export const LIMITED_DATA = "limited data";
+export function weakTag(f: Pick<Fare, "weak">): string {
+  return f.weak ? `<span class="tag tag-limited" title="Only one fare seen, and well above nearby countries">${LIMITED_DATA}</span>` : "";
+}
+
 /** Muted "one-way" / "round trip" label for a fare of the other trip type. */
 export function otherTypeTag(f: Fare, trip: TripType): string {
   return f.oneWay !== (trip === "ow") ? `<span class="tag tag-other">${esc(otherTypeLabel(trip))}</span>` : "";
@@ -237,7 +243,7 @@ export function rowHtml(f: Fare, rank: number, trip: TripType = "rt"): string {
       .join("")}<span>${sub}</span>${tags
       .filter((t) => t.kind !== "deal")
       .map((t) => `<span class="tag tag-${t.kind}">${esc(t.text)}</span>`)
-      .join("")}${otherTypeTag(f, trip)}</span></span>
+      .join("")}${otherTypeTag(f, trip)}${weakTag(f)}</span></span>
     <span class="right">${dot(f.price)}<span class="price">${esc(formatPrice(f.price, f.estimate))}</span></span>
   </button></li>`;
 }
@@ -261,7 +267,7 @@ function countryIndex(shown: Map<string, Shown>, trip: TripType): string {
   const rows = list
     .map((c) => {
       const f = shown.get(c.cc)?.fare ?? null;
-      const label = f ? otherTypeTag(f, trip) : "";
+      const label = f ? otherTypeTag(f, trip) + weakTag(f) : "";
       return `<li><button type="button" class="row row-compact" data-action="open" data-cc="${c.cc}">
         <span class="main"><span class="name">${esc(c.name)}</span>${label ? `<span class="sub">${label}</span>` : ""}</span>
         <span class="right">${dot(f?.price)}<span class="price${f ? "" : " none"}">${f ? esc(formatPrice(f.price, f.estimate)) : "No fare"}</span></span>
@@ -362,7 +368,7 @@ export function countryHtml(m: CountryModel): string {
       )}</div></div></div>`;
     html += ageLine(asOf, fare.seenDaysAgo, { estimate: fare.estimate, ...fareLinks(fare) });
     const km = kmLine(fare);
-    html += `<div class="prov">${esc(provenanceText(fare))}${km ? ` · <span class="kmgo">${esc(km)}</span>` : ""}</div>`;
+    html += `<div class="prov">${weakTag(fare)}${esc(provenanceText(fare))}${km ? ` · <span class="kmgo">${esc(km)}</span>` : ""}</div>`;
     if (fare.unusual) html += `<div class="soft-flag">Unusually cheap, check live before you plan around it</div>`;
     const tags = fareTags(fare).filter((t) => t.kind !== "estimate");
     if (tags.length) html += `<div class="tags">${tags.map(tagHtml).join("")}</div>`;
