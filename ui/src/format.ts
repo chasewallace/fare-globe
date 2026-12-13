@@ -197,9 +197,34 @@ export function googleFlightsMultiCity(legs: { originAirport: string; destAirpor
 
 const GF = /^https:\/\/www\.google\.com\/travel\/flights/;
 
-/** "Check live" for one fare: Google Flights for that exact route and dates (product, Dec 13). */
-export function checkLiveUrl(f: Parameters<typeof googleFlightsLink>[0]): string {
-  return googleFlightsLink(f);
+/**
+ * Which site the primary "Check live" button opens (docs/antipode-v1.md). Aviasales carries the exact
+ * fare the backend saw; Google Flights is the "Compare" button. If Aviasales links misbehave on iOS,
+ * flip this to "google" and Google Flights becomes the only button.
+ */
+export const CHECK_LIVE_PRIMARY: "aviasales" | "google" = "aviasales";
+
+/** Aviasales link for a fare's `link` path. Only a plain site-relative path is accepted. */
+export function aviasalesUrl(link: string | undefined): string | null {
+  if (!link || !link.startsWith("/") || link.startsWith("//") || /[\s\\]/.test(link)) return null;
+  return "https://www.aviasales.com" + link;
+}
+
+export interface CheckLinks {
+  check: string; // primary "Check live"
+  compare: string | null; // secondary "Compare"
+}
+
+/** "Check live" (Aviasales when the fare has a link) and "Compare" (Google Flights, same route and dates). */
+export function checkLinks(f: Parameters<typeof googleFlightsLink>[0] & { link?: string }): CheckLinks {
+  const gf = googleFlightsLink(f);
+  const av = CHECK_LIVE_PRIMARY === "aviasales" ? aviasalesUrl(f.link) : null;
+  return av ? { check: av, compare: gf } : { check: gf, compare: null };
+}
+
+/** Primary "Check live" URL for one fare. */
+export function checkLiveUrl(f: Parameters<typeof checkLinks>[0]): string {
+  return checkLinks(f).check;
 }
 
 /**
@@ -216,4 +241,17 @@ export function optionCheckLiveUrl(o: {
   if (!o.legs.length) return null;
   if (o.legs.length === 1) return googleFlightsLink(o.legs[0]);
   return googleFlightsMultiCity(o.legs);
+}
+
+/**
+ * Provenance line (docs/antipode-v1.md): market, seller, round trip or one way, and "only fare seen".
+ * The age is on its own line next to it; this line never says "verified".
+ */
+export function provenanceText(f: { market?: string; gate?: string; oneWay: boolean; onlyFareSeen?: boolean }): string {
+  const parts: string[] = [];
+  if (f.market) parts.push(`${f.market.toUpperCase()} market`);
+  if (f.gate) parts.push(`via ${f.gate}`);
+  parts.push(f.oneWay ? "one way" : "round trip");
+  if (f.onlyFareSeen) parts.push("only fare seen");
+  return parts.join(" · ");
 }

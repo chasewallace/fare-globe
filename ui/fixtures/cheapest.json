@@ -16,7 +16,9 @@
    "market": "us",
    "seenDaysAgo": 0,
    "stale": false,
-   "estimate": false
+   "estimate": false,
+   "link": "/search/IAD0901YYZ14011",
+   "gate": "airline site"
   },
   {
    "price": 148,
@@ -33,7 +35,9 @@
    "market": "us",
    "seenDaysAgo": 1,
    "stale": false,
-   "estimate": false
+   "estimate": false,
+   "link": "/search/BWI2301PUJ30011",
+   "gate": "Mytrip"
   },
   {
    "price": 199,
@@ -50,7 +54,9 @@
    "market": "us",
    "seenDaysAgo": 2,
    "stale": false,
-   "estimate": false
+   "estimate": false,
+   "link": "/search/DCA1101NAS15011",
+   "gate": "airline site"
   },
   {
    "price": 231,
@@ -67,7 +73,9 @@
    "market": "us",
    "seenDaysAgo": 2,
    "stale": false,
-   "estimate": false
+   "estimate": false,
+   "link": "/search/DCA0602MEX12021",
+   "gate": "Priceline"
   },
   {
    "price": 236,
@@ -84,7 +92,9 @@
    "market": "us",
    "seenDaysAgo": 1,
    "stale": false,
-   "estimate": false
+   "estimate": false,
+   "link": "/search/BWI1501MBJ20011",
+   "gate": "Trip.com"
   },
   {
    "price": 244,
@@ -101,7 +111,9 @@
    "market": "us",
    "seenDaysAgo": 2,
    "stale": false,
-   "estimate": false
+   "estimate": false,
+   "link": "/search/BWI2002CUN27021",
+   "gate": "Trip.com"
   },
   {
    "price": 264,
@@ -118,7 +130,9 @@
    "market": "us",
    "seenDaysAgo": 1,
    "stale": false,
-   "estimate": false
+   "estimate": false,
+   "link": "/search/IAD1302BOG20021",
+   "gate": "airline site"
   },
   {
    "price": 288,
@@ -135,7 +149,9 @@
    "market": "us",
    "seenDaysAgo": 2,
    "stale": false,
-   "estimate": false
+   "estimate": false,
+   "link": "/search/IAD1604BDA20041",
+   "gate": "airline site"
   },
   {
    "price": 289,
@@ -153,7 +169,9 @@
    "seenDaysAgo": 0,
    "stale": false,
    "estimate": false,
-   "pctBelowUsual": 34
+   "pctBelowUsual": 34,
+   "link": "/search/IAD0603KEF13031",
+   "gate": "Trip.com"
   },
   {
    "price": 298,
@@ -170,7 +188,9 @@
    "market": "us",
    "seenDaysAgo": 2,
    "stale": false,
-   "estimate": false
+   "estimate": false,
+   "link": "/search/DCA0402SJO11021",
+   "gate": "Kiwi.com"
   },
   {
    "price": 310,
@@ -187,7 +207,9 @@
    "market": "us",
    "seenDaysAgo": 1,
    "stale": false,
-   "estimate": false
+   "estimate": false,
+   "link": "/search/BWI1901AUA25011",
+   "gate": "Mytrip"
   },
   {
    "price": 311,
@@ -204,7 +226,9 @@
    "market": "us",
    "seenDaysAgo": 1,
    "stale": false,
-   "estimate": false
+   "estimate": false,
+   "link": "/search/IAD3001PTY05021",
+   "gate": "Trip.com"
   },
   {
    "price": 322,
@@ -221,7 +245,9 @@
    "market": "us",
    "seenDaysAgo": 1,
    "stale": false,
-   "estimate": false
+   "estimate": false,
+   "link": "/search/IAD1202SAL18021",
+   "gate": "Priceline"
   },
   {
    "price": 342,
@@ -238,7 +264,9 @@
    "market": "us",
    "seenDaysAgo": 3,
    "stale": false,
-   "estimate": false
+   "estimate": false,
+   "link": "/search/IAD0503GUA12031",
+   "gate": "Mytrip"
   },
   {
    "price": 344,
@@ -255,7 +283,9 @@
    "market": "us",
    "seenDaysAgo": 4,
    "stale": false,
-   "estimate": false
+   "estimate": false,
+   "link": "/search/DCA0803GCM13031",
+   "gate": "Mytrip"
   },
   {
    "price": 365,
@@ -272,7 +302,9 @@
    "market": "us",
    "seenDaysAgo": 8,
    "stale": true,
-   "estimate": false
+   "estimate": false,
+   "link": "/search/IAD0204TGU08041",
+   "gate": "Trip.com"
   },
   {
    "price": 371,
@@ -289,7 +321,9 @@
    "market": "us",
    "seenDaysAgo": 2,
    "stale": false,
-   "estimate": true
+   "estimate": true,
+   "link": "/search/IAD2401HAV29011",
+   "gate": "Expedia"
   },
   {
    "price": 378,
@@ -306,7 +340,9 @@
    "market": "us",
    "seenDaysAgo": 3,
    "stale": false,
-   "estimate": false
+   "estimate": false,
+   "link": "/search/IAD2002LHR27021",
+   "gate": "Expedia"
   },
   {
    "price": 388,
@@ -323,7 +359,9 @@
    "market": "us",
    "seenDaysAgo": 4,
    "stale": false,
-   "estimate": false
+   "estimate": false,
+   "link": "/search/IAD2003MGA27031",
+   "gate": "Mytrip"
   },
   {
    "price": 389,
@@ -340,7 +378,9 @@
    "market": "us",
    "seenDaysAgo": 2,
    "stale": false,
-   "estimate": false
+   "estimate": false,
+   "link": "/search/IAD2102CUR27021",
+   "gate": "airline site"
   },
   {
    "price": 401,
@@ -357,7 +397,9 @@
    "market": "us",
    "seenDaysAgo": 9,
    "stale": true,
-   "estimate": false
+   "estimate": false,
+   "link": "/search/IAD1701DUB23011",
+   "gate": "Expedia"
   },
   {
    "price": 402,
@@ -374,7 +416,9 @@
    "market": "us",
    "seenDaysAgo": 2,
    "stale": false,
-   "estimate": false
+   "estimate": false,
+   "link": "/search/IAD2702BZE05031",
+   "gate": "Priceline"
   },
   {
    "price": 412,
@@ -392,6 +436,8 @@
    "seenDaysAgo": 0,
    "stale": false,
    "estimate": false,
+   "link": "/search/IAD0603LIS13031",
+   "gate": "Priceline",
    "deepLink": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20LIS%20on%202027-03-06%20through%202027-03-13"
   },
   {
@@ -409,7 +455,9 @@
    "market": "us",
    "seenDaysAgo": 4,
    "stale": false,
-   "estimate": false
+   "estimate": false,
+   "link": "/search/IAD0202MAD11021",
+   "gate": "Trip.com"
   },
   {
    "price": 455,
@@ -426,7 +474,9 @@
    "market": "us",
    "seenDaysAgo": 3,
    "stale": false,
-   "estimate": false
+   "estimate": false,
+   "link": "/search/IAD1402BGI21021",
+   "gate": "Trip.com"
   },
   {
    "price": 470,
@@ -443,7 +493,9 @@
    "market": "us",
    "seenDaysAgo": 5,
    "stale": false,
-   "estimate": false
+   "estimate": false,
+   "link": "/search/IAD0902UIO17021",
+   "gate": "Expedia"
   },
   {
    "price": 478,
@@ -460,7 +512,9 @@
    "market": "us",
    "seenDaysAgo": 3,
    "stale": false,
-   "estimate": false
+   "estimate": false,
+   "link": "/search/IAD1303ANU20031",
+   "gate": "Kiwi.com"
   },
   {
    "price": 498,
@@ -477,7 +531,9 @@
    "market": "us",
    "seenDaysAgo": 2,
    "stale": false,
-   "estimate": false
+   "estimate": false,
+   "link": "/search/IAD2801CDG04021",
+   "gate": "Kiwi.com"
   },
   {
    "price": 498,
@@ -494,7 +550,9 @@
    "market": "us",
    "seenDaysAgo": 1,
    "stale": false,
-   "estimate": false
+   "estimate": false,
+   "link": "/search/IAD1802LIM26021",
+   "gate": "Priceline"
   },
   {
    "price": 498,
@@ -511,7 +569,9 @@
    "market": "us",
    "seenDaysAgo": 6,
    "stale": false,
-   "estimate": false
+   "estimate": false,
+   "link": "/search/IAD0303POS10031",
+   "gate": "Trip.com"
   },
   {
    "price": 512,
@@ -535,7 +595,9 @@
      "city": "Reykjavik",
      "hours": 30
     }
-   ]
+   ],
+   "link": "/search/IAD1102FRA19021",
+   "gate": "Priceline"
   },
   {
    "price": 512,
@@ -552,7 +614,9 @@
    "market": "us",
    "seenDaysAgo": 12,
    "stale": true,
-   "estimate": false
+   "estimate": false,
+   "link": "/search/IAD0602UVF13021",
+   "gate": "airline site"
   },
   {
    "price": 520,
@@ -569,7 +633,9 @@
    "market": "us",
    "seenDaysAgo": 3,
    "stale": false,
-   "estimate": false
+   "estimate": false,
+   "link": "/search/IAD2402AMS03031",
+   "gate": "Mytrip"
   },
   {
    "price": 540,
@@ -586,7 +652,9 @@
    "market": "us",
    "seenDaysAgo": 1,
    "stale": false,
-   "estimate": false
+   "estimate": false,
+   "link": "/search/IAD0203FCO10031",
+   "gate": "airline site"
   },
   {
    "price": 548,
@@ -603,7 +671,9 @@
    "market": "us",
    "seenDaysAgo": 1,
    "stale": false,
-   "estimate": false
+   "estimate": false,
+   "link": "/search/IAD2103CPH28031",
+   "gate": "Trip.com"
   },
   {
    "price": 560,
@@ -620,7 +690,9 @@
    "market": "us",
    "seenDaysAgo": 5,
    "stale": false,
-   "estimate": false
+   "estimate": false,
+   "link": "/search/IAD2502GND04031",
+   "gate": "Trip.com"
   },
   {
    "price": 563,
@@ -637,7 +709,9 @@
    "market": "us",
    "seenDaysAgo": 2,
    "stale": false,
-   "estimate": false
+   "estimate": false,
+   "link": "/search/IAD1103BRU17031",
+   "gate": "Trip.com"
   },
   {
    "price": 575,
@@ -654,7 +728,9 @@
    "market": "us",
    "seenDaysAgo": 3,
    "stale": false,
-   "estimate": false
+   "estimate": false,
+   "link": "/search/IAD1703OSL24031",
+   "gate": "airline site"
   },
   {
    "price": 590,
@@ -671,7 +747,9 @@
    "market": "us",
    "seenDaysAgo": 4,
    "stale": false,
-   "estimate": false
+   "estimate": false,
+   "link": "/search/IAD0804ARN15041",
+   "gate": "airline site"
   },
   {
    "price": 598,
@@ -688,7 +766,9 @@
    "market": "us",
    "seenDaysAgo": 1,
    "stale": false,
-   "estimate": false
+   "estimate": false,
+   "link": "/search/IAD1803IST27031",
+   "gate": "Trip.com"
   },
   {
    "price": 607,
@@ -705,7 +785,9 @@
    "market": "us",
    "seenDaysAgo": 6,
    "stale": false,
-   "estimate": false
+   "estimate": false,
+   "link": "/search/IAD1404VIE22041",
+   "gate": "airline site"
   },
   {
    "price": 610,
@@ -722,7 +804,9 @@
    "market": "us",
    "seenDaysAgo": 2,
    "stale": false,
-   "estimate": false
+   "estimate": false,
+   "link": "/search/IAD1902HEL26021",
+   "gate": "Mytrip"
   },
   {
    "price": 618,
@@ -739,7 +823,9 @@
    "market": "us",
    "seenDaysAgo": 1,
    "stale": false,
-   "estimate": false
+   "estimate": false,
+   "link": "/search/IAD0802ZRH15021",
+   "gate": "Kiwi.com"
   },
   {
    "price": 640,
@@ -756,7 +842,9 @@
    "market": "us",
    "seenDaysAgo": 5,
    "stale": false,
-   "estimate": false
+   "estimate": false,
+   "link": "/search/IAD2204WAW30041",
+   "gate": "Kiwi.com"
   },
   {
    "price": 642,
@@ -773,7 +861,9 @@
    "market": "us",
    "seenDaysAgo": 2,
    "stale": false,
-   "estimate": false
+   "estimate": false,
+   "link": "/search/IAD2004ATH30041",
+   "gate": "airline site"
   },
   {
    "price": 655,
@@ -790,7 +880,9 @@
    "market": "us",
    "seenDaysAgo": 2,
    "stale": false,
-   "estimate": false
+   "estimate": false,
+   "link": "/search/IAD2503PRG01041",
+   "gate": "Trip.com"
   },
   {
    "price": 668,
@@ -807,7 +899,9 @@
    "market": "us",
    "seenDaysAgo": 6,
    "stale": false,
-   "estimate": false
+   "estimate": false,
+   "link": "/search/IAD0104BUD08041",
+   "gate": "Expedia"
   },
   {
    "price": 680,
@@ -826,7 +920,9 @@
    "stale": false,
    "estimate": false,
    "rareFind": true,
-   "verified": false
+   "verified": false,
+   "link": "/search/IAD2601HND05021",
+   "gate": "Expedia"
   },
   {
    "price": 690,
@@ -850,7 +946,9 @@
      "city": "Lisbon",
      "hours": 50
     }
-   ]
+   ],
+   "link": "/search/IAD0103CMN11031",
+   "gate": "Trip.com"
   },
   {
    "price": 690,
@@ -867,7 +965,9 @@
    "market": "us",
    "seenDaysAgo": 3,
    "stale": false,
-   "estimate": false
+   "estimate": false,
+   "link": "/search/BWI2703SID04041",
+   "gate": "Trip.com"
   }
  ]
 }

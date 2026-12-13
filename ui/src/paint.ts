@@ -6,7 +6,7 @@ import type { World } from "./geo";
 export interface CountryStyle {
   fill: string | null; // rgba fill, or null for none
   hatch?: boolean; // visited
-  outline?: "cheap" | "selected" | null;
+  outline?: "cheap" | "selected" | "old" | null;
 }
 
 export interface Painter {
@@ -62,7 +62,7 @@ export function createPainter(world: World, width: number): Painter {
     paint(base, style) {
       ctx.globalAlpha = 1;
       ctx.drawImage(base, 0, 0, W, H);
-      const outlines: { path: Path2D; kind: "cheap" | "selected" }[] = [];
+      const outlines: { path: Path2D; kind: "cheap" | "selected" | "old" }[] = [];
       for (const s of shapes) {
         const st = style(s.cc);
         if (st.fill) {
@@ -82,11 +82,21 @@ export function createPainter(world: World, width: number): Painter {
       ctx.strokeStyle = "rgba(0,0,0,.42)";
       ctx.lineWidth = 1.3 * k;
       ctx.stroke(coast);
-      for (const o of outlines.sort((a) => (a.kind === "selected" ? 1 : -1))) {
-        ctx.strokeStyle = o.kind === "selected" ? "#0A84FF" : "rgba(255,255,255,.9)";
-        ctx.lineWidth = (o.kind === "selected" ? 3.2 : 2.2) * k;
+      const order = { old: 0, cheap: 1, selected: 2 } as const;
+      for (const o of outlines.sort((a, b) => order[a.kind] - order[b.kind])) {
+        if (o.kind === "old") {
+          // Thin dashed line: "last seen over a week ago". The fill keeps its full color.
+          ctx.setLineDash([3 * k, 3 * k]);
+          ctx.strokeStyle = "rgba(255,255,255,.6)";
+          ctx.lineWidth = 1.1 * k;
+        } else {
+          ctx.setLineDash([]);
+          ctx.strokeStyle = o.kind === "selected" ? "#0A84FF" : "rgba(255,255,255,.9)";
+          ctx.lineWidth = (o.kind === "selected" ? 3.2 : 2.2) * k;
+        }
         ctx.stroke(o.path);
       }
+      ctx.setLineDash([]);
     },
   };
 }

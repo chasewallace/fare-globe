@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   addMonths,
+  aviasalesUrl,
+  checkLinks,
+  provenanceText,
   asOfText,
   formatAge,
   formatDateRange,
@@ -104,5 +107,34 @@ describe("links", () => {
   it("ignores a backend URL that is not Google Flights", () => {
     const u = optionCheckLiveUrl({ structure: "round-trip", googleFlightsUrl: "https://evil.example/x", legs: [leg] });
     expect(u!.startsWith("https://www.google.com/travel/flights")).toBe(true);
+  });
+});
+
+describe("check live and compare", () => {
+  const f = { originAirport: "IAD", destAirport: "MEL", depart: "2027-03-04", return: "2027-03-18" };
+  it("opens Aviasales with the fare's link, and Google Flights as Compare", () => {
+    const l = checkLinks({ ...f, link: "/search/WAS0403MEL18031" });
+    expect(l.check).toBe("https://www.aviasales.com/search/WAS0403MEL18031");
+    expect(l.compare!.startsWith("https://www.google.com/travel/flights")).toBe(true);
+  });
+  it("falls back to Google Flights when there is no usable link", () => {
+    for (const link of [undefined, "", "//evil.example/x", "https://evil.example", "/a b"]) {
+      const l = checkLinks({ ...f, link });
+      expect(l.check.startsWith("https://www.google.com/travel/flights")).toBe(true);
+      expect(l.compare).toBeNull();
+    }
+  });
+  it("aviasalesUrl only takes a site-relative path", () => {
+    expect(aviasalesUrl("/x")).toBe("https://www.aviasales.com/x");
+    expect(aviasalesUrl("javascript:alert(1)")).toBeNull();
+  });
+});
+
+describe("provenance", () => {
+  it("names market, seller, trip type and only-fare", () => {
+    expect(provenanceText({ market: "us", gate: "Kiwi.com", oneWay: false, onlyFareSeen: true })).toBe(
+      "US market · via Kiwi.com · round trip · only fare seen",
+    );
+    expect(provenanceText({ market: "us", oneWay: true })).toBe("US market · one way");
   });
 });

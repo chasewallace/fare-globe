@@ -31,7 +31,9 @@
        "market": "us",
        "seenDaysAgo": 3,
        "stale": false,
-       "estimate": true
+       "estimate": true,
+       "link": "/search/IAD1203MVD22031",
+       "gate": "Trip.com"
       }
      ],
      "estimate": true,
@@ -58,7 +60,9 @@
        "market": "us",
        "seenDaysAgo": 2,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD1203EZE22031",
+       "gate": "Kiwi.com"
       }
      ],
      "estimate": false,
@@ -85,7 +89,9 @@
        "market": "us",
        "seenDaysAgo": 3,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD1203MVD1",
+       "gate": "Trip.com"
       },
       {
        "price": 575,
@@ -102,7 +108,9 @@
        "market": "us",
        "seenDaysAgo": 4,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD2203IAD1",
+       "gate": "Priceline"
       }
      ],
      "estimate": true,
@@ -129,7 +137,9 @@
        "market": "us",
        "seenDaysAgo": 3,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD1203MVD1",
+       "gate": "Trip.com"
       },
       {
        "price": 575,
@@ -146,7 +156,9 @@
        "market": "us",
        "seenDaysAgo": 4,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD2203IAD1",
+       "gate": "Priceline"
       }
      ],
      "estimate": true,
@@ -174,7 +186,9 @@
       "market": "us",
       "seenDaysAgo": 3,
       "stale": false,
-      "estimate": true
+      "estimate": true,
+      "link": "/search/IAD1203MVD22031",
+      "gate": "Trip.com"
      }
     ],
     "estimate": true,
@@ -213,7 +227,9 @@
        "market": "us",
        "seenDaysAgo": 3,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD1203MVD1",
+       "gate": "Trip.com"
       },
       {
        "price": 690,
@@ -230,7 +246,9 @@
        "market": "us",
        "seenDaysAgo": 9,
        "stale": true,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD2403IAD1",
+       "gate": "Priceline"
       }
      ],
      "estimate": true,
@@ -257,7 +275,9 @@
        "market": "us",
        "seenDaysAgo": 3,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD1203MVD1",
+       "gate": "Trip.com"
       },
       {
        "price": 690,
@@ -274,7 +294,9 @@
        "market": "us",
        "seenDaysAgo": 9,
        "stale": true,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD2403IAD1",
+       "gate": "Priceline"
       }
      ],
      "estimate": true,
@@ -302,7 +324,9 @@
       "market": "us",
       "seenDaysAgo": 3,
       "stale": false,
-      "estimate": false
+      "estimate": false,
+      "link": "/search/IAD1203MVD1",
+      "gate": "Trip.com"
      },
      {
       "price": 690,
@@ -319,7 +343,9 @@
       "market": "us",
       "seenDaysAgo": 9,
       "stale": true,
-      "estimate": false
+      "estimate": false,
+      "link": "/search/IAD2403IAD1",
+      "gate": "Priceline"
      }
     ],
     "estimate": true,

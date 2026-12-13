@@ -21,6 +21,8 @@
    "seenDaysAgo": 3,
    "stale": false,
    "estimate": true,
+   "link": "/search/IAD1203MVD22031",
+   "gate": "Trip.com",
    "options": [
     {
      "structure": "round-trip",
@@ -42,7 +44,9 @@
        "market": "us",
        "seenDaysAgo": 3,
        "stale": false,
-       "estimate": true
+       "estimate": true,
+       "link": "/search/IAD1203MVD22031",
+       "gate": "Trip.com"
       }
      ],
      "estimate": true,
@@ -69,7 +73,9 @@
        "market": "us",
        "seenDaysAgo": 4,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD1203MVD1",
+       "gate": "Trip.com"
       },
       {
        "price": 418,
@@ -86,7 +92,9 @@
        "market": "us",
        "seenDaysAgo": 5,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD2203IAD1",
+       "gate": "Priceline"
       }
      ],
      "estimate": true,

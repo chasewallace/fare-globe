@@ -131,6 +131,9 @@ body.card-open .legend {
 .sw.hatch {
   background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.55) 0 1px, rgba(142, 142, 147, 0.4) 1px 4px);
 }
+.sw.old {
+  border: 1px dashed rgba(255, 255, 255, 0.7);
+}
 .sw.outline {
   border: 1.4px solid rgba(255, 255, 255, 0.9);
 }
@@ -1161,4 +1164,81 @@ body.card-open .legend {
     animation: none !important;
     transition-duration: 0.12s !important;
   }
+}
+
+/* ---- v1: verification and antipode ------------------------------------------------------- */
+.link.compare {
+  color: var(--l2);
+  font-weight: 400;
+}
+.prov {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--l3);
+  margin: -6px 0 6px;
+}
+.kmgo {
+  color: var(--l2);
+  font-variant-numeric: tabular-nums;
+}
+.soft-flag {
+  font-size: 13px;
+  line-height: 18px;
+  color: #ffd60a;
+  margin: 2px 0 8px;
+}
+.reachable {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--l2);
+  margin: -2px 0 8px;
+}
+.antipode-pin {
+  position: relative;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.14);
+}
+.antipode-pin::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: #fff;
+}
+.antipode-pin .pin-label {
+  position: absolute;
+  left: 50%;
+  top: 18px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+.antipode-pin.behind {
+  opacity: 0;
+  pointer-events: none;
+}
+.closest {
+  font-size: 15px;
+  line-height: 20px;
+  margin: 4px 0 8px;
+}
+.rare-slot {
+  margin: 4px 0 10px;
+  padding: 2px 12px 0;
+  border-radius: 12px;
+  background: rgba(118, 118, 128, 0.16);
+}
+.rare-slot .caption {
+  margin: 8px 0 0;
 }

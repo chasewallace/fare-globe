@@ -21,6 +21,8 @@
    "seenDaysAgo": 2,
    "stale": false,
    "estimate": false,
+   "link": "/search/IAD1003SCL20031",
+   "gate": "Priceline",
    "options": [
     {
      "structure": "round-trip",
@@ -42,7 +44,9 @@
        "market": "us",
        "seenDaysAgo": 2,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD1003SCL20031",
+       "gate": "Priceline"
       }
      ],
      "estimate": false,
@@ -69,7 +73,9 @@
        "market": "us",
        "seenDaysAgo": 3,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD1003SCL1",
+       "gate": "Priceline"
       },
       {
        "price": 384,
@@ -86,7 +92,9 @@
        "market": "us",
        "seenDaysAgo": 4,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD2003IAD1",
+       "gate": "Priceline"
       }
      ],
      "estimate": true,
@@ -111,6 +119,8 @@
    "seenDaysAgo": 6,
    "stale": false,
    "estimate": false,
+   "link": "/search/IAD0202PUQ14021",
+   "gate": "airline site",
    "options": [
     {
      "structure": "round-trip",
@@ -132,7 +142,9 @@
        "market": "us",
        "seenDaysAgo": 6,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD0202PUQ14021",
+       "gate": "airline site"
       }
      ],
      "estimate": false,

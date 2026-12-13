@@ -3,6 +3,8 @@ import {
   dedupeByCountry,
   layoverStop,
   optionDelta,
+  pinnedRareFind,
+  rareFindLabel,
   showPositioning,
   sortAnywhere,
   stopoverProgramFor,
@@ -120,5 +122,24 @@ describe("ordering", () => {
     expect(optionDelta(opt(1084), h)).toBe(84);
     expect(optionDelta(h, h)).toBeNull();
     expect(optionDelta(opt(null), h)).toBeNull();
+  });
+});
+
+describe("rare-find slot", () => {
+  it("pins the cheapest rare find, verified or not, and leaves the ranked list alone", () => {
+    const fares = [
+      fare({ price: 200, countryCode: "PT" }),
+      fare({ price: 900, countryCode: "SO", rareFind: true }),
+      fare({ price: 700, countryCode: "HN", rareFind: true }),
+    ];
+    expect(pinnedRareFind(fares)?.countryCode).toBe("HN");
+    expect(sortAnywhere(fares)[0].countryCode).toBe("PT");
+  });
+  it("is empty when there is no rare find", () => {
+    expect(pinnedRareFind([fare()])).toBeNull();
+  });
+  it("says unverified until verified", () => {
+    expect(rareFindLabel({})).toBe("Rare find · unverified");
+    expect(rareFindLabel({ verified: true })).toBe("Rare find");
   });
 });

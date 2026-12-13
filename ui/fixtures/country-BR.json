@@ -21,6 +21,8 @@
    "seenDaysAgo": 2,
    "stale": false,
    "estimate": false,
+   "link": "/search/IAD0303GRU13031",
+   "gate": "Kiwi.com",
    "options": [
     {
      "structure": "round-trip",
@@ -42,7 +44,9 @@
        "market": "us",
        "seenDaysAgo": 2,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD0303GRU13031",
+       "gate": "Kiwi.com"
       }
      ],
      "estimate": false,
@@ -69,7 +73,9 @@
        "market": "us",
        "seenDaysAgo": 3,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD0303GRU1",
+       "gate": "Kiwi.com"
       },
       {
        "price": 365,
@@ -86,7 +92,9 @@
        "market": "us",
        "seenDaysAgo": 4,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD1303IAD1",
+       "gate": "Priceline"
       }
      ],
      "estimate": true,
@@ -111,6 +119,8 @@
    "seenDaysAgo": 3,
    "stale": false,
    "estimate": false,
+   "link": "/search/IAD0503GIG15031",
+   "gate": "Mytrip",
    "options": [
     {
      "structure": "round-trip",
@@ -132,7 +142,9 @@
        "market": "us",
        "seenDaysAgo": 3,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD0503GIG15031",
+       "gate": "Mytrip"
       }
      ],
      "estimate": false,
@@ -159,7 +171,9 @@
        "market": "us",
        "seenDaysAgo": 4,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD0503GIG1",
+       "gate": "Mytrip"
       },
       {
        "price": 379,
@@ -176,7 +190,9 @@
        "market": "us",
        "seenDaysAgo": 5,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD1503IAD1",
+       "gate": "Priceline"
       }
      ],
      "estimate": true,

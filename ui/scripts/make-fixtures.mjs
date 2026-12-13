@@ -40,6 +40,8 @@ function gf(q) {
   return "https://www.google.com/travel/flights?q=" + encodeURIComponent(q);
 }
 
+const GATES = ["Kiwi.com", "Trip.com", "Expedia", "Priceline", "Mytrip", "airline site"];
+
 function fare(dest, price, depart, nightsOrNull, o = {}) {
   const p = place(dest);
   const origin = o.origin ?? "IAD";
@@ -61,7 +63,12 @@ function fare(dest, price, depart, nightsOrNull, o = {}) {
     stale: (o.seen ?? 1) > 7,
     estimate: o.estimate ?? false,
   };
-  for (const k of ["layovers", "pctBelowUsual", "deepLink", "rareFind", "verified", "options"]) if (o[k] !== undefined) f[k] = o[k];
+  for (const k of ["layovers", "pctBelowUsual", "deepLink", "rareFind", "verified", "options", "unusual", "onlyFareSeen"])
+    if (o[k] !== undefined) f[k] = o[k];
+  // Sample Aviasales path and seller (invented values in the shape the backend sends).
+  const ddmm = (d) => d.slice(8, 10) + d.slice(5, 7);
+  f.link = `/search/${origin}${ddmm(depart)}${dest}${ret ? ddmm(ret) : ""}1`;
+  f.gate = GATES[(dest.charCodeAt(0) + dest.charCodeAt(2)) % GATES.length];
   return f;
 }
 // One-way leg between any two airports (for combos).
@@ -105,7 +112,7 @@ const H = [
   ["SIN", 1240, "2027-03-14", 10, "IAD", "SQ", 1, { seen: 1 }],
   ["MNL", 1199, "2027-01-31", 12, "IAD", "PR", 1, { seen: 15 }],
   ["CGK", 1380, "2027-04-12", 14, "IAD", "QR", 1, { seen: 4 }],
-  ["SYD", 1420, "2027-05-04", 14, "IAD", "UA", 1, { seen: 2 }],
+  ["MEL", 1144, "2027-03-04", 14, "IAD", "UA", 1, { seen: 2 }],
   ["AKL", 1095, "2027-05-11", 14, "IAD", "NZ", 1, { seen: 0, rareFind: true, verified: true }],
   ["GRU", 720, "2027-03-03", 10, "IAD", "LA", 1, { seen: 2 }],
   ["EZE", 780, "2027-03-06", 11, "IAD", "AR", 1, { seen: 3 }],
@@ -180,7 +187,7 @@ const H = [
   ["PPT", 1360, "2027-05-20", 10, "IAD", "TN", 1, { seen: 8 }],
   ["LPB", 760, "2027-04-06", 10, "IAD", "AV", 1, { seen: 4 }],
   ["ASU", 905, "2027-03-24", 10, "IAD", "CM", 1, { seen: 3 }],
-  ["GEO", 690, "2027-02-11", 8, "IAD", "BW", 1, { seen: 5 }],
+  ["GEO", 690, "2027-02-11", 8, "IAD", "BW", 1, { seen: 5, unusual: true, onlyFareSeen: true }],
   ["PBM", 760, "2027-03-02", 8, "IAD", "CM", 1, { seen: 9 }],
 ];
 
@@ -282,6 +289,9 @@ const facts = {
   IS: { capital: "Reykjavík", population: 390_000, currency: "Icelandic króna (ISK)", languages: ["Icelandic"], flagEmoji: "🇮🇸",
     summary: "Volcanoes, waterfalls and hot springs a five-hour flight from DC; northern lights from September to April.",
     wikiUrl: "https://en.wikipedia.org/wiki/Iceland" },
+  AU: { capital: "Canberra", population: 27_000_000, currency: "Australian dollar (AUD)", languages: ["English"], flagEmoji: "🇦🇺",
+    summary: "Beaches, outback and big coastal cities; Perth is the city closest to Washington's antipode.",
+    wikiUrl: "https://en.wikipedia.org/wiki/Australia" },
   MN: { capital: "Ulaanbaatar", population: 3_500_000, currency: "Mongolian tögrög (MNT)", languages: ["Mongolian"], flagEmoji: "🇲🇳",
     summary: "Open steppe, the Gobi desert and nomadic culture; one of the least densely populated countries on earth.",
     wikiUrl: "https://en.wikipedia.org/wiki/Mongolia" },
@@ -296,8 +306,8 @@ const facts = {
     wikiUrl: "https://en.wikipedia.org/wiki/Italy" },
 };
 
-function countryFile(cc, name, fares) {
-  write(`country-${cc}.json`, { asOf: AS_OF, country: { cc, name }, fares, facts: facts[cc] ?? null });
+function countryFile(cc, name, fares, extra = {}) {
+  write(`country-${cc}.json`, { asOf: AS_OF, country: { cc, name }, fares, facts: facts[cc] ?? null, ...extra });
 }
 const H_ = (cc) => headline.get(cc);
 countryFile("AR", "Argentina", [
@@ -320,7 +330,17 @@ countryFile("PT", "Portugal", [
   withOptions(fare("FAO", 521, "2027-04-09", 7, { airline: "TP", stops: 1, seen: 10 }), null),
 ]);
 countryFile("IS", "Iceland", [withOptions(H_("IS"), 330)]);
-countryFile("MN", "Mongolia", []);
+countryFile("MN", "Mongolia", [], { reachable: ["IAD", "IST", "ULN"] });
+// Australia: Melbourne priced, no Perth fare; one stitched rung reaches Perth on two tickets
+// (docs/antipode-v1.md: IAD-MEL Mar 4-18 + MEL-PER Mar 6-15).
+{
+  const mel = H_("AU");
+  const melPer = fare("PER", 288, "2027-03-06", 9, { origin: "MEL", airline: "QF", stops: 0, seen: 3 });
+  melPer.originAirport = "MEL";
+  countryFile("AU", "Australia", [mel, fare("SYD", 1420, "2027-05-04", 14, { airline: "UA", stops: 1, seen: 2 })], {
+    stitched: [{ legs: [mel, melPer], total: mel.price + melPer.price, via: "MEL" }],
+  });
+}
 countryFile("BR", "Brazil", [
   withOptions(H_("BR"), 760),
   withOptions(fare("GIG", 744, "2027-03-05", 10, { airline: "LA", stops: 1, seen: 3 }), 790),

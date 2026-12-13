@@ -1,5 +1,6 @@
 // Antipode (repo: fare-globe): app state and wiring between the globe, the sheet and the data.
 import "./styles.css";
+import { ANTIPODE } from "./antipode";
 import { api, onModeChange, usingFixtures } from "./api";
 import { countryName, countryShort, NOT_A_DESTINATION, toIso2 } from "./countries";
 import { $, esc } from "./dom";
@@ -8,16 +9,19 @@ import { countryAt, loadPlaces, loadWorld, nearestCountry, ORIGIN, placeSync, ty
 import { GlobeView, type GlobeViewOptions, type Pill, type RouteDraw } from "./globe";
 import { createPainter, type CountryStyle, type Painter } from "./paint";
 import { dedupeByCountry, isRareFind } from "./rules";
-import { cheapCutoff, colorFor, GLOBE_OLD_FARE_ALPHA_FACTOR, GLOBE_OLD_FARE_DAYS, isDeal, withAlpha } from "./scale";
+import { cheapCutoff, colorFor, GLOBE_OLD_FARE_DAYS, isDeal, withAlpha } from "./scale";
 import { Sheet } from "./sheet";
 import { buildRoute } from "./trip";
 import type { Combo, Fare, GlobeResponse, Range, Structure } from "./types";
 import {
+  antipodeHtml,
+  byKmToGo,
   comboHtml,
   countryHtml,
   currentOption,
   FLAGS,
   homeHtml,
+  type AntipodeModel,
   type ComboModel,
   type CountryModel,
   type View,
@@ -60,6 +64,7 @@ window.addEventListener("resize", measureSafeAreas);
 type Card =
   | ({ kind: "country" } & CountryModel)
   | ({ kind: "combo"; country: CountryModel } & ComboModel)
+  | ({ kind: "antipode" } & AntipodeModel)
   | null;
 
 const now = new Date();
@@ -102,6 +107,7 @@ const globeOptions: GlobeViewOptions = {
     else if (state.card) closeCard();
   },
   onPillTap: (cc) => openCountry(cc),
+  onAntipode: () => openAntipode(),
   onEdgeChip: () => {
     const pts = routePoints();
     if (pts) globe.fit([[ORIGIN.lat, ORIGIN.lng], ...pts], 900, 1);
@@ -163,6 +169,7 @@ function highlighted(): Set<string> {
   const c = state.card;
   if (!c) return new Set();
   if (c.kind === "country") return new Set([c.cc]);
+  if (c.kind === "antipode") return new Set(["AU"]);
   const set = new Set([c.combo.countryA, c.combo.countryB]);
   for (const s of c.combo.stops ?? []) set.add(s.country);
   return set;
@@ -183,8 +190,7 @@ function styleFor(): (cc: string) => CountryStyle {
   return (cc) => {
     const fare = NOT_A_DESTINATION.has(cc) ? null : g?.countries[cc]?.cheapest ?? null;
     let alpha = fare ? 0.58 : 0.4;
-    if (fare && fare.seenDaysAgo > GLOBE_OLD_FARE_DAYS) alpha *= GLOBE_OLD_FARE_ALPHA_FACTOR;
-    let outline: CountryStyle["outline"] = null;
+    let outline: CountryStyle["outline"] = fare && fare.seenDaysAgo > GLOBE_OLD_FARE_DAYS && !mode ? "old" : null;
     if (mode === "country") alpha = hl.has(cc) ? 0.82 : fare ? 0.44 : 0.3;
     if (mode === "combo") alpha = hl.has(cc) ? 0.62 : 0.2;
     if (mode === "country" && hl.has(cc)) outline = "selected";
@@ -251,6 +257,8 @@ function render() {
     });
   } else if (c.kind === "country") {
     bodyEl.innerHTML = countryHtml(c);
+  } else if (c.kind === "antipode") {
+    bodyEl.innerHTML = antipodeHtml(c);
   } else {
     bodyEl.innerHTML = comboHtml(c);
   }
@@ -259,12 +267,18 @@ function render() {
   fixtureChip.classList.toggle("hidden", !usingFixtures());
 }
 
+function anyOld(): boolean {
+  const g = state.globe;
+  return !!g && Object.values(g.countries).some((v) => (v.cheapest?.seenDaysAgo ?? 0) > GLOBE_OLD_FARE_DAYS);
+}
+
 function renderLegend() {
   const overlay = FLAGS.visited && overlayOn();
   legendEl.innerHTML = `<div class="lg-cap">Cheapest fare · Indicative</div>
     <div class="lg-bars">${["#30D158", "#A4D63C", "#FFD60A", "#FF9F0A", "#FF453A"].map((c) => `<i style="background:${c}"></i>`).join("")}</div>
     <div class="lg-axis"><span>$300</span><span>$800</span><span>$1,100+</span></div>
     <div class="lg-item"><i class="sw none"></i>No fare</div>
+    ${anyOld() ? `<div class="lg-item"><i class="sw old"></i>Seen over a week ago</div>` : ""}
     ${overlay ? `<div class="lg-item"><i class="sw hatch"></i>Visited</div><div class="lg-item"><i class="sw outline"></i>Cheap, not visited</div>` : ""}`;
 }
 
@@ -338,6 +352,36 @@ async function openCountry(cc: string, opts: { fly?: boolean } = {}) {
     card.cached = country.value.cached;
   } else card.error = "Couldn't load this country";
   if (combos.status === "fulfilled") card.combos = combos.value.data.combos;
+  render();
+}
+
+/** The antipode pin: Perth's fare if one was seen, otherwise the closest priced fare (docs/antipode-v1.md). */
+async function openAntipode() {
+  if (!state.card) state.savedPov = globe.g.pointOfView();
+  state.card = { kind: "antipode", loading: true, asOf: state.globe?.asOf ?? null, perth: null, closest: null };
+  globe.setRoute({ arcs: [{ from: [ORIGIN.lat, ORIGIN.lng], to: [ANTIPODE.lat, ANTIPODE.lng], style: "dotted" }], ground: [], nodes: [] });
+  sheet.setHalfHeight(400);
+  render();
+  sheet.snap("half");
+  repaint();
+  updatePills();
+  updateRotation();
+  globe.flyTo(ANTIPODE.lat, ANTIPODE.lng, globe.altitudeForRadius(2600));
+  const range = state.view === "dates" ? state.range : null;
+  const [au] = await Promise.allSettled([api.country("AU", range), loadPlaces()]);
+  const card = state.card as Card;
+  if (card?.kind !== "antipode") return;
+  const auFares = au.status === "fulfilled" ? au.value.data.fares : [];
+  if (au.status === "fulfilled") card.asOf = au.value.data.asOf;
+  const perth = auFares.filter((f) => f.destAirport === "PER" || f.destCity === "PER").sort((a, b) => a.price - b.price)[0] ?? null;
+  const pool = [
+    ...auFares,
+    ...(state.fares ?? []),
+    ...Object.values(state.globe?.countries ?? {}).flatMap((v) => (v.cheapest ? [v.cheapest] : [])),
+  ];
+  card.perth = perth;
+  card.closest = perth ? null : byKmToGo(pool)[0] ?? null;
+  card.loading = false;
   render();
 }
 
@@ -644,7 +688,7 @@ async function boot() {
   sheet.snap("half", false);
   render();
   loadHome();
-  loadPlaces();
+  loadPlaces().then(() => state.card && render());
   try {
     const [w, img] = await Promise.all([loadWorld(), loadImage("/generated/textures/standard-2048.jpg")]);
     world = w;

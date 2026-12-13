@@ -31,7 +31,9 @@
        "market": "us",
        "seenDaysAgo": 2,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD0303GRU13031",
+       "gate": "Kiwi.com"
       }
      ],
      "estimate": false,
@@ -58,7 +60,9 @@
        "market": "us",
        "seenDaysAgo": 3,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD0303GIG13031",
+       "gate": "Mytrip"
       }
      ],
      "estimate": false,
@@ -85,7 +89,9 @@
        "market": "us",
        "seenDaysAgo": 2,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD0303GRU1",
+       "gate": "Kiwi.com"
       },
       {
        "price": 402,
@@ -102,7 +108,9 @@
        "market": "us",
        "seenDaysAgo": 3,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD1303IAD1",
+       "gate": "Priceline"
       }
      ],
      "estimate": true,
@@ -129,7 +137,9 @@
        "market": "us",
        "seenDaysAgo": 2,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD0303GRU1",
+       "gate": "Kiwi.com"
       },
       {
        "price": 402,
@@ -146,7 +156,9 @@
        "market": "us",
        "seenDaysAgo": 3,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD1303IAD1",
+       "gate": "Priceline"
       }
      ],
      "estimate": true,
@@ -174,7 +186,9 @@
       "market": "us",
       "seenDaysAgo": 2,
       "stale": false,
-      "estimate": false
+      "estimate": false,
+      "link": "/search/IAD0303GRU13031",
+      "gate": "Kiwi.com"
      }
     ],
     "estimate": false,

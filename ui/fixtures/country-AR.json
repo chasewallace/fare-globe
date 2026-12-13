@@ -21,6 +21,8 @@
    "seenDaysAgo": 3,
    "stale": false,
    "estimate": false,
+   "link": "/search/IAD0603EZE17031",
+   "gate": "Kiwi.com",
    "deepLink": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20EZE%20on%202027-03-06%20through%202027-03-17",
    "options": [
     {
@@ -44,6 +46,8 @@
        "seenDaysAgo": 3,
        "stale": false,
        "estimate": false,
+       "link": "/search/IAD0603EZE17031",
+       "gate": "Kiwi.com",
        "deepLink": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20EZE%20on%202027-03-06%20through%202027-03-17"
       }
      ],
@@ -71,7 +75,9 @@
        "market": "us",
        "seenDaysAgo": 4,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD0603EZE1",
+       "gate": "Kiwi.com"
       },
       {
        "price": 390,
@@ -88,7 +94,9 @@
        "market": "us",
        "seenDaysAgo": 5,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD1703IAD1",
+       "gate": "Priceline"
       }
      ],
      "estimate": true,
@@ -113,6 +121,8 @@
    "seenDaysAgo": 4,
    "stale": false,
    "estimate": false,
+   "link": "/search/IAD0804COR18041",
+   "gate": "airline site",
    "options": [
     {
      "structure": "round-trip",
@@ -134,7 +144,9 @@
        "market": "us",
        "seenDaysAgo": 4,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD0804COR18041",
+       "gate": "airline site"
       }
      ],
      "estimate": false,
@@ -168,6 +180,8 @@
    "seenDaysAgo": 9,
    "stale": true,
    "estimate": false,
+   "link": "/search/IAD2003MDZ30031",
+   "gate": "airline site",
    "options": [
     {
      "structure": "round-trip",
@@ -189,7 +203,9 @@
        "market": "us",
        "seenDaysAgo": 9,
        "stale": true,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD2003MDZ30031",
+       "gate": "airline site"
       }
      ],
      "estimate": false,
@@ -216,7 +232,9 @@
        "market": "us",
        "seenDaysAgo": 10,
        "stale": true,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD2003MDZ1",
+       "gate": "airline site"
       },
       {
        "price": 461,
@@ -233,7 +251,9 @@
        "market": "us",
        "seenDaysAgo": 11,
        "stale": true,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD3003IAD1",
+       "gate": "Priceline"
       }
      ],
      "estimate": true,

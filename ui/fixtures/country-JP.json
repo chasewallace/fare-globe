@@ -23,6 +23,8 @@
    "estimate": false,
    "rareFind": true,
    "verified": false,
+   "link": "/search/IAD2601HND05021",
+   "gate": "Expedia",
    "options": [
     {
      "structure": "round-trip",
@@ -46,7 +48,9 @@
        "stale": false,
        "estimate": false,
        "rareFind": true,
-       "verified": false
+       "verified": false,
+       "link": "/search/IAD2601HND05021",
+       "gate": "Expedia"
       }
      ],
      "estimate": false,
@@ -80,6 +84,8 @@
    "seenDaysAgo": 2,
    "stale": false,
    "estimate": false,
+   "link": "/search/IAD2803KIX07041",
+   "gate": "Trip.com",
    "options": [
     {
      "structure": "round-trip",
@@ -101,7 +107,9 @@
        "market": "us",
        "seenDaysAgo": 2,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD2803KIX07041",
+       "gate": "Trip.com"
       }
      ],
      "estimate": false,
@@ -128,7 +136,9 @@
        "market": "us",
        "seenDaysAgo": 3,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD2803KIX1",
+       "gate": "Trip.com"
       },
       {
        "price": 470,
@@ -145,7 +155,9 @@
        "market": "us",
        "seenDaysAgo": 4,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD0704IAD1",
+       "gate": "Priceline"
       }
      ],
      "estimate": true,

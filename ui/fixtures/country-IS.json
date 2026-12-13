@@ -22,6 +22,8 @@
    "stale": false,
    "estimate": false,
    "pctBelowUsual": 34,
+   "link": "/search/IAD0603KEF13031",
+   "gate": "Trip.com",
    "options": [
     {
      "structure": "round-trip",
@@ -44,7 +46,9 @@
        "seenDaysAgo": 0,
        "stale": false,
        "estimate": false,
-       "pctBelowUsual": 34
+       "pctBelowUsual": 34,
+       "link": "/search/IAD0603KEF13031",
+       "gate": "Trip.com"
       }
      ],
      "estimate": false,
@@ -71,7 +75,9 @@
        "market": "us",
        "seenDaysAgo": 1,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD0603KEF1",
+       "gate": "Trip.com"
       },
       {
        "price": 158,
@@ -88,7 +94,9 @@
        "market": "us",
        "seenDaysAgo": 2,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD1303IAD1",
+       "gate": "Priceline"
       }
      ],
      "estimate": true,

@@ -31,7 +31,9 @@
        "market": "us",
        "seenDaysAgo": 2,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD1003SCL20031",
+       "gate": "Priceline"
       }
      ],
      "estimate": false,
@@ -58,7 +60,9 @@
        "market": "us",
        "seenDaysAgo": 2,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD1003EZE21031",
+       "gate": "Kiwi.com"
       }
      ],
      "estimate": false,
@@ -85,7 +89,9 @@
        "market": "us",
        "seenDaysAgo": 2,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD1003SCL1",
+       "gate": "Priceline"
       },
       {
        "price": 575,
@@ -102,7 +108,9 @@
        "market": "us",
        "seenDaysAgo": 4,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD2103IAD1",
+       "gate": "Priceline"
       }
      ],
      "estimate": true,
@@ -129,7 +137,9 @@
        "market": "us",
        "seenDaysAgo": 2,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD1003SCL1",
+       "gate": "Priceline"
       },
       {
        "price": 575,
@@ -146,7 +156,9 @@
        "market": "us",
        "seenDaysAgo": 4,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD2103IAD1",
+       "gate": "Priceline"
       }
      ],
      "estimate": true,
@@ -174,7 +186,9 @@
       "market": "us",
       "seenDaysAgo": 2,
       "stale": false,
-      "estimate": false
+      "estimate": false,
+      "link": "/search/IAD1003SCL20031",
+      "gate": "Priceline"
      }
     ],
     "estimate": false,
@@ -213,7 +227,9 @@
        "market": "us",
        "seenDaysAgo": 2,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD1003SCL20031",
+       "gate": "Priceline"
       }
      ],
      "estimate": false,
@@ -240,7 +256,9 @@
        "market": "us",
        "seenDaysAgo": 2,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD1003SCL1",
+       "gate": "Priceline"
       },
       {
        "price": 701,
@@ -257,7 +275,9 @@
        "market": "us",
        "seenDaysAgo": 12,
        "stale": true,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD2003IAD1",
+       "gate": "Priceline"
       }
      ],
      "estimate": true,
@@ -284,7 +304,9 @@
        "market": "us",
        "seenDaysAgo": 2,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD1003SCL1",
+       "gate": "Priceline"
       },
       {
        "price": 701,
@@ -301,7 +323,9 @@
        "market": "us",
        "seenDaysAgo": 12,
        "stale": true,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD2003IAD1",
+       "gate": "Priceline"
       }
      ],
      "estimate": true,
@@ -329,7 +353,9 @@
       "market": "us",
       "seenDaysAgo": 2,
       "stale": false,
-      "estimate": false
+      "estimate": false,
+      "link": "/search/IAD1003SCL20031",
+      "gate": "Priceline"
      }
     ],
     "estimate": false,

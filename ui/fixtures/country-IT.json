@@ -21,6 +21,8 @@
    "seenDaysAgo": 1,
    "stale": false,
    "estimate": false,
+   "link": "/search/IAD0203FCO10031",
+   "gate": "airline site",
    "options": [
     {
      "structure": "round-trip",
@@ -42,7 +44,9 @@
        "market": "us",
        "seenDaysAgo": 1,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD0203FCO10031",
+       "gate": "airline site"
       }
      ],
      "estimate": false,
@@ -69,7 +73,9 @@
        "market": "us",
        "seenDaysAgo": 2,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD0203FCO1",
+       "gate": "airline site"
       },
       {
        "price": 283,
@@ -86,7 +92,9 @@
        "market": "us",
        "seenDaysAgo": 3,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD1003IAD1",
+       "gate": "Priceline"
       }
      ],
      "estimate": true,

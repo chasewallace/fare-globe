@@ -23,7 +23,9 @@
     "market": "us",
     "seenDaysAgo": 2,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD0605TIA15051",
+    "gate": "airline site"
    }
   },
   "DZ": {
@@ -60,7 +62,9 @@
     "market": "us",
     "seenDaysAgo": 3,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD1303ANU20031",
+    "gate": "Kiwi.com"
    }
   },
   "AR": {
@@ -80,6 +84,8 @@
     "seenDaysAgo": 3,
     "stale": false,
     "estimate": false,
+    "link": "/search/IAD0603EZE17031",
+    "gate": "Kiwi.com",
     "deepLink": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20EZE%20on%202027-03-06%20through%202027-03-17"
    }
   },
@@ -102,26 +108,30 @@
     "market": "us",
     "seenDaysAgo": 1,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/BWI1901AUA25011",
+    "gate": "Mytrip"
    }
   },
   "AU": {
    "cheapest": {
-    "price": 1420,
-    "depart": "2027-05-04",
-    "return": "2027-05-18",
+    "price": 1144,
+    "depart": "2027-03-04",
+    "return": "2027-03-18",
     "oneWay": false,
     "originAirport": "IAD",
-    "destAirport": "SYD",
-    "destCity": "SYD",
-    "destCityName": "Sydney",
+    "destAirport": "MEL",
+    "destCity": "MEL",
+    "destCityName": "Melbourne",
     "countryCode": "AU",
     "airline": "UA",
     "stops": 1,
     "market": "us",
     "seenDaysAgo": 2,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD0403MEL18031",
+    "gate": "Priceline"
    }
   },
   "AT": {
@@ -140,7 +150,9 @@
     "market": "us",
     "seenDaysAgo": 6,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD1404VIE22041",
+    "gate": "airline site"
    }
   },
   "AZ": {
@@ -162,7 +174,9 @@
     "market": "us",
     "seenDaysAgo": 2,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/DCA1101NAS15011",
+    "gate": "airline site"
    }
   },
   "BH": {
@@ -181,7 +195,9 @@
     "market": "us",
     "seenDaysAgo": 10,
     "stale": true,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD3103BAH09041",
+    "gate": "Kiwi.com"
    }
   },
   "BD": {
@@ -200,7 +216,9 @@
     "market": "us",
     "seenDaysAgo": 4,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD1603DAC30031",
+    "gate": "Priceline"
    }
   },
   "BB": {
@@ -219,7 +237,9 @@
     "market": "us",
     "seenDaysAgo": 3,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD1402BGI21021",
+    "gate": "Trip.com"
    }
   },
   "BY": {
@@ -241,7 +261,9 @@
     "market": "us",
     "seenDaysAgo": 2,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD1103BRU17031",
+    "gate": "Trip.com"
    }
   },
   "BZ": {
@@ -260,7 +282,9 @@
     "market": "us",
     "seenDaysAgo": 2,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD2702BZE05031",
+    "gate": "Priceline"
    }
   },
   "BJ": {
@@ -282,7 +306,9 @@
     "market": "us",
     "seenDaysAgo": 2,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD1604BDA20041",
+    "gate": "airline site"
    }
   },
   "BT": {
@@ -304,7 +330,9 @@
     "market": "us",
     "seenDaysAgo": 4,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD0604LPB16041",
+    "gate": "Mytrip"
    }
   },
   "BQ": {
@@ -335,7 +363,9 @@
     "market": "us",
     "seenDaysAgo": 2,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD0303GRU13031",
+    "gate": "Kiwi.com"
    }
   },
   "IO": {
@@ -360,7 +390,9 @@
     "market": "us",
     "seenDaysAgo": 9,
     "stale": true,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD2903SOF06041",
+    "gate": "Priceline"
    }
   },
   "BF": {
@@ -385,7 +417,9 @@
     "market": "us",
     "seenDaysAgo": 3,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/BWI2703SID04041",
+    "gate": "Trip.com"
    }
   },
   "KH": {
@@ -404,7 +438,9 @@
     "market": "us",
     "seenDaysAgo": 5,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD0703PNH21031",
+    "gate": "Expedia"
    }
   },
   "CM": {
@@ -426,7 +462,9 @@
     "market": "us",
     "seenDaysAgo": 0,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD0901YYZ14011",
+    "gate": "airline site"
    }
   },
   "KY": {
@@ -445,7 +483,9 @@
     "market": "us",
     "seenDaysAgo": 4,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/DCA0803GCM13031",
+    "gate": "Mytrip"
    }
   },
   "CF": {
@@ -470,7 +510,9 @@
     "market": "us",
     "seenDaysAgo": 2,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD1003SCL20031",
+    "gate": "Priceline"
    }
   },
   "CN": {
@@ -489,7 +531,9 @@
     "market": "us",
     "seenDaysAgo": 8,
     "stale": true,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD0504PEK17041",
+    "gate": "airline site"
    }
   },
   "CX": {
@@ -514,7 +558,9 @@
     "market": "us",
     "seenDaysAgo": 1,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD1302BOG20021",
+    "gate": "airline site"
    }
   },
   "KM": {
@@ -545,7 +591,9 @@
     "market": "us",
     "seenDaysAgo": 2,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/DCA0402SJO11021",
+    "gate": "Kiwi.com"
    }
   },
   "CI": {
@@ -567,7 +615,9 @@
     "market": "us",
     "seenDaysAgo": 3,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD0205DBV10051",
+    "gate": "Mytrip"
    }
   },
   "CU": {
@@ -586,7 +636,9 @@
     "market": "us",
     "seenDaysAgo": 2,
     "stale": false,
-    "estimate": true
+    "estimate": true,
+    "link": "/search/IAD2401HAV29011",
+    "gate": "Expedia"
    }
   },
   "CW": {
@@ -605,7 +657,9 @@
     "market": "us",
     "seenDaysAgo": 2,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD2102CUR27021",
+    "gate": "airline site"
    }
   },
   "CY": {
@@ -624,7 +678,9 @@
     "market": "us",
     "seenDaysAgo": 3,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD1005LCA19051",
+    "gate": "Priceline"
    }
   },
   "CZ": {
@@ -643,7 +699,9 @@
     "market": "us",
     "seenDaysAgo": 2,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD2503PRG01041",
+    "gate": "Trip.com"
    }
   },
   "DK": {
@@ -662,7 +720,9 @@
     "market": "us",
     "seenDaysAgo": 1,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD2103CPH28031",
+    "gate": "Trip.com"
    }
   },
   "DJ": {
@@ -687,7 +747,9 @@
     "market": "us",
     "seenDaysAgo": 1,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/BWI2301PUJ30011",
+    "gate": "Mytrip"
    }
   },
   "EC": {
@@ -706,7 +768,9 @@
     "market": "us",
     "seenDaysAgo": 5,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD0902UIO17021",
+    "gate": "Expedia"
    }
   },
   "EG": {
@@ -725,7 +789,9 @@
     "market": "us",
     "seenDaysAgo": 4,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD1502CAI24021",
+    "gate": "Expedia"
    }
   },
   "SV": {
@@ -744,7 +810,9 @@
     "market": "us",
     "seenDaysAgo": 1,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD1202SAL18021",
+    "gate": "Priceline"
    }
   },
   "GQ": {
@@ -769,7 +837,9 @@
     "market": "us",
     "seenDaysAgo": 4,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD0404TLL11041",
+    "gate": "Mytrip"
    }
   },
   "SZ": {
@@ -791,7 +861,9 @@
     "market": "us",
     "seenDaysAgo": 2,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD1602ADD28021",
+    "gate": "Trip.com"
    }
   },
   "FK": {
@@ -816,7 +888,9 @@
     "market": "us",
     "seenDaysAgo": 6,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD1505NAN25051",
+    "gate": "Kiwi.com"
    }
   },
   "FI": {
@@ -835,7 +909,9 @@
     "market": "us",
     "seenDaysAgo": 2,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD1902HEL26021",
+    "gate": "Mytrip"
    }
   },
   "FR": {
@@ -854,7 +930,9 @@
     "market": "us",
     "seenDaysAgo": 2,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD2801CDG04021",
+    "gate": "Kiwi.com"
    }
   },
   "GF": {
@@ -876,7 +954,9 @@
     "market": "us",
     "seenDaysAgo": 8,
     "stale": true,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD2005PPT30051",
+    "gate": "Expedia"
    }
   },
   "TF": {
@@ -914,7 +994,9 @@
       "city": "Reykjavik",
       "hours": 30
      }
-    ]
+    ],
+    "link": "/search/IAD1102FRA19021",
+    "gate": "Priceline"
    }
   },
   "GH": {
@@ -933,7 +1015,9 @@
     "market": "us",
     "seenDaysAgo": 2,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD1503ACC27031",
+    "gate": "Kiwi.com"
    }
   },
   "GI": {
@@ -955,7 +1039,9 @@
     "market": "us",
     "seenDaysAgo": 2,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD2004ATH30041",
+    "gate": "airline site"
    }
   },
   "GL": {
@@ -977,7 +1063,9 @@
     "market": "us",
     "seenDaysAgo": 5,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD2502GND04031",
+    "gate": "Trip.com"
    }
   },
   "GP": {
@@ -1002,7 +1090,9 @@
     "market": "us",
     "seenDaysAgo": 3,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD0503GUA12031",
+    "gate": "Mytrip"
    }
   },
   "GG": {
@@ -1030,7 +1120,11 @@
     "market": "us",
     "seenDaysAgo": 5,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "unusual": true,
+    "onlyFareSeen": true,
+    "link": "/search/IAD1102GEO19021",
+    "gate": "Kiwi.com"
    }
   },
   "HT": {
@@ -1058,7 +1152,9 @@
     "market": "us",
     "seenDaysAgo": 8,
     "stale": true,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD0204TGU08041",
+    "gate": "Trip.com"
    }
   },
   "HK": {
@@ -1077,7 +1173,9 @@
     "market": "us",
     "seenDaysAgo": 2,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD2203HKG01041",
+    "gate": "airline site"
    }
   },
   "HU": {
@@ -1096,7 +1194,9 @@
     "market": "us",
     "seenDaysAgo": 6,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD0104BUD08041",
+    "gate": "Expedia"
    }
   },
   "IS": {
@@ -1116,7 +1216,9 @@
     "seenDaysAgo": 0,
     "stale": false,
     "estimate": false,
-    "pctBelowUsual": 34
+    "pctBelowUsual": 34,
+    "link": "/search/IAD0603KEF13031",
+    "gate": "Trip.com"
    }
   },
   "IN": {
@@ -1142,7 +1244,9 @@
       "city": "Istanbul",
       "hours": 14
      }
-    ]
+    ],
+    "link": "/search/IAD1702DEL03031",
+    "gate": "Kiwi.com"
    }
   },
   "ID": {
@@ -1161,7 +1265,9 @@
     "market": "us",
     "seenDaysAgo": 4,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD1204CGK26041",
+    "gate": "Mytrip"
    }
   },
   "IR": {
@@ -1186,7 +1292,9 @@
     "market": "us",
     "seenDaysAgo": 9,
     "stale": true,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD1701DUB23011",
+    "gate": "Expedia"
    }
   },
   "IM": {
@@ -1208,7 +1316,9 @@
     "market": "us",
     "seenDaysAgo": 4,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD1904TLV28041",
+    "gate": "Expedia"
    }
   },
   "IT": {
@@ -1227,7 +1337,9 @@
     "market": "us",
     "seenDaysAgo": 1,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD0203FCO10031",
+    "gate": "airline site"
    }
   },
   "JM": {
@@ -1246,7 +1358,9 @@
     "market": "us",
     "seenDaysAgo": 1,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/BWI1501MBJ20011",
+    "gate": "Trip.com"
    }
   },
   "JP": {
@@ -1267,7 +1381,9 @@
     "stale": false,
     "estimate": false,
     "rareFind": true,
-    "verified": false
+    "verified": false,
+    "link": "/search/IAD2601HND05021",
+    "gate": "Expedia"
    }
   },
   "JE": {
@@ -1289,7 +1405,9 @@
     "market": "us",
     "seenDaysAgo": 2,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD0403AMM13031",
+    "gate": "Mytrip"
    }
   },
   "KZ": {
@@ -1311,7 +1429,9 @@
     "market": "us",
     "seenDaysAgo": 3,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD2901NBO10021",
+    "gate": "Trip.com"
    }
   },
   "KI": {
@@ -1336,7 +1456,9 @@
     "market": "us",
     "seenDaysAgo": 2,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD0903ICN19031",
+    "gate": "Trip.com"
    }
   },
   "KW": {
@@ -1355,7 +1477,9 @@
     "market": "us",
     "seenDaysAgo": 4,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD2904KWI08051",
+    "gate": "Mytrip"
    }
   },
   "KG": {
@@ -1380,7 +1504,9 @@
     "market": "us",
     "seenDaysAgo": 6,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD1104RIX18041",
+    "gate": "Expedia"
    }
   },
   "LB": {
@@ -1399,7 +1525,9 @@
     "market": "us",
     "seenDaysAgo": 3,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD0505BEY14051",
+    "gate": "airline site"
    }
   },
   "LS": {
@@ -1430,7 +1558,9 @@
     "market": "us",
     "seenDaysAgo": 2,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD1504VNO22041",
+    "gate": "Priceline"
    }
   },
   "LU": {
@@ -1449,7 +1579,9 @@
     "market": "us",
     "seenDaysAgo": 3,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD2303LUX29031",
+    "gate": "Expedia"
    }
   },
   "MO": {
@@ -1477,7 +1609,9 @@
     "market": "us",
     "seenDaysAgo": 2,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD0502KUL19021",
+    "gate": "Trip.com"
    }
   },
   "MV": {
@@ -1496,7 +1630,9 @@
     "market": "us",
     "seenDaysAgo": 2,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD2201MLE01021",
+    "gate": "Expedia"
    }
   },
   "ML": {
@@ -1518,7 +1654,9 @@
     "market": "us",
     "seenDaysAgo": 5,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD2704MLA05051",
+    "gate": "Mytrip"
    }
   },
   "MH": {
@@ -1552,7 +1690,9 @@
     "market": "us",
     "seenDaysAgo": 2,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/DCA0602MEX12021",
+    "gate": "Priceline"
    }
   },
   "FM": {
@@ -1596,7 +1736,9 @@
       "city": "Lisbon",
       "hours": 50
      }
-    ]
+    ],
+    "link": "/search/IAD0103CMN11031",
+    "gate": "Trip.com"
    }
   },
   "MZ": {
@@ -1627,7 +1769,9 @@
     "market": "us",
     "seenDaysAgo": 3,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD0304KTM17041",
+    "gate": "Expedia"
    }
   },
   "NL": {
@@ -1646,7 +1790,9 @@
     "market": "us",
     "seenDaysAgo": 3,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD2402AMS03031",
+    "gate": "Mytrip"
    }
   },
   "NC": {
@@ -1670,7 +1816,9 @@
     "stale": false,
     "estimate": false,
     "rareFind": true,
-    "verified": true
+    "verified": true,
+    "link": "/search/IAD1105AKL25051",
+    "gate": "Priceline"
    }
   },
   "NI": {
@@ -1689,7 +1837,9 @@
     "market": "us",
     "seenDaysAgo": 4,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD2003MGA27031",
+    "gate": "Mytrip"
    }
   },
   "NE": {
@@ -1711,7 +1861,9 @@
     "market": "us",
     "seenDaysAgo": 8,
     "stale": true,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD0704LOS19041",
+    "gate": "Priceline"
    }
   },
   "NU": {
@@ -1742,7 +1894,9 @@
     "market": "us",
     "seenDaysAgo": 3,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD1703OSL24031",
+    "gate": "airline site"
    }
   },
   "OM": {
@@ -1761,7 +1915,9 @@
     "market": "us",
     "seenDaysAgo": 3,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD2701MCT06021",
+    "gate": "airline site"
    }
   },
   "PK": {
@@ -1789,7 +1945,9 @@
     "market": "us",
     "seenDaysAgo": 1,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD3001PTY05021",
+    "gate": "Trip.com"
    }
   },
   "PG": {
@@ -1811,7 +1969,9 @@
     "market": "us",
     "seenDaysAgo": 3,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD2403ASU03041",
+    "gate": "Kiwi.com"
    }
   },
   "PE": {
@@ -1830,7 +1990,9 @@
     "market": "us",
     "seenDaysAgo": 1,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD1802LIM26021",
+    "gate": "Priceline"
    }
   },
   "PH": {
@@ -1849,7 +2011,9 @@
     "market": "us",
     "seenDaysAgo": 15,
     "stale": true,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD3101MNL12021",
+    "gate": "Priceline"
    }
   },
   "PN": {
@@ -1871,7 +2035,9 @@
     "market": "us",
     "seenDaysAgo": 5,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD2204WAW30041",
+    "gate": "Kiwi.com"
    }
   },
   "PT": {
@@ -1891,6 +2057,8 @@
     "seenDaysAgo": 0,
     "stale": false,
     "estimate": false,
+    "link": "/search/IAD0603LIS13031",
+    "gate": "Priceline",
     "deepLink": "https://www.google.com/travel/flights?q=Flights%20from%20IAD%20to%20LIS%20on%202027-03-06%20through%202027-03-13"
    }
   },
@@ -1913,7 +2081,9 @@
     "market": "us",
     "seenDaysAgo": 11,
     "stale": true,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD0302DOH11021",
+    "gate": "Expedia"
    }
   },
   "RE": {
@@ -1935,7 +2105,9 @@
     "market": "us",
     "seenDaysAgo": 4,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD1804OTP26041",
+    "gate": "Priceline"
    }
   },
   "RU": {
@@ -1957,7 +2129,9 @@
     "market": "us",
     "seenDaysAgo": 4,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD0905KGL21051",
+    "gate": "Trip.com"
    }
   },
   "BL": {
@@ -1985,7 +2159,9 @@
     "market": "us",
     "seenDaysAgo": 12,
     "stale": true,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD0602UVF13021",
+    "gate": "airline site"
    }
   },
   "MF": {
@@ -2022,7 +2198,9 @@
     "market": "us",
     "seenDaysAgo": 6,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD0702RUH16021",
+    "gate": "Mytrip"
    }
   },
   "SN": {
@@ -2041,7 +2219,9 @@
     "market": "us",
     "seenDaysAgo": 4,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD2302DKR05031",
+    "gate": "Kiwi.com"
    }
   },
   "RS": {
@@ -2060,7 +2240,9 @@
     "market": "us",
     "seenDaysAgo": 3,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD1004BEG18041",
+    "gate": "airline site"
    }
   },
   "SC": {
@@ -2085,7 +2267,9 @@
     "market": "us",
     "seenDaysAgo": 1,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD1403SIN24031",
+    "gate": "airline site"
    }
   },
   "SX": {
@@ -2110,7 +2294,9 @@
     "market": "us",
     "seenDaysAgo": 7,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD1305LJU20051",
+    "gate": "airline site"
    }
   },
   "SB": {
@@ -2135,7 +2321,9 @@
     "market": "us",
     "seenDaysAgo": 3,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD1903JNB31031",
+    "gate": "Expedia"
    }
   },
   "GS": {
@@ -2160,7 +2348,9 @@
     "market": "us",
     "seenDaysAgo": 4,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD0202MAD11021",
+    "gate": "Trip.com"
    }
   },
   "LK": {
@@ -2179,7 +2369,9 @@
     "market": "us",
     "seenDaysAgo": 7,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD2602CMB12031",
+    "gate": "Trip.com"
    }
   },
   "SD": {
@@ -2201,7 +2393,9 @@
     "market": "us",
     "seenDaysAgo": 9,
     "stale": true,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD0203PBM10031",
+    "gate": "Trip.com"
    }
   },
   "SJ": {
@@ -2223,7 +2417,9 @@
     "market": "us",
     "seenDaysAgo": 4,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD0804ARN15041",
+    "gate": "airline site"
    }
   },
   "CH": {
@@ -2242,7 +2438,9 @@
     "market": "us",
     "seenDaysAgo": 1,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD0802ZRH15021",
+    "gate": "Kiwi.com"
    }
   },
   "SY": {
@@ -2264,7 +2462,9 @@
     "market": "us",
     "seenDaysAgo": 3,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD0202TPE14021",
+    "gate": "Priceline"
    }
   },
   "TJ": {
@@ -2286,7 +2486,9 @@
     "market": "us",
     "seenDaysAgo": 6,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD2802DAR14031",
+    "gate": "Kiwi.com"
    }
   },
   "TH": {
@@ -2305,7 +2507,9 @@
     "market": "us",
     "seenDaysAgo": 2,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD1002BKK24021",
+    "gate": "Priceline"
    }
   },
   "TL": {
@@ -2336,7 +2540,9 @@
     "market": "us",
     "seenDaysAgo": 6,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD0303POS10031",
+    "gate": "Trip.com"
    }
   },
   "TN": {
@@ -2355,7 +2561,9 @@
     "market": "us",
     "seenDaysAgo": 5,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD2404TUN03051",
+    "gate": "Kiwi.com"
    }
   },
   "TR": {
@@ -2374,7 +2582,9 @@
     "market": "us",
     "seenDaysAgo": 1,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD1803IST27031",
+    "gate": "Trip.com"
    }
   },
   "TM": {
@@ -2408,7 +2618,9 @@
     "market": "us",
     "seenDaysAgo": 2,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD2001DXB29011",
+    "gate": "Expedia"
    }
   },
   "GB": {
@@ -2427,7 +2639,9 @@
     "market": "us",
     "seenDaysAgo": 3,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD2002LHR27021",
+    "gate": "Expedia"
    }
   },
   "US": {
@@ -2452,7 +2666,9 @@
     "market": "us",
     "seenDaysAgo": 3,
     "stale": false,
-    "estimate": true
+    "estimate": true,
+    "link": "/search/IAD1203MVD22031",
+    "gate": "Trip.com"
    }
   },
   "UZ": {
@@ -2480,7 +2696,9 @@
     "market": "us",
     "seenDaysAgo": 3,
     "stale": false,
-    "estimate": false
+    "estimate": false,
+    "link": "/search/IAD2202SGN08031",
+    "gate": "airline site"
    }
   },
   "VG": {

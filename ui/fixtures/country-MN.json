@@ -15,5 +15,10 @@
   "flagEmoji": "🇲🇳",
   "summary": "Open steppe, the Gobi desert and nomadic culture; one of the least densely populated countries on earth.",
   "wikiUrl": "https://en.wikipedia.org/wiki/Mongolia"
- }
+ },
+ "reachable": [
+  "IAD",
+  "IST",
+  "ULN"
+ ]
 }

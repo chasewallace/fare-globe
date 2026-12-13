@@ -55,9 +55,8 @@ export function cheapCutoff(prices: number[]): number | null {
 }
 
 /**
- * Globe only: a country whose fare was last seen more than this many days ago is painted at a lower
- * fill opacity, because the map shows no age text. Lists and cards never grey old fares. Set to
- * Infinity to turn it off. (Reversible default, see the PR's Pushback section.)
+ * Globe only: a country whose fare was last seen more than this many days ago keeps its full color and
+ * gets a thin dashed outline, because the map shows no age text. Old fares are never dimmed, greyed or
+ * hidden anywhere ("thin data is where the cheap flights are"). Set to Infinity to drop the outline.
  */
 export const GLOBE_OLD_FARE_DAYS = 7;
-export const GLOBE_OLD_FARE_ALPHA_FACTOR = 0.55;

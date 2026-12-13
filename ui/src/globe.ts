@@ -3,6 +3,7 @@
 import Globe, { type GlobeInstance } from "globe.gl";
 import { CanvasTexture, MeshBasicMaterial, SRGBColorSpace } from "three";
 import { geoInterpolate } from "d3-geo";
+import { ANTIPODE } from "./antipode";
 import { ORIGIN } from "./geo";
 
 export interface Pill {
@@ -54,6 +55,8 @@ export interface GlobeViewOptions {
   onTap: (lat: number, lng: number) => void;
   onPillTap: (cc: string) => void;
   onEdgeChip: () => void;
+  /** The antipode pin was tapped. */
+  onAntipode: () => void;
   /** WebGL context lost and not restored within a moment: the owner should rebuild the globe. */
   onContextLost: () => void;
 }
@@ -77,6 +80,7 @@ export class GlobeView {
   private route: RouteDraw | null = null;
   private routeEls: HtmlDatum[] = [];
   private originEl: HTMLElement;
+  private pinEl: HTMLElement;
   private edgeChip: HTMLButtonElement;
   private idleTimer = 0;
   private layoutTimer = 0;
@@ -177,6 +181,17 @@ export class GlobeView {
     this.originEl = document.createElement("div");
     this.originEl.className = "origin-dot";
     this.originEl.setAttribute("aria-hidden", "true");
+    const pin = document.createElement("button");
+    pin.type = "button";
+    pin.className = "antipode-pin";
+    pin.setAttribute("aria-label", "Antipode of Washington");
+    pin.innerHTML = `<span class="pin-label">Antipode</span>`;
+    pin.addEventListener("click", (e) => {
+      e.stopPropagation();
+      this.opts.onAntipode();
+    });
+    pin.addEventListener("pointerdown", (e) => e.stopPropagation());
+    this.pinEl = pin;
 
     this.edgeChip = document.createElement("button");
     this.edgeChip.className = "edge-chip hidden";
@@ -460,7 +475,10 @@ export class GlobeView {
   }
 
   private refreshHtml() {
-    const data: HtmlDatum[] = [{ key: "origin", lat: ORIGIN.lat, lng: ORIGIN.lng, alt: 0.003, el: this.originEl }];
+    const data: HtmlDatum[] = [
+      { key: "origin", lat: ORIGIN.lat, lng: ORIGIN.lng, alt: 0.003, el: this.originEl },
+      { key: "antipode", lat: ANTIPODE.lat, lng: ANTIPODE.lng, alt: 0.003, el: this.pinEl },
+    ];
     data.push(...this.routeEls);
     for (const p of this.pills) {
       const el = this.pillEls.get(p.cc)!;

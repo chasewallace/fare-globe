@@ -31,7 +31,9 @@
        "market": "us",
        "seenDaysAgo": 2,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD0603EZE17031",
+       "gate": "Kiwi.com"
       }
      ],
      "estimate": false,
@@ -58,7 +60,9 @@
        "market": "us",
        "seenDaysAgo": 3,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD0603EZE1",
+       "gate": "Kiwi.com"
       },
       {
        "price": 588,
@@ -75,7 +79,9 @@
        "market": "us",
        "seenDaysAgo": 3,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD1703IAD1",
+       "gate": "Priceline"
       }
      ],
      "estimate": true,
@@ -102,7 +108,9 @@
        "market": "us",
        "seenDaysAgo": 3,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD0603EZE1",
+       "gate": "Kiwi.com"
       },
       {
        "price": 588,
@@ -119,7 +127,9 @@
        "market": "us",
        "seenDaysAgo": 3,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD1703IAD1",
+       "gate": "Priceline"
       }
      ],
      "estimate": true,
@@ -146,7 +156,9 @@
        "market": "us",
        "seenDaysAgo": 5,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD0603SCL17031",
+       "gate": "Priceline"
       }
      ],
      "estimate": false,
@@ -174,7 +186,9 @@
       "market": "us",
       "seenDaysAgo": 2,
       "stale": false,
-      "estimate": false
+      "estimate": false,
+      "link": "/search/IAD0603EZE17031",
+      "gate": "Kiwi.com"
      }
     ],
     "estimate": false,
@@ -213,7 +227,9 @@
        "market": "us",
        "seenDaysAgo": 2,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD0603EZE16031",
+       "gate": "Kiwi.com"
       }
      ],
      "estimate": false,
@@ -240,7 +256,9 @@
        "market": "us",
        "seenDaysAgo": 3,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD0603EZE1",
+       "gate": "Kiwi.com"
       },
       {
        "price": 655,
@@ -257,7 +275,9 @@
        "market": "us",
        "seenDaysAgo": 8,
        "stale": true,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD1603IAD1",
+       "gate": "Priceline"
       }
      ],
      "estimate": true,
@@ -284,7 +304,9 @@
        "market": "us",
        "seenDaysAgo": 3,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD0603EZE1",
+       "gate": "Kiwi.com"
       },
       {
        "price": 655,
@@ -301,7 +323,9 @@
        "market": "us",
        "seenDaysAgo": 8,
        "stale": true,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD1603IAD1",
+       "gate": "Priceline"
       }
      ],
      "estimate": true,
@@ -329,7 +353,9 @@
       "market": "us",
       "seenDaysAgo": 2,
       "stale": false,
-      "estimate": false
+      "estimate": false,
+      "link": "/search/IAD0603EZE16031",
+      "gate": "Kiwi.com"
      }
     ],
     "estimate": false,
@@ -368,7 +394,9 @@
        "market": "us",
        "seenDaysAgo": 3,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD0603EZE1",
+       "gate": "Kiwi.com"
       },
       {
        "price": 74,
@@ -385,7 +413,9 @@
        "market": "us",
        "seenDaysAgo": 2,
        "stale": false,
-       "estimate": true
+       "estimate": true,
+       "link": "/search/IAD1003MDZ1",
+       "gate": "airline site"
       },
       {
        "price": 588,
@@ -402,7 +432,9 @@
        "market": "us",
        "seenDaysAgo": 3,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD1703IAD1",
+       "gate": "Priceline"
       }
      ],
      "estimate": true,
@@ -430,7 +462,9 @@
       "market": "us",
       "seenDaysAgo": 3,
       "stale": false,
-      "estimate": false
+      "estimate": false,
+      "link": "/search/IAD0603EZE1",
+      "gate": "Kiwi.com"
      },
      {
       "price": 74,
@@ -447,7 +481,9 @@
       "market": "us",
       "seenDaysAgo": 2,
       "stale": false,
-      "estimate": true
+      "estimate": true,
+      "link": "/search/IAD1003MDZ1",
+      "gate": "airline site"
      },
      {
       "price": 588,
@@ -464,7 +500,9 @@
       "market": "us",
       "seenDaysAgo": 3,
       "stale": false,
-      "estimate": false
+      "estimate": false,
+      "link": "/search/IAD1703IAD1",
+      "gate": "Priceline"
      }
     ],
     "estimate": true,
@@ -528,7 +566,9 @@
        "market": "us",
        "seenDaysAgo": 4,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD0204IGR1",
+       "gate": "airline site"
       }
      ],
      "estimate": false,

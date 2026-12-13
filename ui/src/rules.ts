@@ -131,3 +131,15 @@ export function optionDelta(o: Option, headline: Option | null): number | null {
   if (!headline || o === headline || o.total == null || headline.total == null) return null;
   return o.total - headline.total;
 }
+
+/**
+ * The one rare-find slot above the Anywhere/Dates list (coordinator, Dec 13): the cheapest fare the
+ * backend flagged rareFind, verified or not. It is shown apart from the ranked list and does not take
+ * rank #1; the fare also keeps its normal place in the list.
+ */
+export function pinnedRareFind(fares: Fare[]): Fare | null {
+  return sortAnywhere(fares.filter((f) => f.rareFind === true))[0] ?? null;
+}
+
+/** "Rare find · unverified" until the backend sets verified, then "Rare find". */
+export const rareFindLabel = (f: Pick<Fare, "verified">) => (f.verified === true ? "Rare find" : "Rare find · unverified");

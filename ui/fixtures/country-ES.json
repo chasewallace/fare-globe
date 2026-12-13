@@ -21,6 +21,8 @@
    "seenDaysAgo": 4,
    "stale": false,
    "estimate": false,
+   "link": "/search/IAD0202MAD11021",
+   "gate": "Trip.com",
    "options": [
     {
      "structure": "round-trip",
@@ -42,7 +44,9 @@
        "market": "us",
        "seenDaysAgo": 4,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD0202MAD11021",
+       "gate": "Trip.com"
       }
      ],
      "estimate": false,
@@ -75,7 +79,9 @@
        "market": "us",
        "seenDaysAgo": 5,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD0202MAD1",
+       "gate": "Trip.com"
       },
       {
        "price": 239,
@@ -92,7 +98,9 @@
        "market": "us",
        "seenDaysAgo": 6,
        "stale": false,
-       "estimate": false
+       "estimate": false,
+       "link": "/search/IAD1102IAD1",
+       "gate": "Priceline"
       }
      ],
      "estimate": true,

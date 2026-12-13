@@ -6,7 +6,7 @@ import {
   addMonths,
   asOfText,
   bestMonthsText,
-  checkLiveUrl,
+  checkLinks,
   fetchedText,
   formatDateRange,
   formatDelta,
@@ -20,14 +20,18 @@ import {
   nights,
   nightsLabel,
   optionCheckLiveUrl,
+  provenanceText,
   seenTag,
 } from "./format";
-import { countryOfAirport } from "./geo";
+import { formatKmToGo, kmToGo } from "./antipode";
+import { countryOfAirport, placeSync } from "./geo";
 import { countryRef, stopoverPrograms, visaText } from "./ref";
 import {
   FOUR_STRUCTURES,
   optionDelta,
+  pinnedRareFind,
   positioningText,
+  rareFindLabel,
   showPositioning,
   tagsFor,
   type Tag,
@@ -110,7 +114,7 @@ export function fareTags(f: Fare): Tag[] {
 export function ageLine(
   asOf: string | null,
   seenDaysAgo: number | null | undefined,
-  opts: { estimate?: boolean; url?: string | null; extraTags?: Tag[] } = {},
+  opts: { estimate?: boolean; url?: string | null; compare?: string | null; extraTags?: Tag[] } = {},
 ): string {
   const old = isSeenOld(seenDaysAgo) || (opts.estimate && seenDaysAgo != null);
   const age = old
@@ -123,7 +127,24 @@ export function ageLine(
     opts.url,
     "Check live",
     "link checklive",
-  )}</div>`;
+  )}${extLink(opts.compare, "Compare", "link compare")}</div>`;
+}
+
+/** Check live + Compare links for one fare, as ageLine options. */
+const fareLinks = (f: Fare) => {
+  const l = checkLinks(f);
+  return { url: l.check, compare: l.compare };
+};
+
+const placeLatLng = (code: string): [number, number] | null => {
+  const p = placeSync(code);
+  return p ? [p[0], p[1]] : null;
+};
+
+/** "3,625 km to go", or "" when the airport is unknown. */
+export function kmLine(f: Fare): string {
+  const km = kmToGo(f, placeLatLng);
+  return km == null ? "" : `${formatKmToGo(km)} to go`;
 }
 
 const dot = (price: number | null | undefined) => `<span class="band-dot" style="--c:${colorFor(price)}"></span>`;
@@ -176,6 +197,8 @@ export function homeHtml(m: HomeModel): string {
   } else if (m.fares && !m.fares.length) {
     body += `<div class="empty"><div class="empty-title">No fares for these dates</div><div class="empty-sub">Try another range</div></div>`;
   } else if (m.fares) {
+    const rare = pinnedRareFind(m.fares);
+    if (rare) body += rareSlotHtml(rare);
     body += `<ol class="rank-list">${m.fares.map((f, i) => rowHtml(f, i + 1)).join("")}</ol>`;
   }
   return segmented(m.view) + meta + body;
@@ -199,6 +222,17 @@ export function rowHtml(f: Fare, rank: number): string {
       .join("")}</span></span>
     <span class="right">${dot(f.price)}<span class="price">${esc(formatPrice(f.price, f.estimate))}</span></span>
   </button></li>`;
+}
+
+/** The one rare-find row above the ranked list: set apart, no rank number. */
+function rareSlotHtml(f: Fare): string {
+  const sub = `${esc(f.originAirport)} · ${esc(formatDateRange(f.depart, f.return))}`;
+  return `<div class="rare-slot"><div class="caption">${esc(rareFindLabel(f))}</div><ol class="rank-list"><li><button type="button" class="row" data-action="open" data-cc="${esc(
+    f.countryCode,
+  )}">
+    <span class="main"><span class="name">${esc(countryName(f.countryCode))}</span><span class="sub"><span>${sub}</span></span></span>
+    <span class="right">${dot(f.price)}<span class="price">${esc(formatPrice(f.price, f.estimate))}</span></span>
+  </button></li></ol></div>`;
 }
 
 /** Country view: every destination A–Z, with its cheapest fare or "No fare". */
@@ -304,7 +338,10 @@ export function countryHtml(m: CountryModel): string {
       <div class="pr-right"><div class="hero-price">${esc(formatPrice(fare.price, fare.estimate))}</div><div class="band">${dot(fare.price)}${esc(
         band?.label ?? "",
       )}</div></div></div>`;
-    html += ageLine(asOf, fare.seenDaysAgo, { estimate: fare.estimate, url: checkLiveUrl(fare) });
+    html += ageLine(asOf, fare.seenDaysAgo, { estimate: fare.estimate, ...fareLinks(fare) });
+    const km = kmLine(fare);
+    html += `<div class="prov">${esc(provenanceText(fare))}${km ? ` · <span class="kmgo">${esc(km)}</span>` : ""}</div>`;
+    if (fare.unusual) html += `<div class="soft-flag">Unusually cheap, check live before you plan around it</div>`;
     const tags = fareTags(fare).filter((t) => t.kind !== "estimate");
     if (tags.length) html += `<div class="tags">${tags.map(tagHtml).join("")}</div>`;
     const pos = FLAGS.positioning ? fare.options?.find((o) => showPositioning(o.positioning, o.total)) : undefined;
@@ -313,6 +350,8 @@ export function countryHtml(m: CountryModel): string {
     html += `<div class="skeleton card-sk"><div class="sk-row"><i></i><i></i></div><div class="sk-row"><i></i><i></i></div></div>`;
   } else {
     html += `<div class="nofare"><div class="nofare-title">No recent fare</div><div class="sub">Nothing seen from Washington lately. The facts below still apply.</div></div>`;
+    const via = m.data?.reachable;
+    if (via && via.length >= 2) html += `<div class="reachable">Reachable: ${esc(via.join(" → "))}</div>`;
   }
   if (m.cached || (m.error && m.data)) {
     html += `<div class="warn"><span class="warn-dot"></span>Couldn't refresh${asOf ? ` · showing ${esc(asOfText(asOf).replace("Indicative · ", ""))}` : ""}</div>`;
@@ -352,7 +391,7 @@ export function countryHtml(m: CountryModel): string {
           .map(
             (f) => `<li class="row static"><span class="main"><span class="name">${esc(f.destCityName)} <span class="code">${esc(f.destAirport)}</span></span><span class="sub">${esc(
               f.originAirport,
-            )} · ${esc(formatDateRange(f.depart, f.return))}</span>${ageLine(asOf, f.seenDaysAgo, { estimate: f.estimate, url: checkLiveUrl(f) })}</span><span class="right">${dot(
+            )} · ${esc(formatDateRange(f.depart, f.return))}</span>${ageLine(asOf, f.seenDaysAgo, { estimate: f.estimate, ...fareLinks(f) })}</span><span class="right">${dot(
               f.price,
             )}<span class="price">${esc(formatPrice(f.price, f.estimate))}</span></span></li>`,
           )
@@ -465,6 +504,8 @@ export function comboHtml(m: ComboModel): string {
     estimate: opt.estimate,
     url: optionCheckLiveUrl(opt),
   })}</div><div class="t-price${isChain ? " chain" : ""}">${esc(opt.total == null ? "—" : formatPrice(opt.total, opt.estimate))}</div></div>`;
+  const kms = opt.legs.map((l) => kmToGo(l, placeLatLng)).filter((k): k is number => k != null);
+  if (kms.length) html += `<div class="prov"><span class="kmgo">${esc(formatKmToGo(Math.min(...kms)))} to go</span> at the closest stop</div>`;
   if (opt.missingLeg) html += `<div class="footnote">Needs both flights; one leg has no recent fare.</div>`;
   const ground = route.segments.some((s) => s.kind === "ground");
   if (ground) html += `<div class="footnote muted">The ground leg is unpriced and not in the total.</div>`;
@@ -553,4 +594,51 @@ function timelineHtml(r: Route, chain: boolean): string {
 
 export function fetchedToast(asOf: string) {
   return fetchedText(asOf);
+}
+
+// ---- antipode card ------------------------------------------------------------------------------
+
+export interface AntipodeModel {
+  loading: boolean;
+  asOf: string | null;
+  /** Cheapest fare that lands in Perth, if any */
+  perth: Fare | null;
+  /** Closest-to-the-antipode priced fare among what is loaded, when there is no Perth fare */
+  closest: Fare | null;
+}
+
+/** Fares sorted by km to go (unknown km last). */
+export function byKmToGo(fares: Fare[]): Fare[] {
+  const km = (f: Fare) => kmToGo(f, placeLatLng) ?? Infinity;
+  return [...fares].sort((a, b) => km(a) - km(b) || a.price - b.price);
+}
+
+const PERTH = { destAirport: "PER", destCity: "PER" };
+
+export function antipodeHtml(m: AntipodeModel): string {
+  let html = cardHeader("Antipode", "38.907° S, 102.963° E · Indian Ocean", null);
+  const perthKm = kmToGo(PERTH, placeLatLng);
+  const perthKmText = perthKm != null ? `${formatKmToGo(perthKm)} from the antipode` : "";
+  if (m.perth) {
+    const f = m.perth;
+    html += `<div class="price-row"><div class="pr-left"><div class="dates">Perth · ${esc(perthKmText)}</div><div class="nights">${esc(
+      formatDateRange(f.depart, f.return, true),
+    )} · ${esc(f.airline)}</div></div><div class="pr-right"><div class="hero-price">${esc(formatPrice(f.price, f.estimate))}</div></div></div>`;
+    html += ageLine(m.asOf, f.seenDaysAgo, { estimate: f.estimate, ...fareLinks(f) });
+    html += `<div class="prov">${esc(provenanceText(f))}</div>`;
+  } else if (m.loading) {
+    html += `<div class="skeleton card-sk"><div class="sk-row"><i></i><i></i></div></div>`;
+  } else {
+    html += `<div class="nofare"><div class="nofare-title">Perth${perthKmText ? ` · ${esc(perthKmText)}` : ""}</div><div class="sub">No fare seen yet</div></div>`;
+    const c = m.closest;
+    if (c) {
+      const km = kmLine(c);
+      html += `<button type="button" class="row closest" data-action="open" data-cc="${esc(c.countryCode)}"><span class="main"><span class="sub">Closest priced</span><span class="name">${esc(
+        c.destCityName,
+      )} ${esc(formatPrice(c.price, c.estimate))} ${c.oneWay ? "OW" : "RT"}${km ? ` · ${esc(km)}` : ""}</span></span></button>`;
+      html += ageLine(m.asOf, c.seenDaysAgo, { estimate: c.estimate, ...fareLinks(c) });
+    }
+  }
+  html += `<p class="blurb muted">The point on Earth opposite Washington, in the Indian Ocean southwest of Perth. Perth is the closest city with an airport.</p>`;
+  return html;
 }

@@ -33,6 +33,23 @@ export interface Fare {
   deepLink?: string;
   rareFind?: boolean;
   verified?: boolean;
+  /** Aviasales path for "Check live", appended to https://www.aviasales.com */
+  link?: string;
+  /** Seller shown in the provenance line, e.g. "Kiwi.com" */
+  gate?: string;
+  /** The only fare seen for this destination and range */
+  onlyFareSeen?: boolean;
+  /** Soft flag: "unusually cheap, check live". Never hides the fare. */
+  unusual?: boolean;
+  /** km from the destination airport to the antipode; the UI computes it when absent */
+  km?: number;
+}
+
+/** Two separate tickets: a DC round trip to a hub, and a hub round trip nested inside those dates. */
+export interface Stitched {
+  legs: [Fare, Fare];
+  total: number;
+  via: string; // hub airport
 }
 
 export type Structure =
@@ -121,6 +138,10 @@ export interface CountryResponse {
   country: { cc: string; name: string };
   fares: Fare[];
   facts: Facts | null;
+  /** No-fare route a traveler could still take, e.g. ["IAD", "LIS", "PDL"] (optional) */
+  reachable?: string[];
+  /** Two-ticket rungs to this country (optional) */
+  stitched?: Stitched[];
 }
 
 export interface CombosResponse {
