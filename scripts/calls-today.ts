@@ -13,11 +13,10 @@
 // makes the export run offline (--max-calls 0). BUDGET.hardCap (900) is never reachable from here.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { BUDGET } from "../src/config";
-import { getLedger } from "../src/db";
 import { utcDay } from "../src/pipeline";
-import { sqliteD1 } from "./lib/sqlite-d1";
 
 /** Today's count: never lower than either source. Bad or missing values count as 0. */
 export const callsToday = (ledger: number, carried: number) =>
@@ -33,13 +32,17 @@ export function readCarried(text: string | null, day: string): number {
   return m && m[1] === day ? Number(m[2]) : 0;
 }
 
+/** Today's scheduled calls in the SQLite ledger. Opened read-only: no migrations, no writes. */
 export async function ledgerToday(dbPath: string, day: string): Promise<number> {
   if (!existsSync(dbPath)) return 0;
-  const d = sqliteD1(dbPath);
+  const raw = new DatabaseSync(dbPath, { readOnly: true });
   try {
-    return (await getLedger(d, day)).scheduled;
+    const row = raw.prepare("SELECT scheduled FROM call_ledger WHERE day = ?").get(day) as { scheduled?: number } | undefined;
+    return Number(row?.scheduled ?? 0);
+  } catch {
+    return 0; // no call_ledger table yet
   } finally {
-    d.raw.close();
+    raw.close();
   }
 }
 
