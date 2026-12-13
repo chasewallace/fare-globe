@@ -32,8 +32,8 @@ import type { Fare, RouteState } from "./types";
 
 export interface Cell {
   key: string;
-  /** sweep = phase 1 seed; fill = HOME -> city; return = city -> WAS (the leg home) */
-  kind: "sweep" | "fill" | "return";
+  /** sweep = phase 1 seed; fill = HOME -> city; return = city -> WAS (the leg home); dates = date calendars (src/datespull.ts) */
+  kind: "sweep" | "fill" | "return" | "dates";
   origin: string;
   dest: string;
   country: string;

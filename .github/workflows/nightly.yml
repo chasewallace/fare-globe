@@ -63,11 +63,15 @@ jobs:
 
       # Fails (non-zero) on: missing token, every pull erroring, one_way=false returning no RT rows,
       # or zero countries with a fare. --max-calls 0 (budget spent today) exports offline from the SQLite.
+      # With daytime refresh runs on (DATES_REFRESH repository variable "true", .github/workflows/refresh.yml),
+      # the nightly takes at most 670, leaving 180 calls of the UTC day's 850 for the three refresh runs (60 each).
       - name: Export snapshot
         id: export
         env:
           TRAVELPAYOUTS_TOKEN: ${{ secrets.TRAVELPAYOUTS_TOKEN }}
-        run: npm run export -- --max-calls ${{ steps.budget.outputs.max }}
+          BUDGET_MAX: ${{ steps.budget.outputs.max }}
+          REFRESH_CAP: ${{ vars.DATES_REFRESH == 'true' && '670' || '850' }}
+        run: 'npm run export -- --max-calls "$(( BUDGET_MAX < REFRESH_CAP ? BUDGET_MAX : REFRESH_CAP ))"'
 
       - name: Record today's call count
         if: always() && steps.budget.outcome == 'success'

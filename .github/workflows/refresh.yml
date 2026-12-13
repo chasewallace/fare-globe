@@ -1,0 +1,48 @@
+# Daytime fare refresh (docs/dates-anywhere.md "Freshness"). OFF unless the DATES_REFRESH repository variable
+# is "true". Three short runs a day re-read the cheapest trips from the Travelpayouts cache (the dates phase in
+# refresh mode, src/datespull.ts): at most 60 calls each, counted in the same UTC-day ledger as the nightly,
+# which then runs with --max-calls 670, so the day stays at 850 calls in total (hard cap 900).
+# 03:00, 15:00 and 21:00 UTC = 10 PM, 10 AM and 4 PM Eastern (EST). The nightly is 09:00 UTC (4 AM EST).
+name: daytime-refresh
+
+on:
+  schedule:
+    - cron: "0 3,15,21 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+# Same group as the nightly: never two runs writing data/antipode.sqlite at once.
+concurrency:
+  group: nightly-export
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: vars.DATES_REFRESH == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Refresh the cheapest trips and re-export
+        env:
+          TRAVELPAYOUTS_TOKEN: ${{ secrets.TRAVELPAYOUTS_TOKEN }}
+        run: npm run export -- --refresh --max-calls 60
+
+      - name: Build (sanity check that the site builds with the new snapshot)
+        run: npm run build
+
+      # Same push as the nightly (scripts/push-snapshot.sh): commits on top of the newest main, retries if main moved.
+      - name: Commit snapshot
+        run: bash scripts/push-snapshot.sh "Daytime refresh $(date -u +%Y-%m-%dT%H:%MZ)" data/antipode.sqlite public/api

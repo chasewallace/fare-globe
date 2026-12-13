@@ -3,6 +3,11 @@
 // documents of docs/api-contract.md into public/api/.
 //
 //   npx tsx scripts/export-snapshot.ts [--db data/antipode.sqlite] [--out public/api] [--max-calls N] [--no-pull] [--nondc | --no-nondc]
+//                                      [--dates | --no-dates] [--refresh] [--fresh | --no-fresh]
+//   --dates: dense sweep + per-route date calendars (src/datespull.ts, DATES_PULL); off unless DATES_PULL.enabled.
+//   --refresh: a short daytime run: only the dates phase for the cheapest countries (DATES_PULL.refresh*), then
+//              the export. Implies --dates. Shares the UTC day's ledger with the nightly.
+//   --fresh: build trips only from fares found within FRESH.maxAgeDays; off unless FRESH.enabled.
 //   (--max-calls 0 = --no-pull: offline, export from the existing SQLite only)
 //
 // - Pulls run in two phases (docs/search-plan.md). Phase 1 is the planner queue exactly as the Worker crons
@@ -19,7 +24,8 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { BUDGET, SEARCH, TRIPS } from "../src/config";
+import { BUDGET, DATES_PULL, FRESH, SEARCH, TRIPS } from "../src/config";
+import { runDates, type DatesResult } from "../src/datespull";
 import type { Coverage } from "../src/coverage";
 import { getLedger, loadFares } from "../src/db";
 import { apiFare, buildSnapshot, type PlannerTarget, type SnapshotStats } from "../src/export";
@@ -68,6 +74,12 @@ export interface ExportOptions {
    * engine loaded by path. keepForLater: calls the non-DC pull leaves for later phases with a floor (default 0).
    */
   trips?: { enabled?: boolean; modules?: TripModules | null; tripsDir?: string; keepForLater?: number };
+  /** Dates pull (src/datespull.ts): dense sweep in phase 1 and per-route calendars before the fill. Default DATES_PULL.enabled. */
+  dates?: boolean;
+  /** Refresh run: skip phase 1, non-DC and the fill; only the dates phase in refresh mode (implies dates). */
+  refresh?: boolean;
+  /** Only fares found within this many days build trips (FRESH); null/undefined = no age limit. */
+  maxAgeDays?: number | null;
 }
 
 export interface ExportReport {
@@ -80,6 +92,8 @@ export interface ExportReport {
   /** return-leg fill (city -> WAS) for countries with an outbound fare and no fare home */
   returns: { planned: number; cells: number; withRows: number; countries: number; targets: number; fares: number };
   coverage?: Coverage;
+  /** dates phase (src/datespull.ts); absent when it did not run. Its calls are part of `calls`. */
+  dates?: Omit<DatesResult, "errors"> & { budget: number };
   /** non-DC origins phase (src/nondc.ts); absent when it did not run. Its calls are part of `calls`. */
   nondc?: Omit<NonDcResult, "errors"> & { budget: number };
   invocations: number;
@@ -118,87 +132,110 @@ export async function runExport(o: ExportOptions): Promise<ExportReport> {
       const token = o.token;
       const maxCalls = Math.min(o.maxCalls, BUDGET.dailyScheduled);
       report.ledgerBefore = (await getLedger(d, utcDay(now()))).scheduled;
-      // Phase 1: sweep + combo legs (planner queue), capped at SEARCH.plannedMax.
-      const phase1Max = Math.min(maxCalls, SEARCH.plannedMax);
-      for (let i = 0; i < MAX_INVOCATIONS && report.calls < phase1Max; i++) {
-        const left = phase1Max - report.calls;
-        const t = now();
-        const res = await runPullInvocation(d, geo, t, (maxRequests) =>
-          createClient({ token, fetchImpl: o.fetchImpl, maxRequests: Math.min(maxRequests, left + 1), maxRetries: 2, log: () => {}, ...o.clientClock }),
-          { queueLimit: SEARCH.plannedMax },
-        );
-        for (const [k, n] of Object.entries(res.callsByKind)) {
-          if (k === "out_route" || k === "in_route") report.callsByPhase.legs += n;
-          else report.callsByPhase.sweep += n;
+      const datesOn = !!(o.dates ?? DATES_PULL.enabled) || !!o.refresh;
+      const makeClient = (maxRequests: number) =>
+        createClient({ token, fetchImpl: o.fetchImpl, maxRequests, maxRetries: 2, log: () => {}, ...o.clientClock });
+      // The dates phase (src/datespull.ts): a refresh run is only this; the nightly runs it before the fill.
+      const runDatesPhase = async (cap: number) => {
+        const td = now();
+        const nb = Math.max(0, Math.min(cap, maxCalls - report.calls, scheduledRemaining(await getLedger(d, utcDay(td)))));
+        if (nb <= 0) return;
+        const { errors, ...dr } = await runDates(d, geo, td, nb, makeClient, log, { refresh: !!o.refresh });
+        report.calls += dr.requests;
+        report.faresPulled += dr.fares;
+        report.routesPulled += dr.cells;
+        report.errors += errors.length;
+        for (const e of errors) if (firstErrors.length < 5) firstErrors.push(e);
+        report.dates = { ...dr, budget: nb };
+        log(`dates: ${dr.requests} calls (budget ${nb}), ${dr.withRows}/${dr.cells} cells with fares, ${dr.fares} fares`);
+      };
+      if (o.refresh) await runDatesPhase(DATES_PULL.refreshMax);
+      else {
+        // Phase 1: sweep + combo legs (planner queue), capped at SEARCH.plannedMax.
+        const phase1Max = Math.min(maxCalls, SEARCH.plannedMax);
+        for (let i = 0; i < MAX_INVOCATIONS && report.calls < phase1Max; i++) {
+          const left = phase1Max - report.calls;
+          const t = now();
+          const res = await runPullInvocation(d, geo, t, (maxRequests) =>
+            createClient({ token, fetchImpl: o.fetchImpl, maxRequests: Math.min(maxRequests, left + 1), maxRetries: 2, log: () => {}, ...o.clientClock }),
+            { queueLimit: SEARCH.plannedMax, dense: datesOn },
+          );
+          for (const [k, n] of Object.entries(res.callsByKind)) {
+            if (k === "out_route" || k === "in_route") report.callsByPhase.legs += n;
+            else report.callsByPhase.sweep += n;
+          }
+          report.invocations++;
+          report.calls += res.requests;
+          report.routesPulled += res.pulled;
+          report.faresPulled += res.fares;
+          report.errors += res.errors.filter((e) => !e.startsWith("cap:")).length;
+          report.rtSeeds.pulled += res.rtSeeds.pulled;
+          report.rtSeeds.rows += res.rtSeeds.rows;
+          for (const e of res.errors) if (firstErrors.length < 5 && !e.startsWith("cap:")) firstErrors.push(e);
+          if (res.pulledFares?.length) await recordHistory(d, utcDay(t), res.pulledFares);
+          log(`invocation ${report.invocations}: ${res.requests} calls, ${res.pulled} routes, ${res.fares} fares, cursor ${res.cursor}/${res.queueLength}${res.errors.length ? `, ${res.errors.length} errors` : ""}`);
+          if (res.done || (res.requests === 0 && res.cursor >= res.queueLength)) break;
         }
-        report.invocations++;
-        report.calls += res.requests;
-        report.routesPulled += res.pulled;
-        report.faresPulled += res.fares;
-        report.errors += res.errors.filter((e) => !e.startsWith("cap:")).length;
-        report.rtSeeds.pulled += res.rtSeeds.pulled;
-        report.rtSeeds.rows += res.rtSeeds.rows;
-        for (const e of res.errors) if (firstErrors.length < 5 && !e.startsWith("cap:")) firstErrors.push(e);
-        if (res.pulledFares?.length) await recordHistory(d, utcDay(t), res.pulledFares);
-        log(`invocation ${report.invocations}: ${res.requests} calls, ${res.pulled} routes, ${res.fares} fares, cursor ${res.cursor}/${res.queueLength}${res.errors.length ? `, ${res.errors.length} errors` : ""}`);
-        if (res.done || (res.requests === 0 && res.cursor >= res.queueLength)) break;
-      }
-      // Saved trips (docs/trip-builder-spec.md §6.3, only with the trip builder on): their route needs go to
-      // the non-DC pull below as extra cells, so there is one puller and one cap (src/tripbuilder/plan.ts).
-      let tripNeeds: TripNeedsResult | undefined;
-      if (o.trips?.enabled ?? TRIPS.enabled) {
-        const tt = now();
-        const modules = o.trips?.modules !== undefined ? o.trips.modules : await loadTripModules(log);
-        if (modules) {
-          const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-          const { specs, bad } = loadTripSpecs(o.trips?.tripsDir ?? resolve(root, "trips"));
-          for (const b of bad) log(`trips/${b.file} skipped: ${b.error}`);
-          tripNeeds = await tripNeedsTonight(d, tt, etDay(tt), { specs, modules, cfg: o.nondc ? NONDC : NO_NONDC_CONFIG, log });
-          report.trips = tripNeeds;
+        // Saved trips (docs/trip-builder-spec.md §6.3, only with the trip builder on): their route needs go to
+        // the non-DC pull below as extra cells, so there is one puller and one cap (src/tripbuilder/plan.ts).
+        let tripNeeds: TripNeedsResult | undefined;
+        if (o.trips?.enabled ?? TRIPS.enabled) {
+          const tt = now();
+          const modules = o.trips?.modules !== undefined ? o.trips.modules : await loadTripModules(log);
+          if (modules) {
+            const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+            const { specs, bad } = loadTripSpecs(o.trips?.tripsDir ?? resolve(root, "trips"));
+            for (const b of bad) log(`trips/${b.file} skipped: ${b.error}`);
+            tripNeeds = await tripNeedsTonight(d, tt, etDay(tt), { specs, modules, cfg: o.nondc ? NONDC : NO_NONDC_CONFIG, log });
+            report.trips = tripNeeds;
+          }
         }
-      }
-      // Non-DC origins (docs/nondc-prices.md): real fares that start outside DC, only ever pieces of whole DC
-      // trips. Capped at NONDC.nightlyMax, or TRIPS.nightlyMax while saved trips add needs; what it spends
-      // comes out of the fill below (ledger + report.calls). `trips.keepForLater` holds calls back for the
-      // phases after this one that have a floor of their own (PR #20's return legs and fill).
-      const extra = tripNeeds?.needs ?? [];
-      if (o.nondc || extra.length) {
-        const tn = now();
-        const cap = extra.length ? Math.max(NONDC.nightlyMax, TRIPS.nightlyMax) : NONDC.nightlyMax;
-        const nb = Math.max(0, Math.min(cap, maxCalls - report.calls, scheduledRemaining(await getLedger(d, utcDay(tn))) - (o.trips?.keepForLater ?? 0)));
-        if (nb > 0) {
-          const { errors, ...nr } = await runNonDc(d, geo, tn, nb, (maxRequests) =>
-            createClient({ token, fetchImpl: o.fetchImpl, maxRequests, maxRetries: 2, log: () => {}, ...o.clientClock }), log,
-            { cfg: o.nondc ? NONDC : NO_NONDC_CONFIG, needs: extra });
-          report.calls += nr.requests;
-          report.faresPulled += nr.fares;
-          report.routesPulled += nr.cells;
-          report.errors += errors.length;
-          for (const e of errors) if (firstErrors.length < 5) firstErrors.push(e);
-          report.nondc = { ...nr, budget: nb };
-          log(`non-DC: ${nr.requests} calls (budget ${nb}), ${nr.withRows}/${nr.cells} cells with fares, ${nr.fares} fares, origins with fares: ${nr.originsWithFares.join(" ") || "none"}`);
+        // Non-DC origins (docs/nondc-prices.md): real fares that start outside DC, only ever pieces of whole DC
+        // trips. Capped at NONDC.nightlyMax, or TRIPS.nightlyMax while saved trips add needs; what it spends
+        // comes out of the fill below (ledger + report.calls). `trips.keepForLater` holds calls back for the
+        // phases after this one that have a floor of their own (PR #20's return legs and fill).
+        const extra = tripNeeds?.needs ?? [];
+        if (o.nondc || extra.length) {
+          const tn = now();
+          const cap = extra.length ? Math.max(NONDC.nightlyMax, TRIPS.nightlyMax) : NONDC.nightlyMax;
+          const nb = Math.max(0, Math.min(cap, maxCalls - report.calls, scheduledRemaining(await getLedger(d, utcDay(tn))) - (o.trips?.keepForLater ?? 0)));
+          if (nb > 0) {
+            const { errors, ...nr } = await runNonDc(d, geo, tn, nb, (maxRequests) =>
+              createClient({ token, fetchImpl: o.fetchImpl, maxRequests, maxRetries: 2, log: () => {}, ...o.clientClock }), log,
+              { cfg: o.nondc ? NONDC : NO_NONDC_CONFIG, needs: extra });
+            report.calls += nr.requests;
+            report.faresPulled += nr.fares;
+            report.routesPulled += nr.cells;
+            report.errors += errors.length;
+            for (const e of errors) if (firstErrors.length < 5) firstErrors.push(e);
+            report.nondc = { ...nr, budget: nb };
+            log(`non-DC: ${nr.requests} calls (budget ${nb}), ${nr.withRows}/${nr.cells} cells with fares, ${nr.fares} fares, origins with fares: ${nr.originsWithFares.join(" ") || "none"}`);
+          }
         }
-      }
 
-      // Phase 2: return legs, then the fill, with what is left of --max-calls and of today's budget.
-      const t2 = now();
-      const fillBudget = Math.min(maxCalls - report.calls, scheduledRemaining(await getLedger(d, utcDay(t2))));
-      if (fillBudget > 0) {
-        const ph = await runFillPhase(d, geo, t2, fillBudget, (maxRequests) =>
-          createClient({ token, fetchImpl: o.fetchImpl, maxRequests, maxRetries: 2, log: () => {}, ...o.clientClock }), log, RETENTION_DAYS);
-        for (const fr of [ph.returns, ph.fill]) {
-          report.calls += fr.requests;
-          report.faresPulled += fr.fares;
-          report.routesPulled += fr.cells;
-          report.errors += fr.errors.length;
-          for (const e of fr.errors) if (firstErrors.length < 5) firstErrors.push(e);
+        // Dates: per-route calendars for countries that already have fares, out of the fill's share.
+        if (datesOn) await runDatesPhase(DATES_PULL.nightlyMax);
+
+        // Phase 2: return legs, then the fill, with what is left of --max-calls and of today's budget.
+        const t2 = now();
+        const fillBudget = Math.min(maxCalls - report.calls, scheduledRemaining(await getLedger(d, utcDay(t2))));
+        if (fillBudget > 0) {
+          const ph = await runFillPhase(d, geo, t2, fillBudget, (maxRequests) =>
+            createClient({ token, fetchImpl: o.fetchImpl, maxRequests, maxRetries: 2, log: () => {}, ...o.clientClock }), log, RETENTION_DAYS);
+          for (const fr of [ph.returns, ph.fill]) {
+            report.calls += fr.requests;
+            report.faresPulled += fr.fares;
+            report.routesPulled += fr.cells;
+            report.errors += fr.errors.length;
+            for (const e of fr.errors) if (firstErrors.length < 5) firstErrors.push(e);
+          }
+          report.callsByPhase.returns = ph.returns.requests;
+          report.callsByPhase.fill = ph.fill.requests;
+          const fr = ph.fill;
+          report.fill = { planned: fr.planned, cells: fr.cells, withRows: fr.withRows, countries: fr.countries, targets: ph.targets, fares: fr.fares };
+          report.returns = { planned: ph.returns.planned, cells: ph.returns.cells, withRows: ph.returns.withRows, countries: ph.returns.countries, targets: ph.returnTargets, fares: ph.returns.fares };
         }
-        report.callsByPhase.returns = ph.returns.requests;
-        report.callsByPhase.fill = ph.fill.requests;
-        const fr = ph.fill;
-        report.fill = { planned: fr.planned, cells: fr.cells, withRows: fr.withRows, countries: fr.countries, targets: ph.targets, fares: fr.fares };
-        report.returns = { planned: ph.returns.planned, cells: ph.returns.cells, withRows: ph.returns.withRows, countries: ph.returns.countries, targets: ph.returnTargets, fares: ph.returns.fares };
-      }
+      } // end of the nightly phases (not a refresh run)
       for (const e of firstErrors) log(`  error: ${e}`); // tp.ts redacts the token from every message
       if (report.routesPulled === 0 && report.errors > 0) throw new ExportError(`every pull failed (${report.errors} errors)`);
       if (report.rtSeeds.pulled > 0 && report.rtSeeds.rows === 0) {
@@ -212,7 +249,10 @@ export async function runExport(o: ExportOptions): Promise<ExportReport> {
     const rt = d.raw.prepare("SELECT count(*) n FROM fares WHERE return_date != '' AND depart_date >= ?").get(today) as { n: number };
     if (rt.n === 0) throw new ExportError("no RT fares in the database (one_way=false data missing)");
 
-    const fares = await loadFares(d, today, new Date(t - RETENTION_DAYS * DAY_MS).toISOString());
+    // Freshness (FRESH): with a max age, only fares found within it build trips; older ones stay in SQLite.
+    const ageDays = o.maxAgeDays != null && o.maxAgeDays > 0 ? Math.min(o.maxAgeDays, RETENTION_DAYS) : RETENTION_DAYS;
+    const fares = await loadFares(d, today, new Date(t - ageDays * DAY_MS).toISOString());
+    if (ageDays < RETENTION_DAYS) log(`freshness: trips built only from fares found in the last ${ageDays} days (${fares.length} fares)`);
     const history = await loadHistory(d);
     const snap = buildSnapshot({ fares, geo, now: t, history });
     // Price history per route for the card (src/price-history.ts): public/api/history/CC.json.
@@ -310,6 +350,9 @@ export function parseArgs(argv: string[]) {
     // --max-calls 0 is the same as --no-pull: offline export from the existing SQLite.
     pull: !argv.includes("--no-pull") && maxCalls !== 0,
     nondc: !argv.includes("--no-nondc") && (NONDC.enabled || argv.includes("--nondc")),
+    refresh: argv.includes("--refresh"),
+    dates: !argv.includes("--no-dates") && (DATES_PULL.enabled || argv.includes("--dates") || argv.includes("--refresh")),
+    maxAgeDays: !argv.includes("--no-fresh") && (FRESH.enabled || argv.includes("--fresh")) ? FRESH.maxAgeDays : null,
   };
 }
 
