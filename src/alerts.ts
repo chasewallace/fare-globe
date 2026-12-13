@@ -5,6 +5,7 @@
 // maxPingsPerDay), and its pending pings are cancelled as soon as a snapshot no longer has the fare.
 // Delivery (ntfy) is src/ntfy.ts; the nightly runner is scripts/alerts.ts; the backtest is
 // scripts/backtest-alerts.ts. Every threshold lives in ALERT_CONFIG.
+import { HOME_CITIES } from "./config";
 import { historyKey } from "./history";
 import type { Fare } from "./types";
 
@@ -134,10 +135,15 @@ export function evaluateGates(history: Observation[], c: Pick<Candidate, "price"
   return { pass, all: GATE_NAMES.every((g) => pass[g]), observations: prior.length, spanDays, median: med, allTimeMin, z };
 }
 
-/** Cheapest fresh fare per route among valid (already reject-filtered) fares. */
+/**
+ * Cheapest fresh fare per route among valid (already reject-filtered) fares. Complete trips only: a DC round
+ * trip (one ticket out of DC and back). One-ways and fares from other origins (PR #22's non-DC pulls) are
+ * never alerted on, so a push always names a whole trip from DC back to DC.
+ */
 export function candidatesFromFares(fares: Fare[], now: number, cfg: AlertConfig = ALERT_CONFIG): Candidate[] {
   const best = new Map<string, Fare>();
   for (const f of fares) {
+    if (f.returnDate === null || !HOME_CITIES.has(f.originCity)) continue;
     if ((now - Date.parse(f.foundAt)) / DAY > cfg.maxSeenDaysAgo) continue;
     const k = historyKey(f);
     const cur = best.get(k);

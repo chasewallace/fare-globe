@@ -98,13 +98,14 @@ describe("rare-find gates", () => {
 });
 
 describe("candidates and plan", () => {
-  it("takes the cheapest fresh fare per route and trip type", () => {
+  it("takes the cheapest fresh DC round trip per route; never a one-way or a non-DC origin", () => {
     const c = candidatesFromFares([
       fare({ priceUsd: 400 }), fare({ priceUsd: 350, departDate: "2027-03-01", returnDate: "2027-03-10" }),
       fare({ priceUsd: 200, foundAt: new Date(NOW - 5 * DAY).toISOString() }), // stale
-      fare({ priceUsd: 250, returnDate: null }),
+      fare({ priceUsd: 250, returnDate: null }), // lone one-way
+      fare({ priceUsd: 150, originCity: "HNL" }), // not from DC
     ], NOW);
-    expect(c.map((x) => [x.routeKey, x.price]).sort()).toEqual([["WAS-LIS-ow", 250], ["WAS-LIS-rt", 350]]);
+    expect(c.map((x) => [x.routeKey, x.price]).sort()).toEqual([["WAS-LIS-rt", 350]]);
   });
 
   it("schedules detection, +3h, +8h with unique ntfy sequence ids", () => {
