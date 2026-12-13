@@ -26,6 +26,9 @@ export const FLAGS = {
   // US states as tappable regions with domestic DC round-trip fares (ui/src/states.ts). Off by default;
   // ?flags=usStates
   usStates: false,
+  // Trip builder (docs/trip-builder-spec.md §9): "Plan a trip" and "Trips" on home. Off by default;
+  // ?flags=+tripBuilder. Its backend switch is TRIPS.enabled in src/config.ts, also off.
+  tripBuilder: false,
 };
 
 export type FeatureName = keyof typeof FLAGS;

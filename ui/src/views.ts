@@ -185,7 +185,13 @@ export function homeHtml(m: HomeModel): string {
     if (rare) body += rareSlotHtml(rare);
     body += `<ol class="rank-list">${m.fares.map((f, i) => rowHtml(f, i + 1)).join("")}</ol>`;
   }
-  return segmented(m.view) + meta + body;
+  return segmented(m.view) + meta + tripEntry() + body;
+}
+
+/** "Plan a trip" and "Trips" on home, only with the tripBuilder flag on. */
+export function tripEntry(): string {
+  if (!FLAGS.tripBuilder) return "";
+  return `<div class="tb-entry"><button type="button" class="tb-plan" data-action="plan-trip"><span class="tb-mag" aria-hidden="true"></span>Plan a trip</button><button type="button" class="link small" data-action="saved-trips">Trips</button></div>`;
 }
 
 function skeletonRows(n: number) {

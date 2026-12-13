@@ -1,5 +1,6 @@
 // Antipode (repo: fare-globe): app state and wiring between the globe, the sheet and the data.
 import "./styles.css";
+import "./tripbuilder/tripbuilder.css";
 import { applyFlagParam } from "../../src/flags";
 import { loadHistory } from "./history/load";
 import { ANTIPODE } from "./antipode";
@@ -9,7 +10,7 @@ import { api, onModeChange, usingFixtures } from "./api";
 import { countryName, countryShort, NOT_A_DESTINATION, toIso2 } from "./countries";
 import { $, esc } from "./dom";
 import { fetchedText, formatPrice } from "./format";
-import { countryAt, loadPlaces, loadWorld, nearestCountry, ORIGIN, type World } from "./geo";
+import { countryAt, loadPlaces, loadWorld, nearestCountry, ORIGIN, placeSync, type World } from "./geo";
 import { GlobeView, type GlobeViewOptions, type Pill } from "./globe";
 import { createPainter, type CountryStyle, type Painter } from "./paint";
 import { resolveOfflineFlag, showFreshness, startOffline, stopOffline } from "./offline";
@@ -18,6 +19,7 @@ import { datedShown, homeList } from "./selection";
 import { cheapCutoff, colorFor, GLOBE_OLD_FARE_DAYS, isDeal, withAlpha } from "./scale";
 import { Sheet } from "./sheet";
 import { createLeaderboard } from "./leaderboard";
+import { TripBuilder } from "./tripbuilder/controller";
 import { chipText, DEFAULT_FLEX, matches, monthsFor, nothingText, parseFilter, parseFlex, undatedCheapest, writeFilter, type DateFilter, type DatesFile, type Flex } from "./dates";
 import { shownFor, shownMap, type Shown } from "./shown";
 import type { Fare, GlobeResponse } from "./types";
@@ -71,6 +73,7 @@ type Card =
   | ({ kind: "country" } & CountryModel)
   | ({ kind: "antipode" } & AntipodeModel)
   | { kind: "state"; st: string }
+  | { kind: "trip" }
   | null;
 
 
@@ -188,7 +191,7 @@ function highlighted(): Set<string> {
   const c = state.card;
   if (!c) return new Set();
   if (c.kind === "country") return new Set([c.cc]);
-  if (c.kind === "state") return new Set();
+  if (c.kind === "state" || c.kind === "trip") return new Set();
   return new Set(["AU"]);
 }
 
@@ -299,7 +302,7 @@ const PILL_OFFSETS: Record<string, [number, number]> = { IS: [24, -40], MX: [38,
 
 function updatePills() {
   const g = state.globe;
-  if (!g || !world) {
+  if (!g || !world || state.card?.kind === "trip") {
     globe.setPills([]);
     return;
   }
@@ -372,6 +375,8 @@ function render() {
     bodyEl.innerHTML = countryHtml({ ...c, globeFare: globeFareFor(c.cc), noWayHome: noWayHomeFor(c.cc), dated: datedFor(c.cc) });
   } else if (c.kind === "state") {
     bodyEl.innerHTML = stateHtml({ st: c.st, doc: state.statesDoc, shown: statesShown().get(c.st) ?? null, filter: state.dates, loading: state.statesLoading });
+  } else if (c.kind === "trip") {
+    bodyEl.innerHTML = `<div class="tb">${tripBuilder.html()}</div>`;
   } else {
     bodyEl.innerHTML = antipodeHtml(c);
   }
@@ -614,12 +619,52 @@ function closeCard() {
   state.savedPov = null;
 }
 
+// ---- trip builder (FLAGS.tripBuilder, off by default) ------------------------------------------------
+const tripBuilder = new TripBuilder({
+  body: bodyEl,
+  sheet: (px, detent) => {
+    sheet.setHalfHeight(px);
+    sheet.snap(detent);
+  },
+  route: (r, fit) => {
+    globe.setRoute(r);
+    if (fit && fit.length > 1) globe.fit(fit, 900, 0.9);
+  },
+  coords: (code) => {
+    const p = placeSync(code);
+    return p ? [p[0], p[1]] : null;
+  },
+  origin: [ORIGIN.lat, ORIGIN.lng],
+  close: () => closeCard(),
+  toast: (text) => toast(text),
+  today: () => new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" }),
+  openUrl: (url) => void window.open(url, "_blank", "noopener"),
+  online: () => navigator.onLine,
+});
+
+function openTripBuilder(trips: boolean) {
+  if (!state.card) state.savedPov = globe.g.pointOfView();
+  state.card = { kind: "trip" };
+  document.body.classList.add("card-open");
+  loadPlaces().catch(() => {});
+  if (trips) void tripBuilder.openTrips();
+  else tripBuilder.openBuilder();
+  updatePills();
+  updateRotation();
+}
+
 // ---- events --------------------------------------------------------------------------------------
 bodyEl.addEventListener("click", (e) => {
+  if (state.card?.kind === "trip" && tripBuilder.onClick(e)) return;
   const t = (e.target as HTMLElement).closest<HTMLElement>("[data-action]");
   if (!t) return;
   const a = t.dataset.action;
   switch (a) {
+    case "plan-trip":
+    case "saved-trips":
+      if (!FLAGS.tripBuilder) return;
+      openTripBuilder(a === "saved-trips");
+      break;
     case "view": {
       const v = t.dataset.view as View;
       if (v === state.view) return;
@@ -679,8 +724,14 @@ bodyEl.addEventListener("click", (e) => {
   }
 });
 
+// Trip builder: typing, Enter in the composer, form submit (only while its sheet is open).
+bodyEl.addEventListener("input", (e) => void (state.card?.kind === "trip" && tripBuilder.onInput(e)));
+bodyEl.addEventListener("keydown", (e) => void (state.card?.kind === "trip" && tripBuilder.onKeydown(e)));
+bodyEl.addEventListener("submit", (e) => void (state.card?.kind === "trip" && tripBuilder.onSubmit(e)));
+
 // Native date fields (iOS shows its own picker; "change" fires when it closes).
 bodyEl.addEventListener("change", (e) => {
+  if (state.card?.kind === "trip" && tripBuilder.onChange(e)) return;
   const t = e.target as HTMLInputElement;
   const key = t.dataset?.date;
   if (!key) return;
