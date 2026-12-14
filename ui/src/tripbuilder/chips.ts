@@ -14,6 +14,7 @@ import {
   type Chip,
   type Parsed,
   type PlaceMatch,
+  windowToArrive,
 } from "./parse";
 
 // ---- tokens --------------------------------------------------------------------------------------
@@ -70,6 +71,9 @@ export function choiceSummary(c: Chip): string {
   const p = c.place;
   if (!p?.choices) return "";
   const on = p.choices.filter((x) => !c.off.includes(x.code));
+  // A big region ("Anywhere", "Europe") reads better as a count of countries than as three random cities.
+  const groups = new Set(on.map((x) => x.group));
+  if (on.length > 12 && groups.size > 4) return `${groups.size} countries · ${on.length} cities`;
   const head = on.slice(0, 3).map((x) => x.label);
   return on.length > 3 ? `${head.join(" · ")} +${on.length - 3}` : head.join(" · ");
 }
@@ -90,11 +94,22 @@ export function applyEdit(p: Parsed, i: number, field: EditField, value: number 
   if (!c) return;
   switch (field) {
     case "date":
-      if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) c.date = value;
+      if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+        c.date = value;
+        c.window = undefined;
+      }
       break;
-    case "flex":
+    case "flex": {
+      // A loose window ("in March") becomes its middle date ± half its width, then steps from there.
+      if (c.window) {
+        const a = windowToArrive(c.window, c.stay ?? A_WEEK);
+        c.date = a.date;
+        c.flex = Math.min(a.flexDays, FLEX_MAX);
+        c.window = undefined;
+      }
       c.flex = clamp((c.flex ?? 0) + Number(value), 0, FLEX_MAX);
       break;
+    }
     case "stayMin": {
       const s = c.stay ?? { ...A_WEEK };
       const min = clamp(s.min + Number(value), 1, STAY_MAX);
@@ -128,7 +143,7 @@ export function applyEdit(p: Parsed, i: number, field: EditField, value: number 
 /** After an edit, a chip whose fields are now complete is no longer in error. */
 export function revalidate(c: Chip): void {
   if (c.kind === "unparsed" || c.kind === "home" || !c.place) return;
-  const missing = (c.kind === "anchor" && (!c.date || !c.stay)) || (c.kind === "event" && !c.date) || (c.kind === "explore" && !c.stay);
+  const missing = (c.kind === "anchor" && ((!c.date && !c.window) || !c.stay)) || (c.kind === "event" && !c.date) || (c.kind === "explore" && !c.stay);
   if (!missing && c.problem !== "That's before the last stop") {
     c.state = "ok";
     c.problem = undefined;
@@ -175,6 +190,10 @@ export function eventLine(c: Chip): string {
 
 /** "Searches Jun 12 – Jun 16" under the flexible row. */
 export function searchesText(c: Chip): string {
+  if (c.window && c.kind === "anchor") {
+    const a = windowToArrive(c.window, c.stay ?? A_WEEK);
+    return `Arrives ${dayLabel(addDays(a.date, -a.flexDays))} – ${dayLabel(addDays(a.date, a.flexDays))}`;
+  }
   if (!c.date) return "";
   const f = c.flex ?? 0;
   if (c.kind === "event") {
@@ -191,7 +210,7 @@ export function chipLabel(c: Chip): string {
     .map((x) => x.split("").join(" "))
     .join(", ");
   if (c.kind === "anchor")
-    return `Anchor, ${name}, ${c.date ? dayLabel(c.date) : "no date"}, ${flexText(c.flex)}${c.stay ? `, ${nightsText(c.stay)}` : ""}${codes ? `, airports ${codes}` : ""}. Double tap to edit.`;
+    return `Anchor, ${name}, ${c.window ? c.window.label : `${c.date ? dayLabel(c.date) : "no date"}, ${flexText(c.flex)}`}${c.stay ? `, ${nightsText(c.stay)}` : ""}${codes ? `, airports ${codes}` : ""}. Double tap to edit.`;
   if (c.kind === "event") return `Wedding, ${name}, ${c.date ? dayLabel(c.date) : "no date"}. ${eventLine(c)}. Double tap to edit.`;
   if (c.kind === "explore") return `Free segment, ${c.stay ? stayText(c.stay) : ""} exploring ${name}. Double tap to edit.`;
   if (c.kind === "home") return "Home, Washington D C";
@@ -242,8 +261,10 @@ export function chipHtml(c: Chip, i: number, homeOff: string[] = [], editing = -
   let left = `<span class="tb-name">${esc(name)}</span>`;
   let right = "";
   if (c.kind === "anchor") {
-    left += tokensHtml(c, i);
-    right = `<span class="tb-big">${c.date ? esc(dayLabel(c.date)) : "—"}</span><span class="tb-small">${esc(flexText(c.flex))}${c.stay ? ` · ${esc(nightsText(c.stay))}` : ""}</span>`;
+    left += tokensHtml(c, i) + (c.place?.choices ? `<span class="tb-sub">${esc(choiceSummary(c))}</span>` : "");
+    right = c.window
+      ? `<span class="tb-big tb-wlabel">${esc(c.window.label)}</span><span class="tb-small">${c.stay ? esc(nightsText(c.stay)) : ""}</span>`
+      : `<span class="tb-big">${c.date ? esc(dayLabel(c.date)) : "—"}</span><span class="tb-small">${esc(flexText(c.flex))}${c.stay ? ` · ${esc(nightsText(c.stay))}` : ""}</span>`;
   } else if (c.kind === "event") {
     left += tokensHtml(c, i) + (c.date && c.state === "ok" ? `<span class="tb-sub">${esc(eventLine(c))}</span>` : "");
     right = `<span class="tb-big">${c.date ? esc(dayLabel(c.date)) : "—"}</span><span class="tb-small">wedding · ${esc(flexText(c.flex))}</span>`;
@@ -258,7 +279,7 @@ export function chipHtml(c: Chip, i: number, homeOff: string[] = [], editing = -
   }</li>`;
 }
 
-export const PLACEHOLDER = "Where and when? e.g. Hawaii ~Jun 14 ±2 for a week → 7 days exploring Japan or nearby → home";
+export const PLACEHOLDER = "Where and when? e.g. Lisbon in March for a week, Morocco any time, or Hawaii Jun 14 for a week then Japan for 5 days";
 
 export interface BuilderModel {
   sentence: string;
@@ -308,13 +329,18 @@ export function editSheetHtml(p: Parsed, i: number): string {
   const what = c.fix ?? (c.kind === "explore" ? "days" : "date");
   let body = `<label class="tb-erow tb-place"><span class="tb-elabel">Place</span><input type="search" class="tb-pinput" data-tb="place" data-i="${i}" value="${esc(
     c.place?.label ?? "",
-  )}" placeholder="Hawaii, Las Vegas, TYO…" autocorrect="off" spellcheck="false"></label>`;
+  )}" placeholder="Lisbon, Morocco, Hawaii, TYO…" autocorrect="off" spellcheck="false"></label>`;
   if (c.kind === "anchor" || c.kind === "event") {
     body += `<label class="tb-erow"><span class="tb-elabel">${c.kind === "event" ? "Wedding date" : "Arrive"}</span><input type="date" class="tb-date" data-tb="date" data-i="${i}" value="${esc(
       c.date ?? "",
     )}"></label>`;
-    body += stepper("flex", flexText(c.flex), "Flexible", searchesText(c), i);
-    body += `<div class="tb-hint">0 to 7 days. Wider windows search more dates.</div>`;
+    if (c.window && c.kind === "anchor") {
+      body += `<div class="tb-erow"><span class="tb-elabel">When<span class="tb-esub">${esc(searchesText(c))}</span></span><span class="tb-evalue">${esc(c.window.label)}</span></div>`;
+      body += `<div class="tb-hint">Pick a date above to fix it, or keep ${esc(c.window.text)} to see the cheapest real dates.</div>`;
+    } else {
+      body += stepper("flex", flexText(c.flex), "Flexible", searchesText(c), i);
+      body += `<div class="tb-hint">0 to 7 days. Wider windows search more dates.</div>`;
+    }
   }
   if (c.kind === "event") {
     body += stepper("arrive", `${c.arriveDaysBefore ?? 1} before`, "Arrive", "Days before the wedding", i);

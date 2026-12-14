@@ -80,8 +80,8 @@ describe("parseSentence: nothing is guessed silently", () => {
   });
 
   it("an unreadable date names the words and asks for a date", () => {
-    const c = parse("Hawaii next fall for a week").chips[0];
-    expect(c).toMatchObject({ kind: "anchor", state: "error", problem: "Couldn't read “next fall”. Pick a date", fix: "date" });
+    const c = parse("Hawaii blarg for a week").chips[0];
+    expect(c).toMatchObject({ kind: "anchor", state: "error", problem: "Couldn't read “blarg”. Pick a date", fix: "date" });
     expect(c.place?.label).toBe("Hawaii");
   });
 
@@ -89,8 +89,9 @@ describe("parseSentence: nothing is guessed silently", () => {
     expect(parse("Atlantis Jun 14 for a week").chips[0]).toMatchObject({ state: "error", problem: "Couldn't find “Atlantis”. Pick a place", fix: "place" });
   });
 
-  it("an anchor without a stay length asks for one instead of assuming", () => {
-    expect(parse("Hawaii Jun 14").chips[0]).toMatchObject({ state: "error", fix: "stay", problem: "How long in Hawaii? Add “for a week”" });
+  it("an anchor without a stay length defaults to a week, shown on the chip", () => {
+    // A missing stay used to block Search; a week is the common case and the chip shows it, so it's one tap to change.
+    expect(parse("Hawaii Jun 14").chips[0]).toMatchObject({ state: "ok", stay: { min: 6, max: 8 } });
   });
 
   it("a name with two meanings is ambiguous with both choices", () => {
@@ -140,7 +141,7 @@ describe("toSpec", () => {
   });
 
   it("is null while any chip blocks Search", () => {
-    expect(toSpec(parse("Hawaii Jun 14"), "x", [], TODAY)).toBeNull();
+    expect(toSpec(parse("Hawaii blarg for a week"), "x", [], TODAY)).toBeNull();
   });
 
   it("labels multi-stop trips with 'then'", () => {

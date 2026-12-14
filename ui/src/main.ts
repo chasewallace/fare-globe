@@ -20,6 +20,7 @@ import { cheapCutoff, colorFor, GLOBE_OLD_FARE_DAYS, isDeal, withAlpha } from ".
 import { Sheet } from "./sheet";
 import { createLeaderboard } from "./leaderboard";
 import { TripBuilder } from "./tripbuilder/controller";
+import { connectRealPlanner } from "./tripbuilder/connect";
 import { gridDatesFile, gridSectionHtml, loadGrid, onGridAction } from "./date-grid";
 import { chipText, DEFAULT_FLEX, matches, monthsFor, nothingText, parseFilter, parseFlex, undatedCheapest, writeFilter, type DateFilter, type DatesFile, type Flex } from "./dates";
 import { shownFor, shownMap, type Shown } from "./shown";
@@ -734,7 +735,7 @@ function openLandfall() {
   render();
 }
 
-// ---- trip builder (FLAGS.tripBuilder, off by default) ------------------------------------------------
+// ---- trip builder (FLAGS.tripBuilder) ------------------------------------------------
 const tripBuilder = new TripBuilder({
   body: bodyEl,
   sheet: (px, detent) => {
@@ -762,6 +763,7 @@ function openTripBuilder(trips: boolean) {
   state.card = { kind: "trip" };
   document.body.classList.add("card-open");
   loadPlaces().catch(() => {});
+  if (!usingFixtures()) void connectRealPlanner().then((real) => real && tripBuilder.placesChanged());
   if (trips) void tripBuilder.openTrips();
   else tripBuilder.openBuilder();
   updatePills();

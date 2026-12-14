@@ -5,7 +5,7 @@ import type { RouteDraw } from "../globe";
 import type { TripFile, TripResult, TripSpec } from "../../../src/tripbuilder/types";
 import { applyEdit, builderHtml, carryTokens, checkOrder, chipHtml, editSheetHtml, toggleCode, toggleHome, type EditField } from "./chips";
 import { activePlaces, countryOf, loadTripFile, nameOf, NoPricerError, priceTrip } from "./engine";
-import { blocking, parseSentence, statusText, toSpec, tripLabel, writeSentence, type Parsed } from "./parse";
+import { blocking, monthWindow, parseSentence, statusText, toSpec, tripLabel, writeSentence, type Parsed } from "./parse";
 import { alertLine, detailHtml, forgetTrip, rememberTrip, saveUrl, savedRefs, stepAlert, tripJson, tripsListHtml, withAlert, type ListItem, type SavedRef } from "./saved";
 import { chosen, gridHtml, resultsHtml, routeCities, allItineraries, type ResultsModel } from "./view";
 
@@ -53,6 +53,12 @@ export class TripBuilder {
     this.render();
     this.drawPreview();
     requestAnimationFrame(() => this.host.body.querySelector<HTMLTextAreaElement>("[data-tb=field]")?.focus());
+  }
+
+  /** Real places finished loading: read the sentence again, so "Lisbon" stops being an unknown place. */
+  placesChanged() {
+    this.setSentence(this.sentence);
+    if (this.screen.kind === "builder") this.refreshChips();
   }
 
   async openTrips() {
@@ -359,6 +365,21 @@ export class TripBuilder {
       case "retry":
         if (s.kind === "results") void this.price(s.m.spec, s.m.saved, s.m.result);
         return true;
+      case "month": {
+        // A month in the cheapest-by-month row: search the same trip in that month.
+        const mo = t.dataset.month ?? "";
+        const first = this.parsed.chips.find((c) => c.kind === "anchor");
+        const w = /^\d{4}-\d{2}$/.test(mo) ? monthWindow(+mo.slice(5, 7), +mo.slice(0, 4), null, this.host.today()) : null;
+        if (s.kind === "results" && first && w) {
+          first.window = w;
+          first.date = undefined;
+          first.flex = 0;
+          checkOrder(this.parsed);
+          this.sentence = writeSentence(this.parsed, this.host.today());
+          void this.search();
+        }
+        return true;
+      }
       case "open-trip": {
         if (s.kind !== "trips") return true;
         const item = s.items.find((x) => x.ref.id === t.dataset.id);

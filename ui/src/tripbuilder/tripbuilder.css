@@ -905,3 +905,70 @@
   gap: 16px;
   margin: 10px 0;
 }
+
+/* Closest real trip outside the dates asked (real.ts fallback). */
+.tb-shifted {
+  margin: 8px 0 4px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(255, 159, 10, 0.14);
+  color: var(--tb-warn);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* Cheapest real whole trip per month: one row that scrolls sideways on a phone. */
+.tb-months {
+  list-style: none;
+  display: flex;
+  gap: 6px;
+  margin: 4px -16px 8px;
+  padding: 0 16px 4px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.tb-months::-webkit-scrollbar {
+  display: none;
+}
+.tb-months li {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+}
+.tb-mo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 58px;
+  min-height: 52px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: rgba(118, 118, 128, 0.18);
+  color: #fff;
+  font-size: 12px;
+}
+.tb-mo b {
+  font-size: 14px;
+  font-weight: 600;
+}
+.tb-mo.none {
+  color: var(--l2);
+  background: rgba(118, 118, 128, 0.08);
+}
+.tb-mo.low b {
+  color: var(--tb-down);
+}
+.tb-mo.on {
+  outline: 1.5px solid var(--blue);
+}
+.tb-sub {
+  display: block;
+  font-size: 12px;
+  color: var(--l2);
+}
+.tb-wlabel {
+  font-size: 15px;
+}

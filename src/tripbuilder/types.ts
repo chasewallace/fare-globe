@@ -89,6 +89,9 @@ export interface RouteNeed {       // what the engine wished it had; tb-watches 
   reason: "anchor" | "explore" | "home" | "via-hub";
 }
 
+/** Cheapest real whole trip leaving in one month (UI month strip); null = no complete trip that month. */
+export interface MonthCell { month: string; bestTotalUsd: number | null }
+
 export interface TripResult {
   tripId: string; pricedAt: string; dataAsOf: string;
   best: Itinerary | null;            // null = no trip fully priced from real fares
@@ -98,6 +101,12 @@ export interface TripResult {
   needs: RouteNeed[];
   waitingFor: { from: CityCode; to: CityCode }[];  // legs with no real fare, for the watch status only
   notes: string[];                   // plain-language data notes for the UI (no prices in them)
+  /** set when nothing real fit the dates and `best` is the closest real trip outside them (UI fallback) */
+  shifted?: { askedFrom: ISODate; askedTo: ISODate; days: number; nights?: number };
+  months?: MonthCell[];              // one-stop trips: cheapest real trip per month, next 11 months
+  monthsLoose?: boolean;
+  countryPicks?: Itinerary[];
+  stopsAlone?: { label: string; best: Itinerary | null }[]; // multi-stop with no whole trip: each stop as its own DC round trip        // a region anchor ("Anywhere", "Southern Europe"): the best trip per country             // true = no month had the exact stay, so months used a stretched stay
 }
 
 export interface TripHistoryPoint { day: ISODate; bestTotalUsd: number | null; key: string | null }
