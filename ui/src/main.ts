@@ -328,7 +328,8 @@ function budgetNow(): number | null {
 }
 /** Hide list rows over the budget (a tail, since the list is cheapest first) and say how many. */
 function applyBudgetToList(b: number | null) {
-  const list = bodyEl.querySelector(".rank-list");
+  // The ranked list itself, not the pinned rare-find row's one-item list that can sit above it.
+  const list = bodyEl.querySelector(":scope > .rank-list");
   if (!list) return;
   const fares = state.fares ?? [];
   let over = 0;
@@ -503,7 +504,7 @@ function render() {
     if (state.view === "anywhere") bodyEl.querySelector(".meta")?.insertAdjacentHTML("afterend", exploreHtml({ landfall: FLAGS.landfall ? landfall.chipText() : null, daysOff: FLAGS.daysOff, leaderboard: FLAGS.leaderboard }));
     // Budget dial over the list (Anywhere and Dates).
     if (FLAGS.budget && state.view !== "country") {
-      bodyEl.querySelector(".rank-list")?.insertAdjacentHTML("beforebegin", dialHtml(dialPrices(), state.budget, (p) => colorFor(p)));
+      bodyEl.querySelector(":scope > .rank-list")?.insertAdjacentHTML("beforebegin", dialHtml(dialPrices(), state.budget, (p) => colorFor(p)));
       applyBudgetToList(budgetNow());
     }
   } else if (c.kind === "country") {
