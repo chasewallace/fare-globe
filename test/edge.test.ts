@@ -1,6 +1,6 @@
 // Edge pulls (docs/edge-pulls.md): the Worker's batch and rebuild rules, the build's ingest and plan, the D1 REST
 // writer, and two builds end to end against a fake D1 (node:sqlite behind a fake Cloudflare API). No network.
-import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -11,7 +11,8 @@ import { BUDGET, EDGE } from "../src/config";
 import { getLedger, loadRoutes } from "../src/db";
 import { ingestRawPulls, type RawPull } from "../src/edge/ingest";
 import { jobUrl, type EdgeJob } from "../src/edge/jobs";
-import { planEdgeQueue } from "../src/edge/plan";
+import { nonDcNeedsToday, planEdgeQueue } from "../src/edge/plan";
+import { loadNonDcCells, nonDcKey } from "../src/nondc";
 import { callsThisRun, edgeCalls, getState, hookDecision, maybeRebuild, runEdgeBatch, safeUrl, setState } from "../src/edge/pull";
 import { createGeo } from "../src/geo";
 import { loadCells } from "../src/search";
@@ -417,4 +418,67 @@ describe.skipIf(!existsSync(new URL("../data/antipode.sqlite", import.meta.url))
     expect(readFileSync(join(tmp, "api3", "globe.json"), "utf8").length).toBeGreaterThan(100);
     console.log(`edge e2e: build 1 wrote ${b1.written.upserts} rows in ${b1.written.statements} statements; Worker stored ${stored} answers in 3 hours; build 2 filed ${b2.ingest.fares} fares and queued ${b2.plan.queued}`);
   }, 120_000);
+});
+
+describe("edge pulls: saved-trip needs and wishlist hops (non-DC)", () => {
+  const pairsFile = (enabled: boolean) => {
+    const p = join(tmp, `pairs-${Math.random().toString(36).slice(2)}.json`);
+    writeFileSync(p, JSON.stringify({ enabled, groups: [{ label: "test", cities: ["MAD", "RAK", "WDH"] }] }));
+    return p;
+  };
+  const noTrips = { enabled: false };
+
+  it("gathers the wishlist pairs the nightly would, and nothing when the file is off", async () => {
+    const d = sqliteD1();
+    const on = await nonDcNeedsToday(d, NOW, { trips: noTrips, extraPairsPath: pairsFile(true), nondc: false });
+    expect(on.needs).toHaveLength(6);
+    expect(on.needs).toContainEqual({ from: "MAD", to: "RAK" });
+    expect(on.cfg.origins).toHaveLength(0);
+    const off = await nonDcNeedsToday(d, NOW, { trips: noTrips, extraPairsPath: pairsFile(false), nondc: false });
+    expect(off.needs).toHaveLength(0);
+  });
+
+  it("queues the pairs after the planner routes and before return legs and fill, under the day's cap", async () => {
+    const d = sqliteD1();
+    const opts = { trips: noTrips, extraPairsPath: pairsFile(true), nondc: false };
+    const plan = await planEdgeQueue(d, geo, NOW, new Set(), opts);
+    expect(plan.byType.nondc).toBe(6);
+    const jobs = plan.rows.map((r) => JSON.parse(r.job_json) as EdgeJob);
+    const nd = plan.rows.filter((_, i) => jobs[i].type === "nondc");
+    const first = jobs.findIndex((j) => j.type === "nondc");
+    expect(jobs.slice(0, first).every((j) => j.type === "route")).toBe(true);
+    expect(jobs.slice(first + 6).every((j) => j.type === "cell")).toBe(true);
+    const u = new URL(nd.find((r) => r.job_key === nonDcKey("route", "MAD", "RAK"))!.url);
+    expect(u.pathname).toContain("prices_for_dates");
+    expect([u.searchParams.get("origin"), u.searchParams.get("destination"), u.searchParams.get("one_way")]).toEqual(["MAD", "RAK", "true"]);
+    expect(u.searchParams.get("currency")).toBe("usd");
+
+    // Two already claimed today: not queued again, and counted against the day's non-DC cap.
+    const skip = new Set(nd.slice(0, 2).map((r) => r.job_key));
+    const again = await planEdgeQueue(d, geo, NOW, skip, opts);
+    expect(again.byType.nondc).toBe(4);
+    for (const k of skip) expect(again.rows.some((r) => r.job_key === k)).toBe(false);
+
+    const off = await planEdgeQueue(d, geo, NOW, new Set(), { ...opts, extraPairsPath: "" });
+    expect(off.byType.nondc).toBe(0);
+  });
+
+  it("files a non-DC answer as one-way fares and marks its cell checked, so the next plan skips it", async () => {
+    const d = sqliteD1();
+    const opts = { trips: noTrips, extraPairsPath: pairsFile(true), nondc: false };
+    const plan = await planEdgeQueue(d, geo, NOW, new Set(), opts);
+    const row = plan.rows.find((r) => r.job_key === nonDcKey("route", "MAD", "RAK"))!;
+    const r = await ingestRawPulls(d, geo, [{
+      id: 1, job_key: row.job_key, job_json: row.job_json, url: row.url, status: 200,
+      body: JSON.stringify(tpBody(row.url)), pulled_at: new Date(NOW).toISOString(), calls: 1,
+    }]);
+    expect(r).toMatchObject({ pulls: 1, ok: 1, fares: 2, errors: [] });
+    const fares = d.raw.prepare("SELECT origin_city, dest_city, return_date, source FROM fares").all() as any[];
+    expect(fares.every((f) => f.source === "nondc" && f.return_date === "")).toBe(true);
+    expect((await loadNonDcCells(d)).get(row.job_key)).toMatchObject({ checks: 1, rows: 2, bestPrice: 480 });
+    expect((await getLedger(d, DAY)).scheduled).toBe(1);
+    const next = await planEdgeQueue(d, geo, NOW + 60_000, new Set(), opts);
+    expect(next.rows.some((x) => x.job_key === row.job_key)).toBe(false);
+    expect(next.byType.nondc).toBe(5);
+  });
 });

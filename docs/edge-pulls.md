@@ -21,8 +21,14 @@ stopped when the account's Actions minutes ran out.
   good site.
 - The first build seeds D1 from the committed `data/antipode.sqlite`, so nothing is lost.
 
-What it does not do yet: saved-trip non-DC legs and the dates pull still only run in the old nightly
-(`scripts/export-snapshot.ts`); rare-find and trip-watch alerts are not sent from the build. Live checks
+- The plan also covers the non-DC pull the nightly ran between phase 1 and the fill: saved trips' route needs
+  (`trips/`, through the trip engine) and wishlist hop pairs (`data/extra-pairs.json`, when it says `enabled`),
+  under the same cap for the UTC day (120 calls with saved trips or pairs). Cells checked today and non-DC calls
+  the Worker already claimed count against it. Edit the pairs file and push: the next build picks it up.
+
+What it does not do yet: the dates pull still only runs in the old nightly (`scripts/export-snapshot.ts`), and
+NONDC's own Hawaii origins (off by default) are planned only if `NONDC.enabled` is turned on; rare-find and
+trip-watch alerts are not sent from the build. Live checks
 (`api/verify.ts`) are separate and unchanged.
 
 Result for Chase: prices pulled through the day instead of once a night, and on the site within about 3 hours

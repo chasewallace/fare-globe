@@ -17,7 +17,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { FRESH } from "../src/config";
 import { ingestRawPulls, type RawPull } from "../src/edge/ingest";
-import { planEdgeQueue } from "../src/edge/plan";
+import { planEdgeQueue, type NonDcOptions } from "../src/edge/plan";
 import { utcDay } from "../src/edge/pull";
 import { createGeo } from "../src/geo";
 import { d1Rest, diffTable, dumpTable, insertStatements, splitStatements, sqlLiteral, type D1Rest } from "./lib/d1-rest";
@@ -37,6 +37,8 @@ export interface BuildEdgeOptions {
   now?: () => number;
   log?: (line: string) => void;
   migrationsDir?: string;
+  /** non-DC options for the plan (tests); default: saved trips + data/extra-pairs.json, as the nightly */
+  nonDc?: NonDcOptions;
 }
 
 export interface BuildEdgeReport {
@@ -45,7 +47,7 @@ export interface BuildEdgeReport {
   rowsRead: number;
   ingest: { pulls: number; ok: number; calls: number; fares: number; truncated: number; errors: number };
   export: { files: number; countriesWithFare: number };
-  plan: { day: string; used: number; budget: number; queued: number; routes: number; returns: number; fill: number };
+  plan: { day: string; used: number; budget: number; queued: number; routes: number; returns: number; fill: number; nondc: number };
   written: { upserts: number; deletes: number; statements: number };
   d1Statements: number;
 }
@@ -147,8 +149,8 @@ export async function buildEdge(o: BuildEdgeOptions): Promise<BuildEdgeReport> {
   const day = utcDay(t);
   const claimed = new Set((before.get("pull_queue") ?? []).filter((r) => r.day === day && r.claimed_at).map((r) => String(r.job_key)));
   for (const r of raws) if (String(r.pulled_at).slice(0, 10) === day) claimed.add(r.job_key);
-  const plan = await planEdgeQueue(local, geo, t, claimed);
-  log(`plan ${plan.day}: ${plan.used} calls used, ${plan.rows.length} queued (${plan.byType.routes} planner routes, ${plan.byType.returns} return legs, ${plan.byType.fill} fill)`);
+  const plan = await planEdgeQueue(local, geo, t, claimed, { log, ...o.nonDc });
+  log(`plan ${plan.day}: ${plan.used} calls used, ${plan.rows.length} queued (${plan.byType.routes} planner routes, ${plan.byType.nondc} non-DC, ${plan.byType.returns} return legs, ${plan.byType.fill} fill)`);
 
   // 6. Write back.
   const written = { upserts: 0, deletes: 0, statements: 0 };
