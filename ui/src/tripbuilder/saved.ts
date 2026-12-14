@@ -179,8 +179,8 @@ export function tripsListHtml(items: ListItem[]): string {
       </button></li>`;
     })
     .join("");
-  return `<div class="tb-trips"><div class="tb-ghead"><h2 class="tb-title">Trips</h2><button type="button" class="link" data-tb="new">New trip</button></div><ol class="tb-tlist">${rows}</ol>
-    <div class="footnote muted">Fares seen in last night's pull. Check live before you book.</div></div>`;
+  return `<div class="tb-trips"><div class="tb-ghead"><h2 class="tb-title">Trips</h2><span><button type="button" class="link" data-tb="wishes">Wishlist</button> <button type="button" class="link" data-tb="new">New trip</button></span></div><ol class="tb-tlist">${rows}</ol>
+    <div class="footnote muted">Fares Antipode has seen. Check live before you book.</div></div>`;
 }
 
 /** Price chart (Design §19.4.1, 353×168): history line plus the dashed alert line. */

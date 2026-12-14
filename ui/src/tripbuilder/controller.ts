@@ -7,6 +7,7 @@ import { applyEdit, builderHtml, carryTokens, checkOrder, chipHtml, editSheetHtm
 import { activePlaces, countryOf, loadTripFile, nameOf, NoPricerError, priceTrip } from "./engine";
 import { blocking, monthWindow, parseSentence, statusText, toSpec, tripLabel, writeSentence, type Parsed } from "./parse";
 import { alertLine, detailHtml, forgetTrip, rememberTrip, saveUrl, savedRefs, stepAlert, tripJson, tripsListHtml, withAlert, type ListItem, type SavedRef } from "./saved";
+import { addWish, comboPlans, loadWishes, planWish, removeWish, watchSpec, wishesHtml, type WishesModel } from "./wishlist";
 import { chosen, gridHtml, resultsHtml, routeCities, allItineraries, type ResultsModel } from "./view";
 
 export interface TripHost {
@@ -28,7 +29,8 @@ type Screen =
   | { kind: "builder" }
   | { kind: "results"; m: ResultsModel; grid: { preview: { out: string; nights: number } | null } | null }
   | { kind: "trips"; items: ListItem[]; loading: boolean }
-  | { kind: "detail"; ref: SavedRef; file: TripFile | null; draftAlert: number | null; copied: boolean };
+  | { kind: "detail"; ref: SavedRef; file: TripFile | null; draftAlert: number | null; copied: boolean }
+  | { kind: "wishes"; m: WishesModel };
 
 export class TripBuilder {
   private screen: Screen = { kind: "builder" };
@@ -59,6 +61,50 @@ export class TripBuilder {
   placesChanged() {
     this.setSentence(this.sentence);
     if (this.screen.kind === "builder") this.refreshChips();
+  }
+
+  /** Wishlist: places and dates; each wish priced, then trips that hit two wishes or a wish plus a stop. */
+  async openWishes(draft = "") {
+    const seq = ++this.seq;
+    const today = this.host.today();
+    const plans = loadWishes().map((w) => planWish(w, activePlaces(), today));
+    const m: WishesModel = {
+      plans,
+      priced: Object.fromEntries(plans.filter((p) => p.spec).map((p) => [p.wish.id, { state: "loading" as const }])),
+      combos: comboPlans(plans, activePlaces(), today).map((plan) => ({ plan, priced: { state: "loading" as const } })),
+      draft,
+      name: nameOf,
+    };
+    this.screen = { kind: "wishes", m };
+    this.host.route(null);
+    this.host.sheet(560, "full");
+    this.render();
+    const live = () => this.seq === seq && this.screen.kind === "wishes" && this.screen.m === m;
+    const one = async (spec: TripSpec, plain: boolean) => {
+      try {
+        return { state: "done" as const, result: await priceTrip(spec, today, { plain }) };
+      } catch {
+        return { state: "error" as const };
+      }
+    };
+    await Promise.all(
+      plans.map(async (p) => {
+        if (!p.spec) return;
+        m.priced[p.wish.id] = await one(p.spec, false);
+        if (live()) this.render();
+      }),
+    );
+    for (const c of m.combos) {
+      c.priced = await one(c.plan.spec, true);
+      if (!live()) return;
+    }
+    if (live()) this.render();
+  }
+
+  /** Open a wish or a combination as a normal trip, so Edit trip, Save trip and the rest work on it. */
+  private openSentence(sentence: string) {
+    this.setSentence(sentence);
+    void this.search();
   }
 
   async openTrips() {
@@ -103,6 +149,8 @@ export class TripBuilder {
         return tripsListHtml(s.items) + (s.loading && s.items.length ? `<div class="footnote muted">Loading saved trips…</div>` : "");
       case "detail":
         return `<button type="button" class="link small tb-back" data-tb="trips">‹ Trips</button>` + detailHtml(s);
+      case "wishes":
+        return wishesHtml(s.m);
     }
   }
 
@@ -127,7 +175,7 @@ export class TripBuilder {
     const chips = this.parsed.chips;
     const fresh = chips.length
       ? `<ol class="tb-chips"><li class="tb-origin" aria-hidden="true"><span class="tb-node origin"></span></li>${chips.map((c, i) => chipHtml(c, i, this.homeOff, this.editing)).join("")}</ol>`
-      : `<div class="tb-tips">Anchors are fixed dates. Free days explore a region. You always end at home in DC.</div>`;
+      : `<div class="tb-tips">Type a place and when: “Lisbon in March”, “Morocco any time”, “Tokyo Feb 10 for a week then Japan for 5 days”. You always end at home in DC. <button type="button" class="link small" data-tb="wishes">Wishlist ›</button></div>`;
     if (list) list.outerHTML = fresh;
     const status = root.querySelector(".tb-crow .tb-status");
     if (status) status.textContent = this.host.online() ? statusText(this.parsed) : "Offline · searches when you're back";
@@ -365,6 +413,37 @@ export class TripBuilder {
       case "retry":
         if (s.kind === "results") void this.price(s.m.spec, s.m.saved, s.m.result);
         return true;
+      case "wishes":
+        void this.openWishes();
+        return true;
+      case "wish-del":
+        if (s.kind === "wishes" && t.dataset.id) {
+          removeWish(t.dataset.id);
+          void this.openWishes(s.m.draft);
+        }
+        return true;
+      case "wish-open": {
+        if (s.kind !== "wishes") return true;
+        const p = s.m.plans.find((x) => x.wish.id === t.dataset.id);
+        if (p?.spec) this.openSentence(p.wish.sentence);
+        return true;
+      }
+      case "combo-open": {
+        if (s.kind !== "wishes") return true;
+        const c = s.m.combos[i];
+        if (c) this.openSentence(c.plan.sentence);
+        return true;
+      }
+      case "wish-watch": {
+        if (s.kind !== "wishes") return true;
+        const p = s.m.plans.find((x) => x.wish.id === t.dataset.id);
+        const spec = p ? watchSpec(p, activePlaces(), this.host.today()) : null;
+        if (!spec) return true;
+        rememberTrip({ id: spec.id, savedOn: this.host.today(), label: spec.label });
+        this.host.openUrl(saveUrl(spec));
+        this.host.toast("Commit the file on GitHub to start watching");
+        return true;
+      }
       case "month": {
         // A month in the cheapest-by-month row: search the same trip in that month.
         const mo = t.dataset.month ?? "";
@@ -461,6 +540,20 @@ export class TripBuilder {
 
   onSubmit(e: Event): boolean {
     const t = e.target as HTMLElement;
+    if (t.dataset?.tb === "wish-form") {
+      e.preventDefault();
+      const v = t.querySelector<HTMLInputElement>("[data-tb=wish-field]")?.value.trim() ?? "";
+      if (!v) return true;
+      const plan = planWish({ id: "draft", sentence: v, addedOn: "" }, activePlaces(), this.host.today());
+      if (!plan.spec) {
+        this.host.toast(plan.problem ?? "Couldn't read that");
+        if (this.screen.kind === "wishes") this.screen.m.draft = v;
+        return true;
+      }
+      addWish(v, this.host.today());
+      void this.openWishes();
+      return true;
+    }
     if (t.dataset?.tb !== "form") return false;
     e.preventDefault();
     window.clearTimeout(this.timer);

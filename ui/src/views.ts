@@ -203,7 +203,7 @@ export function homeHtml(m: HomeModel): string {
 /** "Plan a trip" and "Trips" on home, only with the tripBuilder flag on. */
 export function tripEntry(): string {
   if (!FLAGS.tripBuilder) return "";
-  return `<div class="tb-entry"><button type="button" class="tb-plan" data-action="plan-trip"><span class="tb-mag" aria-hidden="true"></span>Plan a trip</button><button type="button" class="link small" data-action="saved-trips">Trips</button></div>`;
+  return `<div class="tb-entry"><button type="button" class="tb-plan" data-action="plan-trip"><span class="tb-mag" aria-hidden="true"></span>Plan a trip</button><button type="button" class="link small" data-action="wishlist">Wishlist</button><button type="button" class="link small" data-action="saved-trips">Trips</button></div>`;
 }
 
 function skeletonRows(n: number) {

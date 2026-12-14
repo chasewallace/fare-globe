@@ -12,7 +12,7 @@ import { staticLegSource } from "../../../src/tripbuilder/legs";
 import type { ISODate, Itinerary, LegSource, MonthCell, RegionRow, Segment, TripResult, TripSpec } from "../../../src/tripbuilder/types";
 import type { RealPlaces } from "./places-real";
 
-export type TripPricer = (spec: TripSpec, today: string) => Promise<TripResult>;
+export type TripPricer = (spec: TripSpec, today: string, opts?: { plain?: boolean }) => Promise<TripResult>;
 
 const HOME = ["WAS", "BWI"];
 /**
@@ -218,11 +218,12 @@ export function stopsAlone(spec: TripSpec, legs: LegSource, real: Pick<RealPlace
 
 export function makeRealPricer(real: RealPlaces, fetchJson: FetchJson): TripPricer {
   let origins: Promise<Set<string> | null> | null = null;
-  return async (spec, today) => {
+  return async (spec, today, opts) => {
     origins ??= legOrigins(fetchJson);
     const have = await origins;
     const want = originsFor(spec, real).filter((o) => !have || have.has(o));
     const legs = await staticLegSource(fetchJson, want);
+    if (opts?.plain) return enginePrice(spec, legs, real.index, today);
     const priced = priceWithFallback(spec, legs, real, today);
     const result = priced.shifted ? priced : { ...priced, ...countryRows(spec, legs, real, today, priced) };
     if (!result.best) {

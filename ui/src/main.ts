@@ -827,13 +827,16 @@ const tripBuilder = new TripBuilder({
   online: () => navigator.onLine,
 });
 
-function openTripBuilder(trips: boolean) {
+function openTripBuilder(screen: "builder" | "trips" | "wishes") {
   if (!state.card) state.savedPov = globe.g.pointOfView();
   state.card = { kind: "trip" };
   document.body.classList.add("card-open");
   loadPlaces().catch(() => {});
-  if (!usingFixtures()) void connectRealPlanner().then((real) => real && tripBuilder.placesChanged());
-  if (trips) void tripBuilder.openTrips();
+  const ready = usingFixtures() ? Promise.resolve(null) : connectRealPlanner();
+  void ready.then((real) => real && tripBuilder.placesChanged());
+  if (screen === "trips") void tripBuilder.openTrips();
+  // The wishlist parses every wish, so it waits for real places (Morocco, Lisbon) before it opens.
+  else if (screen === "wishes") void ready.then(() => tripBuilder.openWishes());
   else tripBuilder.openBuilder();
   updatePills();
   updateRotation();
@@ -864,8 +867,9 @@ bodyEl.addEventListener("click", (e) => {
       break;
     case "plan-trip":
     case "saved-trips":
+    case "wishlist":
       if (!FLAGS.tripBuilder) return;
-      openTripBuilder(a === "saved-trips");
+      openTripBuilder(a === "saved-trips" ? "trips" : a === "wishlist" ? "wishes" : "builder");
       break;
     case "view": {
       const v = t.dataset.view as View;

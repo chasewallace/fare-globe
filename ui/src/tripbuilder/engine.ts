@@ -7,7 +7,9 @@ import type { TripFile, TripResult, TripSpec } from "../../../src/tripbuilder/ty
 import type { PlaceLookup } from "./parse";
 import { CITY_NAMES, COUNTRY_LABEL, fixtureLookup, fixtureResult, HAWAII_FILE, VEGAS_FILE } from "./fixtures";
 
-export type TripPricer = (spec: TripSpec, today: string) => Promise<TripResult>;
+/** plain: price exactly what was asked (no closest-trip fallback, month row or country list). */
+export interface PriceOptions { plain?: boolean }
+export type TripPricer = (spec: TripSpec, today: string, opts?: PriceOptions) => Promise<TripResult>;
 
 let pricer: TripPricer | null = null;
 let places: PlaceLookup | null = null;
@@ -56,11 +58,11 @@ export function setPricerPending(p: Promise<unknown> | null): void {
   pending = p;
 }
 
-export async function priceTrip(spec: TripSpec, today: string): Promise<TripResult> {
+export async function priceTrip(spec: TripSpec, today: string, opts?: PriceOptions): Promise<TripResult> {
   if (!activePricer() && pending) await pending.catch(() => {});
   const p = activePricer();
   if (!p) throw new NoPricerError();
-  return p(spec, today);
+  return p(spec, today, opts);
 }
 
 /** public/api/trips/<id>.json, written by the nightly once the file is committed; null = not there yet. */
