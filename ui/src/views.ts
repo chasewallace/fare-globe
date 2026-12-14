@@ -27,6 +27,7 @@ import { countryOfAirport, placeSync } from "./geo";
 import { countryRef, stateDeptUrl, stopoverPrograms, visaText } from "./ref";
 import { optionDelta, pinnedRareFind, rareFindLabel, tagsFor, type Tag } from "./rules";
 import { bandFor, colorFor } from "./scale";
+import { postcardButtonHtml } from "./postcard";
 import { FLAGS } from "../../src/flags";
 import { historyFor, historyModel, priceHistoryHtml } from "./history";
 import { NO_WAY_HOME, ticketsLabel, type Shown } from "./shown";
@@ -373,6 +374,7 @@ export function countryHtml(m: CountryModel): string {
     html += verifyHtml(fare, liveVerifier, FLAGS.verifyLive); // FLAGS.verifyLive only; "" until it is set up
     const km = kmLine(fare);
     html += `<div class="prov">${weakTag(fare)}${esc(provenanceText(fare))}${km ? ` · <span class="kmgo">${esc(km)}</span>` : ""}</div>`;
+    if (FLAGS.postcard && !fare.oneWay) html += postcardButtonHtml(fare);
     if (fare.unusual) html += `<div class="soft-flag">Unusually cheap, check live before you plan around it</div>`;
     const tags = fareTags(fare);
     if (tags.length) html += `<div class="tags">${tags.map(tagHtml).join("")}</div>`;
