@@ -7,6 +7,7 @@ import type { CachedLeg, TripResult } from "../../../src/tripbuilder/types";
 import { parseSentence, toSpec } from "./parse";
 import { buildRealPlaces, type TripGeo } from "./places-real";
 import { countryRows, makeRealPricer, monthStrip, priceWithFallback, stopsAlone, widen } from "./real";
+import { EXAMPLES, tipsHtml } from "./chips";
 import { addWish, comboPlans, loadWishes, planWish, removeWish, watchSpec, wishesHtml, type WishStore } from "./wishlist";
 import { monthsHtml, regionHtml, shiftedText, stopsAloneHtml, waitingBody } from "./view";
 
@@ -27,6 +28,7 @@ const GEO: TripGeo = {
     POR: ["Portland", "US", 0],
     PDX: ["Portland", "US", 1],
     REK: ["Reykjavik", "IS", 1],
+    MBJ: ["Montego Bay", "JM", 1],
   },
   airports: { IAD: "WAS", DCA: "WAS", FCO: "ROM", CDG: "PAR", KEF: "REK" },
   countries: {
@@ -37,8 +39,9 @@ const GEO: TripGeo = {
     IT: ["Italy", "Southern Europe", "EU", 42],
     FR: ["France", "Western Europe", "EU", 47],
     IS: ["Iceland", "Northern Europe", "EU", 64],
+    JM: ["Jamaica", "Caribbean", "NA", 18],
   },
-  commercial: { PT: ["LIS", "OPO"], MA: ["RAK", "CMN"], ES: ["MAD", "BCN"], IT: ["ROM"], FR: ["PAR"], IS: ["REK"], US: ["WAS"] },
+  commercial: { PT: ["LIS", "OPO"], MA: ["RAK", "CMN"], ES: ["MAD", "BCN"], IT: ["ROM"], FR: ["PAR"], IS: ["REK"], JM: ["MBJ"], US: ["WAS"] },
 };
 
 const real = buildRealPlaces(GEO);
@@ -262,5 +265,15 @@ describe("wishlist", () => {
     expect(flat).toContain("Not in these dates closest $464");
     expect(flat).toContain("No real fares link these places yet.");
     expect(flat).toContain("Morocco plus one more stop Watch");
+  });
+});
+
+describe("examples on an empty planner", () => {
+  it("every example reads cleanly with real places", () => {
+    for (const x of EXAMPLES) {
+      const p = parseSentence(x, real.lookup, TODAY);
+      expect(p.chips.filter((c) => c.state !== "ok"), x).toEqual([]);
+    }
+    expect(tipsHtml()).toContain('data-tb="example" data-s="Morocco any time"');
   });
 });

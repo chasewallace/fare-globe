@@ -1017,3 +1017,21 @@
 .tb-wishes .tb-rr b {
   font-size: 15px;
 }
+
+/* Example trips on an empty builder: one tap searches. */
+.tb-examples {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+  padding: 0;
+}
+.tb-ex {
+  min-height: 32px;
+  padding: 4px 12px;
+  border-radius: 16px;
+  background: rgba(118, 118, 128, 0.18);
+  color: #fff;
+  font-size: 13px;
+}
