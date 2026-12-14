@@ -47,6 +47,8 @@ export interface SavedRef {
   id: string;
   savedOn: string; // ISO date, for "Saved · watching from tonight" until the nightly file exists
   label: string;
+  /** committed to the repo: removing it here would bring it back, so the trip's file is the only way out */
+  inRepo?: boolean;
 }
 
 export function savedRefs(s: IdStore | null = store()): SavedRef[] {
@@ -76,6 +78,28 @@ export function forgetTrip(id: string, s: IdStore | null = store()): SavedRef[] 
     /* ignore */
   }
   return list;
+}
+
+/**
+ * Trips committed to the repo (ui/scripts/prepare.mjs writes /generated/saved-trips.json at build time), so a
+ * trip saved on one device shows on every device. [] when the file is missing or broken.
+ */
+export async function repoRefs(fetcher: typeof fetch = fetch): Promise<SavedRef[]> {
+  try {
+    const r = await fetcher("/generated/saved-trips.json", { cache: "no-cache" });
+    if (!r.ok) return [];
+    const v = await r.json();
+    return Array.isArray(v) ? v.filter((x) => x && /^[0-9a-f]{16}$/.test(x.id) && typeof x.label === "string").map((x) => ({ id: x.id, label: x.label, savedOn: String(x.savedOn ?? "") })) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** This device's list first (newest saves on top), then committed trips it doesn't have yet. */
+export function mergeRefs(local: SavedRef[], repo: SavedRef[]): SavedRef[] {
+  const committed = new Set(repo.map((r) => r.id));
+  const have = new Set(local.map((r) => r.id));
+  return [...local.map((r) => ({ ...r, inRepo: committed.has(r.id) })), ...repo.filter((r) => !have.has(r.id)).map((r) => ({ ...r, inRepo: true }))];
 }
 
 // ---- alert line ----------------------------------------------------------------------------------
@@ -219,8 +243,8 @@ export function detailHtml(m: DetailModel): string {
   const title = esc(f?.spec.label ?? m.ref.label);
   if (!f) {
     return `<div class="tb-detail"><div class="tb-top"><div class="tb-tblock"><h2 class="tb-rtitle">${title}</h2><span class="tb-status pending">${esc(st.text)}</span></div>${close}</div>
-      <div class="footnote muted">Once you commit the file on GitHub, the nightly prices it and this fills in.</div>
-      <div class="tb-actions">${extLink(fileUrl(m.ref.id, "view"), "Open file on GitHub ↗", "link small")}<button type="button" class="link small" data-tb="forget" data-id="${esc(m.ref.id)}">Remove from this list</button></div></div>`;
+      <div class="footnote muted">${m.ref.inRepo ? "The file is committed. The next fare pull prices it and this fills in." : "Once you commit the file on GitHub, the nightly prices it and this fills in."}</div>
+      <div class="tb-actions">${extLink(fileUrl(m.ref.id, "view"), "Open file on GitHub ↗", "link small")}${m.ref.inRepo ? "" : `<button type="button" class="link small" data-tb="forget" data-id="${esc(m.ref.id)}">Remove from this list</button>`}</div></div>`;
   }
   const best = f.result.best;
   const line = m.draftAlert ?? alertLine(f);

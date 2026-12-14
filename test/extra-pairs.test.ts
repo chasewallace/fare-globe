@@ -45,10 +45,10 @@ describe("extra pairs file", () => {
     expect(loadExtraPairs(file({ enabled: false, groups: [{ label: "x", cities: ["MAD", "RAK"] }] }))).toEqual([]);
   });
 
-  it("the committed file is valid, off, and holds Chase's Madrid, Morocco and Namibia group", () => {
+  it("the committed file is valid, on, and holds Chase's Madrid, Morocco and Namibia group", () => {
     const f = JSON.parse(readFileSync(resolve(__dirname, "../data/extra-pairs.json"), "utf8"));
     expect(checkExtraPairs(f)).toEqual([]);
-    expect(f.enabled).toBe(false);
+    expect(f.enabled).toBe(true);
     expect(expandGroups(f.groups)).toHaveLength(12);
   });
 });
