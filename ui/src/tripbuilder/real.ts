@@ -103,7 +103,11 @@ const dayDiff = (a: ISODate, b: ISODate) => Math.round((Date.parse(b) - Date.par
 
 /** Price a spec; if nothing real fits, the closest real trip outside the dates, marked as shifted. */
 export function priceWithFallback(spec: TripSpec, legs: LegSource, real: Pick<RealPlaces, "index">, today: ISODate): TripResult {
-  const exact = enginePrice(spec, legs, real.index, today);
+  const raw = enginePrice(spec, legs, real.index, today);
+  // The engine keeps arrivals after today, but an overnight flight can still leave today: drop those too.
+  const upcoming = [raw.best, ...raw.alternatives].filter((x): x is Itinerary => !!x && x.legs[0].depart > today);
+  const kept = raw.best ? 1 + raw.alternatives.length : 0;
+  const exact: TripResult = upcoming.length === kept ? raw : { ...raw, best: upcoming[0] ?? null, alternatives: upcoming.slice(1) };
   if (exact.best) return exact;
   const asked = askedWindow(spec);
   if (!asked) return exact;

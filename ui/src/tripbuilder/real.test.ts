@@ -149,6 +149,16 @@ describe("real pricer", () => {
     expect(r.best?.legs[0].depart ?? "none").not.toBe(TODAY);
   });
 
+  it("drops an overnight trip that leaves today even when it lands tomorrow", () => {
+    // Lisbon is an overnight flight, so the engine sees it arrive on the 15th, inside the window.
+    const legs = memoryLegSource([rt("LIS", TODAY, "2026-12-21", 500), rt("LIS", "2026-12-16", "2026-12-23", 640)], ["WAS", "BWI"]);
+    const r = priceWithFallback(specOf("Lisbon in December for a week"), legs, real, TODAY);
+    expect(r.best?.legs[0].depart).toBe("2026-12-16");
+    expect([r.best, ...r.alternatives].every((x) => x!.legs[0].depart > TODAY)).toBe(true);
+    const only = priceWithFallback(specOf("Lisbon in December for a week"), memoryLegSource([rt("LIS", TODAY, "2026-12-21", 500)], ["WAS", "BWI"]), real, TODAY);
+    expect(only.best?.legs[0].depart ?? "none").not.toBe(TODAY);
+  });
+
   it("keeps the window out of the past when widening", () => {
     const s = widen(specOf("Paris Dec 20 for 4 days"), 45, TODAY);
     const seg = s.segments[0];
