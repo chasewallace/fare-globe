@@ -17,6 +17,7 @@
 .tb-entry {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 12px;
   margin: 8px 0 4px;
 }
@@ -970,5 +971,49 @@
   color: var(--l2);
 }
 .tb-wlabel {
+  font-size: 15px;
+}
+
+/* Wishlist (wishlist.ts) */
+.tb-wishform {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.tb-wishform .tb-field {
+  flex: 1;
+  min-height: 44px;
+}
+.tb-wish {
+  display: flex;
+  align-items: center;
+  border-top: 0.5px solid var(--tb-hair);
+}
+.tb-wopen {
+  flex: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  color: #fff;
+  text-align: left;
+}
+.tb-wopen[aria-disabled="true"] {
+  opacity: 0.6;
+}
+.tb-wdel {
+  width: 44px;
+  min-height: 44px;
+  color: var(--l2);
+  font-size: 20px;
+}
+.tb-wishes .tb-rr {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0;
+  font-size: 13px;
+}
+.tb-wishes .tb-rr b {
   font-size: 15px;
 }

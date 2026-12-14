@@ -7,6 +7,7 @@ import type { CachedLeg, TripResult } from "../../../src/tripbuilder/types";
 import { parseSentence, toSpec } from "./parse";
 import { buildRealPlaces, type TripGeo } from "./places-real";
 import { countryRows, makeRealPricer, monthStrip, priceWithFallback, stopsAlone, widen } from "./real";
+import { addWish, comboPlans, loadWishes, planWish, removeWish, watchSpec, wishesHtml, type WishStore } from "./wishlist";
 import { monthsHtml, regionHtml, shiftedText, stopsAloneHtml, waitingBody } from "./view";
 
 const TODAY = "2026-12-14";
@@ -206,5 +207,60 @@ describe("real pricer", () => {
     const html = stopsAloneHtml(rows, (c) => GEO.cities[c]?.[0] ?? c);
     expect(html).toContain("Each stop on its own, from DC and back");
     expect(html).not.toContain("$854");
+  });
+});
+
+describe("wishlist", () => {
+  const mem = (): WishStore => {
+    const m: Record<string, string> = {};
+    return { getItem: (k) => m[k] ?? null, setItem: (k, v) => void (m[k] = v) };
+  };
+
+  it("keeps wishes on the device, without duplicates", () => {
+    const st = mem();
+    addWish("Morocco between Mar 1 and May 31", TODAY, st, "a");
+    addWish("Lisbon in March", TODAY, st, "b");
+    addWish("morocco between mar 1 and may 31", TODAY, st, "c");
+    expect(loadWishes(st).map((w) => w.id)).toEqual(["b", "c"]);
+    expect(removeWish("b", st).map((w) => w.id)).toEqual(["c"]);
+  });
+
+  it("reads a wish as one place with dates, and says why when it can't", () => {
+    const ok = planWish({ id: "a", sentence: "Morocco between Mar 1 and May 31", addedOn: TODAY }, real.lookup, TODAY);
+    expect(ok.spec?.segments).toHaveLength(1);
+    expect(ok.chip?.window).toMatchObject({ from: "2027-03-01", to: "2027-05-31" });
+    expect(planWish({ id: "b", sentence: "Atlantis in June", addedOn: TODAY }, real.lookup, TODAY).problem).toMatch(/Atlantis/);
+    expect(planWish({ id: "c", sentence: "Lisbon in March then Rome for 4 days", addedOn: TODAY }, real.lookup, TODAY).problem).toBe("One place per wish");
+  });
+
+  it("combines wishes whose dates overlap, and offers one more stop for each", () => {
+    const w = (id: string, sentence: string) => planWish({ id, sentence, addedOn: TODAY }, real.lookup, TODAY);
+    const plans = [w("m", "Morocco between Mar 1 and May 31"), w("l", "Lisbon in March for 5 days"), w("r", "Rome in August")];
+    const combos = comboPlans(plans, real.lookup, TODAY);
+    const pairs = combos.filter((c) => c.kind === "pair").map((c) => c.label);
+    expect(pairs).toEqual(expect.arrayContaining(["Morocco then Lisbon", "Lisbon then Morocco"]));
+    expect(pairs.some((l) => l.includes("Rome"))).toBe(false); // August doesn't overlap
+    expect(combos.filter((c) => c.kind === "plus-one")).toHaveLength(3);
+    for (const c of combos) expect(c.spec.segments.length).toBe(2);
+  });
+
+  it("watches a wish as the wish plus one more stop, so the nightly pulls routes out of it", () => {
+    const p = planWish({ id: "m", sentence: "Morocco between Mar 1 and May 31", addedOn: TODAY }, real.lookup, TODAY);
+    const spec = watchSpec(p, real.lookup, TODAY)!;
+    expect(spec).toMatchObject({ watch: true, label: "Morocco plus one more stop" });
+    expect(spec.segments.map((x) => x.kind)).toEqual(["anchor", "explore"]);
+  });
+
+  it("only shows a combination the engine priced whole, and never passes off a trip outside the dates", () => {
+    const p = planWish({ id: "m", sentence: "Morocco between Mar 1 and May 31", addedOn: TODAY }, real.lookup, TODAY);
+    const legs = memoryLegSource([rt("RAK", "2027-01-13", "2027-01-19", 464)], ["WAS", "BWI"]);
+    const shifted = priceWithFallback(p.spec!, legs, real, TODAY);
+    expect(shifted.shifted).toBeDefined();
+    const combos = comboPlans([p], real.lookup, TODAY).map((plan) => ({ plan, priced: { state: "done" as const, result: priceWithFallback(plan.spec, legs, real, TODAY) } }));
+    const html = wishesHtml({ plans: [p], priced: { m: { state: "done", result: shifted } }, combos, draft: "", name: (c) => c });
+    const flat = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    expect(flat).toContain("Not in these dates closest $464");
+    expect(flat).toContain("No real fares link these places yet.");
+    expect(flat).toContain("Morocco plus one more stop Watch");
   });
 });

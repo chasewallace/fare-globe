@@ -302,7 +302,7 @@ export function builderHtml(m: BuilderModel): string {
     ${
       chips.length
         ? `<ol class="tb-chips"><li class="tb-origin" aria-hidden="true"><span class="tb-node origin"></span></li>${chips.map((c, i) => chipHtml(c, i, m.homeOff, m.editing)).join("")}</ol>`
-        : `<div class="tb-tips">Anchors are fixed dates. Free days explore a region. You always end at home in DC.</div>`
+        : `<div class="tb-tips">Type a place and when: “Lisbon in March”, “Morocco any time”, “Tokyo Feb 10 for a week then Japan for 5 days”. You always end at home in DC. <button type="button" class="link small" data-tb="wishes">Wishlist ›</button></div>`
     }
     <form class="tb-composer" data-tb="form">
       <textarea class="tb-field" data-tb="field" rows="3" placeholder="${esc(PLACEHOLDER)}" autocapitalize="sentences" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Describe the trip">${esc(
