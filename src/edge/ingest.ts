@@ -7,6 +7,8 @@ import type { DB } from "../db";
 import { LIMIT, requestFor, sourceOf } from "../fetchers";
 import type { Geo } from "../geo";
 import { recordHistory } from "../history";
+import { MARKET } from "../config";
+import { checkedNonDc, loadNonDcCells, nonDcRequest, saveNonDcCells, type NonDcCell } from "../nondc";
 import { fromLatest, fromPricesForDates } from "../normalize";
 import { applyResult } from "../planner";
 import { checked, loadCells, markCountriesChecked, saveCells, sweepCell, type Cell } from "../search";
@@ -44,6 +46,8 @@ export async function ingestRawPulls(d: DB, geo: Geo, raws: RawPull[]): Promise<
   for (const kind of ["sweep", "fill", "return"] as const) for (const [k, c] of await loadCells(d, kind)) cells.set(k, c);
   const touchedRoutes = new Map<string, RouteState>();
   const touchedCells = new Map<string, Cell>();
+  let nonDcCells: Map<string, NonDcCell> | null = null; // loaded on the first non-DC answer
+  const touchedNonDc = new Map<string, NonDcCell>();
   const faresByDay = new Map<string, Fare[]>();
   const callsByDay = new Map<string, number>();
   const countryCalls = new Map<string, Map<string, number>>(); // pulled_at -> country -> calls (fill cells only)
@@ -75,6 +79,20 @@ export async function ingestRawPulls(d: DB, geo: Geo, raws: RawPull[]): Promise<
       continue;
     }
     const at = Date.parse(raw.pulled_at);
+    if (job.type === "nondc") {
+      // Same parse and filter as src/nondc.ts pullNonDc: one-way rows only, source "nondc".
+      const req = nonDcRequest(job.cell);
+      const ctx = { market: MARKET, pulledAt: raw.pulled_at, source: "nondc" as const, cityCode: geo.cityCode };
+      const fares = (req.parse === "pfd" ? fromPricesForDates(rows, ctx) : fromLatest(rows, ctx)).filter((f) => f.returnDate === null);
+      if (rows.length >= LIMIT) res.truncated++;
+      res.ok++;
+      res.fares += fares.length;
+      (faresByDay.get(day) ?? faresByDay.set(day, []).get(day)!).push(...fares);
+      nonDcCells ??= await loadNonDcCells(d);
+      const cur = touchedNonDc.get(job.cell.key) ?? nonDcCells.get(job.cell.key) ?? job.cell;
+      touchedNonDc.set(cur.key, checkedNonDc(cur, fares, at));
+      continue;
+    }
     const route = jobRoute(job);
     const req = requestFor(route);
     const ctx = { pulledAt: raw.pulled_at, cityCode: geo.cityCode, market: route.market, source: sourceOf(route) };
@@ -107,6 +125,7 @@ export async function ingestRawPulls(d: DB, geo: Geo, raws: RawPull[]): Promise<
   }
   await db.saveRoutes(d, [...touchedRoutes.values()]);
   await saveCells(d, [...touchedCells.values()]);
+  if (touchedNonDc.size) await saveNonDcCells(d, [...touchedNonDc.values()], geo);
   for (const [at, m] of [...countryCalls].sort()) await markCountriesChecked(d, m, at);
   for (const [day, n] of callsByDay) await db.addToLedger(d, day, n, 0, new Date().toISOString());
   return res;
