@@ -32,6 +32,8 @@ export interface RouteNode {
   lng: number;
   label?: string;
   n?: number; // numbered disc (chains)
+  /** extra class on the dot, e.g. "node-you" / "node-answer" (Landfall) */
+  cls?: string;
 }
 
 export interface RouteDraw {
@@ -463,7 +465,7 @@ export class GlobeView {
     );
     this.routeEls = (route?.nodes ?? []).map((n, i) => {
       const el = document.createElement("div");
-      el.className = n.n ? "node node-num" : "node";
+      el.className = (n.n ? "node node-num" : "node") + (n.cls ? ` ${n.cls}` : "");
       if (n.n) el.textContent = String(n.n);
       if (n.label) {
         const lab = document.createElement("span");

@@ -45,6 +45,8 @@ import {
 } from "./visited";
 import { beenThereCount, beenThereSet, withBeenThere } from "./twists/been-there";
 import { mountTwists } from "./twists/ui";
+import { createLandfall } from "./landfall";
+import { exploreHtml } from "./explore";
 
 // ---- flags (?flags=-visa,-chains) -----------------------------------------------------------------
 applyFlagParam(new URLSearchParams(location.search).get("flags"), FLAGS); // one list: src/flags.ts
@@ -77,6 +79,7 @@ type Card =
   | ({ kind: "antipode" } & AntipodeModel)
   | { kind: "state"; st: string }
   | { kind: "trip" }
+  | { kind: "game" }
   | null;
 
 
@@ -124,6 +127,7 @@ const statesOn = () => FLAGS.usStates && !!statesGeo;
 
 const globeOptions: GlobeViewOptions = {
   onTap: (lat, lng) => {
+    if (state.card?.kind === "game") return landfall.tap(lat, lng);
     if (!world) return;
     const st = statesOn() ? stateAt(statesGeo!, lng, lat) : null;
     if (st) return openState(st);
@@ -132,7 +136,7 @@ const globeOptions: GlobeViewOptions = {
     else if (state.card) closeCard();
   },
   onPillTap: (cc) => (cc.startsWith("US-") ? openState(cc.slice(3)) : openCountry(cc)),
-  onAntipode: () => openAntipode(),
+  onAntipode: () => (state.card?.kind === "game" ? landfall.tap(ANTIPODE.lat, ANTIPODE.lng) : openAntipode()),
   onEdgeChip: () => {
     const c = state.card;
     if (c?.kind === "country") flyToCountry(c.cc);
@@ -194,7 +198,7 @@ function highlighted(): Set<string> {
   const c = state.card;
   if (!c) return new Set();
   if (c.kind === "country") return new Set([c.cc]);
-  if (c.kind === "state" || c.kind === "trip") return new Set();
+  if (c.kind === "state" || c.kind === "trip" || c.kind === "game") return new Set();
   return new Set(["AU"]);
 }
 
@@ -304,6 +308,8 @@ function styleFor(): (cc: string) => CountryStyle {
   const cutoff = overlay ? cheapCutoff(prices) : null;
   const hl = highlighted();
   const mode = state.card?.kind ?? null;
+  // Landfall: one neutral land colour, so the globe shows borders and nothing else.
+  if (mode === "game") return () => ({ fill: withAlpha("#8e9aaf", 0.34), hatch: false, outline: null });
   return (cc) => {
     const fare = NOT_A_DESTINATION.has(cc) ? null : map.get(cc)?.fare ?? null;
     let alpha = fare ? 0.58 : 0.4;
@@ -342,7 +348,7 @@ const PILL_OFFSETS: Record<string, [number, number]> = { IS: [24, -40], MX: [38,
 
 function updatePills() {
   const g = state.globe;
-  if (!g || !world || state.card?.kind === "trip") {
+  if (!g || !world || state.card?.kind === "trip" || state.card?.kind === "game") {
     globe.setPills([]);
     return;
   }
@@ -411,12 +417,15 @@ function render() {
       cached: state.cached,
       fixtures: usingFixtures(),
     });
-    if (FLAGS.leaderboard && state.view === "anywhere") bodyEl.querySelector(".seg-trip")?.insertAdjacentHTML("afterend", board.entryHtml());
+    // Entry chips (Landfall, Countries per dollar) under the source line on the Anywhere list.
+    if (state.view === "anywhere") bodyEl.querySelector(".meta")?.insertAdjacentHTML("afterend", exploreHtml({ landfall: FLAGS.landfall ? landfall.chipText() : null, leaderboard: FLAGS.leaderboard }));
   } else if (c.kind === "country") {
     const extraHtml = FLAGS.dateGrid ? gridSectionHtml(c.cc, state.dates ? { depart: state.dates.d, return: state.dates.r } : null) : "";
     bodyEl.innerHTML = countryHtml({ ...c, globeFare: globeFareFor(c.cc), noWayHome: noWayHomeFor(c.cc), dated: datedFor(c.cc), extraHtml });
   } else if (c.kind === "state") {
     bodyEl.innerHTML = stateHtml({ st: c.st, doc: state.statesDoc, shown: statesShown().get(c.st) ?? null, filter: state.dates, loading: state.statesLoading });
+  } else if (c.kind === "game") {
+    bodyEl.innerHTML = landfall.html();
   } else if (c.kind === "trip") {
     bodyEl.innerHTML = `<div class="tb">${tripBuilder.html()}</div>`;
   } else {
@@ -511,6 +520,7 @@ function datedFor(cc: string) {
 
 async function openCountry(cc: string, opts: { fly?: boolean } = {}) {
   cc = toIso2(cc) ?? cc;
+  if (state.card?.kind === "game") landfall.hide();
   if (!state.card) state.savedPov = globe.g.pointOfView();
   const model: CountryModel = {
     cc,
@@ -654,6 +664,7 @@ function flyToCountry(cc: string, fly = true) {
 function closeCard() {
   const c = state.card;
   if (!c) return;
+  if (c.kind === "game") landfall.hide();
   state.card = null;
   globe.setRoute(null);
   sheet.setHalfHeight(400);
@@ -664,6 +675,49 @@ function closeCard() {
   updateRotation();
   if (state.savedPov) globe.flyTo(state.savedPov.lat, state.savedPov.lng, state.savedPov.altitude);
   state.savedPov = null;
+}
+
+// ---- Landfall, the daily geography game (FLAGS.landfall) ------------------------------------------
+const landfall = createLandfall({
+  storage: safeStorage,
+  render: () => state.card?.kind === "game" && render(),
+  toast: (t) => toast(t),
+  draw: (r) => globe.setRoute(r),
+  fit: (pts) => globe.fit(pts, 900, 1.15),
+  flyTo: (lat, lng) => globe.flyTo(lat, lng, globe.defaultAltitude()),
+  fareFor: (cc) => shownFor(state.globe?.countries[cc]).fare,
+  countryAt: (lat, lng) => (world ? countryAt(world, lng, lat) : null),
+  share: async (text) => {
+    try {
+      if (navigator.share) {
+        await navigator.share({ text });
+        return "shared";
+      }
+    } catch (e) {
+      if ((e as DOMException)?.name === "AbortError") return "shared";
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      return "copied";
+    } catch {
+      return "failed";
+    }
+  },
+});
+
+function openLandfall() {
+  if (!FLAGS.landfall) return;
+  if (state.card?.kind === "game") return;
+  if (!state.card) state.savedPov = globe.g.pointOfView();
+  else globe.setRoute(null);
+  state.card = { kind: "game" };
+  sheet.setHalfHeight(340);
+  sheet.snap("half");
+  repaint();
+  updatePills();
+  updateRotation();
+  landfall.show();
+  render();
 }
 
 // ---- trip builder (FLAGS.tripBuilder, off by default) ------------------------------------------------
@@ -706,7 +760,11 @@ bodyEl.addEventListener("click", (e) => {
   const t = (e.target as HTMLElement).closest<HTMLElement>("[data-action]");
   if (!t) return;
   const a = t.dataset.action;
+  if (state.card?.kind === "game" && landfall.onAction(a)) return;
   switch (a) {
+    case "landfall":
+      openLandfall();
+      break;
     case "plan-trip":
     case "saved-trips":
       if (!FLAGS.tripBuilder) return;
@@ -962,6 +1020,7 @@ async function boot() {
   // Deep link: #/country/PT
   const m = location.hash.match(/^#\/country\/([A-Za-z]{2,3})$/);
   if (m) openCountry(m[1]);
+  else if (location.hash === "#/landfall") openLandfall();
 }
 /** Backlog twists (FLAGS.twists, off by default): surprise me + weekend escapes buttons. */
 function mountTwistsUi() {
