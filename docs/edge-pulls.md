@@ -1,8 +1,9 @@
 # Edge pulls: a free Cloudflare Worker pulls, Vercel rebuilds
 
 Status (Dec 14): built and tested here, **off**. Nothing runs until Chase does the setup below. Picked by the
-architecture debate of Dec 13-14 (the plan doc has the arguments). Replaces the GitHub Actions nightly, which
-stopped when the account's Actions minutes ran out.
+architecture debate of Dec 13-14 (the plan doc has the arguments). Replaces the whole GitHub Actions nightly
+(pulls, dates pull, daytime re-checks, rare-find and saved-trip alerts), which stopped when the account's
+Actions minutes ran out. With this on, the GitHub workflows can stay off for good.
 
 ## What it does
 
@@ -15,21 +16,51 @@ stopped when the account's Actions minutes ran out.
   Vercel deploy hook. At most 6 rebuilds a UTC day. A daily cron at 00:20 UTC rebuilds once more so each new
   UTC day gets its plan.
 - The Vercel build (`DATA_SOURCE=d1`, `scripts/vercel-build.sh`) copies D1 into SQLite, files the answers into
-  fares exactly as the nightly did, exports `public/api` the same way, plans the rest of today's calls (planner
-  routes, then return legs, then the fill), and writes only the changed rows back to D1. The build never calls
+  fares exactly as the nightly did, exports `public/api` the same way, runs the nightly's two alert steps on the
+  fresh data (below), plans the rest of today's calls, and writes only the changed rows back to D1. The build never calls
   Travelpayouts and needs no Travelpayouts token. If anything fails, the build fails and Vercel keeps the last
   good site.
 - The first build seeds D1 from the committed `data/antipode.sqlite`, so nothing is lost.
+
+- Each build plans in the nightly's order, all inside the one 850 for the UTC day:
+  1. daytime re-checks of the cheapest trips (the old 3-a-day refresh run), only when `DATES_REFRESH` is `true`
+     in Vercel: up to 60 a build and 180 a day, each cell at most every 5 hours;
+  2. planner routes;
+  3. saved-trip and wishlist hops (below);
+  4. the dates pull (dense month sweeps and per-route date fills), when `DATES_PULL.enabled` is on in
+     `src/config.ts`, as the nightly: up to 300 a day;
+  5. return legs, then the fill with whatever is left.
+  Calls the Worker already made today count against each step's own cap, so rebuilds never plan a step twice.
+- Alerts: every production build runs the rare-find check (`scripts/alerts.ts`) and the saved-trip watch
+  (`scripts/trip-watch.ts`, which also writes `public/api/trips/`), just as the nightly did after its pull. Both
+  send only when `ALERTS_ENABLED` is `true` and `NTFY_TOPIC` is set in Vercel. Running them up to 7 times a
+  day sends nothing twice: a fare already seen is not new again, and a trip alerts at most once a day. Their
+  memory (`alert_finds`, `alert_observations`, `trip_watch`) lives in D1 (`migrations/0007_alerts.sql`). An
+  alert error is logged and never fails the build.
+- Preview builds (pull requests) read D1 with `--dry-run`: they show today's fares but write nothing back,
+  plan nothing and send no alerts. Only the production build does.
 
 - The plan also covers the non-DC pull the nightly ran between phase 1 and the fill: saved trips' route needs
   (`trips/`, through the trip engine) and wishlist hop pairs (`data/extra-pairs.json`, when it says `enabled`),
   under the same cap for the UTC day (120 calls with saved trips or pairs). Cells checked today and non-DC calls
   the Worker already claimed count against it. Edit the pairs file and push: the next build picks it up.
 
-What it does not do yet: the dates pull still only runs in the old nightly (`scripts/export-snapshot.ts`), and
-NONDC's own Hawaii origins (off by default) are planned only if `NONDC.enabled` is turned on; rare-find and
-trip-watch alerts are not sent from the build. Live checks
+NONDC's own Hawaii origins (off by default) are planned only if `NONDC.enabled` is turned on. Live checks
 (`api/verify.ts`) are separate and unchanged.
+
+## Dry run (no keys, no account)
+
+`npm run edge:dry-run` runs the whole thing for one simulated UTC day in about 10 seconds: the Worker's real cron
+handler every 10 minutes plus the 00:20 backstop, and the real build each time the Worker fires the hook. D1 is
+a SQLite file behind a fake Cloudflare API (`scripts/lib/fake-d1.ts`). There are no recorded raw Travelpayouts
+responses, so each Travelpayouts URL is answered from the real fares in `data/antipode.sqlite` reshaped into that
+endpoint's answer (`scripts/lib/tp-replay.ts`); nothing is invented. The deploy hook and ntfy are captured, never
+sent. It exits 1 if a rule breaks: over 850 calls a day, over 6 hook builds, the token in a URL, any host other
+than Travelpayouts, the hook and ntfy, or a step over its own cap. Options: `--hours 6`, `--no-dates`,
+`--no-refresh`, `--no-alerts`, `--no-wishlist`. The report is in `.edge-dry-run/report.json`.
+
+Dec 14 run (dates on, re-checks on, wishlist on): 145 Worker runs, 850 calls (180 re-checks, 255 planner routes,
+12 wishlist hops, 300 dates, 100 return legs, 3 fill), 5 hook builds plus the backstop, every rule held.
 
 Result for Chase: prices pulled through the day instead of once a night, and on the site within about 3 hours
 of being pulled, up to 6 times a day, for $0. The Travelpayouts quotes themselves are still cached answers,
@@ -50,7 +81,11 @@ You need a free Cloudflare account. Run these in the repo on your PC (Node 22).
    Redeploy. The build log should say "D1 has no fares yet: seeding" and "plan YYYY-MM-DD: ... queued".
 6. Vercel, Settings, Git, Deploy Hooks: create one for `main`, copy its URL, then
    `npx wrangler secret put DEPLOY_HOOK_URL` and paste it.
-7. In `wrangler.toml` set `EDGE_ENABLED = "true"`, then `npx wrangler deploy`.
+7. Optional, same place as step 5: `DATES_REFRESH` = `true` for the daytime re-checks, and `ALERTS_ENABLED` =
+   `true` plus `NTFY_TOPIC` = your ntfy topic for rare-find and saved-trip pings (the same values the GitHub
+   workflow used).
+8. Before turning it on, `npm run edge:dry-run` should end with "edge dry run OK".
+9. In `wrangler.toml` set `EDGE_ENABLED = "true"`, then `npx wrangler deploy`.
 
 Check: `npx wrangler tail` shows one line per run with the calls sent; within about 3 hours Vercel shows a
 deployment started by the hook.
@@ -76,4 +111,6 @@ counts and together could pass the daily cap.
 
 `src/edge/pull.ts` (Worker batch and rebuild rule), `src/worker.ts`, `wrangler.toml`, `src/edge/ingest.ts`,
 `src/edge/plan.ts`, `src/edge/jobs.ts`, `scripts/build-edge.ts`, `scripts/lib/d1-rest.ts`,
-`scripts/vercel-build.sh`, `migrations/0006_edge.sql`, `test/edge.test.ts` (end to end against a fake D1).
+`scripts/vercel-build.sh`, `migrations/0006_edge.sql`, `migrations/0007_alerts.sql`, `scripts/edge-dry-run.ts`,
+`scripts/lib/fake-d1.ts`, `scripts/lib/tp-replay.ts`, `test/edge.test.ts` and `test/edge-full.test.ts` (end to end
+against a fake D1).

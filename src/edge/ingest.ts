@@ -43,7 +43,7 @@ export async function ingestRawPulls(d: DB, geo: Geo, raws: RawPull[]): Promise<
   if (!raws.length) return res;
   const routes = new Map((await db.loadRoutes(d)).map((r) => [r.key, r]));
   const cells = new Map<string, Cell>();
-  for (const kind of ["sweep", "fill", "return"] as const) for (const [k, c] of await loadCells(d, kind)) cells.set(k, c);
+  for (const kind of ["sweep", "fill", "return", "dates"] as const) for (const [k, c] of await loadCells(d, kind)) cells.set(k, c);
   const touchedRoutes = new Map<string, RouteState>();
   const touchedCells = new Map<string, Cell>();
   let nonDcCells: Map<string, NonDcCell> | null = null; // loaded on the first non-DC answer

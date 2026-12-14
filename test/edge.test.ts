@@ -19,6 +19,7 @@ import { loadCells } from "../src/search";
 import type { RouteState } from "../src/types";
 import { onCron, BACKSTOP_CRON } from "../src/worker";
 import { sqliteD1 } from "./helpers/sqlite-d1";
+import { fakeD1 } from "../scripts/lib/fake-d1";
 
 const geo = createGeo();
 const TOKEN = "FAKE_edge_token_not_real_zzz";
@@ -343,24 +344,6 @@ describe("edge pulls: D1 over REST", () => {
     expect(() => d1Rest({ accountId: "nope", databaseId: "x", token: TOKEN })).toThrow();
   });
 });
-
-/** Fake Cloudflare D1 REST API over a SQLite file: runs each posted statement and answers like the real API. */
-function fakeD1(path: string) {
-  const db = new DatabaseSync(path);
-  let statements = 0;
-  const fetchImpl = (async (_url: string, init: RequestInit) => {
-    const { sql, params } = JSON.parse(String(init.body));
-    statements++;
-    try {
-      const results = db.prepare(sql).all(...(params ?? []));
-      return new Response(JSON.stringify({ success: true, errors: [], result: [{ success: true, results, meta: {} }] }));
-    } catch (e) {
-      return new Response(JSON.stringify({ success: false, errors: [{ code: 7500, message: (e as Error).message }], result: [] }), { status: 400 });
-    }
-  }) as unknown as typeof fetch;
-  const rest = d1Rest({ accountId: "f".repeat(32), databaseId: "11111111-2222-3333-4444-555555555555", token: "FAKE_cf_token", fetchImpl, sleep: async () => {} });
-  return { db, rest, get statements() { return statements; } };
-}
 
 describe.skipIf(!existsSync(new URL("../data/antipode.sqlite", import.meta.url)))("edge pulls: two builds and a day of Worker runs, end to end", () => {
   it("seeds D1, plans, the Worker pulls, the next build files the answers and replans", async () => {

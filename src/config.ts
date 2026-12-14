@@ -53,6 +53,9 @@ export const EDGE = {
   cronMinutes: 10,
   backoffMinutes: 30,
   hook: { minPulls: 24, minHours: 3, maxPerDay: 6 },
+  /** daytime re-checks of the cheapest trips (the dates phase in refresh mode), on when DATES_REFRESH is "true"
+   *  in the build's environment: at most 60 a build and 180 a UTC day, as the three GitHub refresh runs did */
+  refresh: { perBuild: 60, maxPerDay: 180 },
 } as const;
 
 /**
