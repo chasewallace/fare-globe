@@ -44,7 +44,8 @@ export function activeMonth(f: DateFilter | null): string | null {
 }
 
 /** "Dec 26" */
-export const monthLabel = (ym: string) => `${MONTHS[+ym.slice(5, 7) - 1]} ${ym.slice(2, 4)}`;
+/** "Jan ’27": the apostrophe keeps the year from reading as a day of the month ("Jan 27"). */
+export const monthLabel = (ym: string) => `${MONTHS[+ym.slice(5, 7) - 1]} ’${ym.slice(2, 4)}`;
 
 export interface MonthChip {
   ym: string;
