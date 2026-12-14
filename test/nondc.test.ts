@@ -184,7 +184,7 @@ describe("export with the non-DC phase (synthetic API)", () => {
     const dir = mkdtempSync(join(tmpdir(), "antipode-nondc-export-"));
     const db = join(dir, "a.sqlite");
     const api = syntheticApi(); // non-DC origins all come back empty here
-    const r = await runExport({ dbPath: db, outDir: join(dir, "api"), maxCalls: 850, pull: true, nondc: true, token: TOKEN, fetchImpl: api.fetchImpl, clientClock: api.clientClock, now: () => NOW, log: () => {} });
+    const r = await runExport({ dbPath: db, outDir: join(dir, "api"), maxCalls: 850, pull: true, nondc: true, token: TOKEN, fetchImpl: api.fetchImpl, clientClock: api.clientClock, now: () => NOW, log: () => {}, extraPairsPath: null });
     expect(r.nondc).toBeDefined();
     const nondcUrls = api.urls.filter((u) => !["WAS", "BWI"].includes(u.searchParams.get("origin") ?? "") && !["WAS", "BWI"].includes(u.searchParams.get("destination") ?? ""));
     expect(nondcUrls.length).toBe(r.nondc!.requests);
@@ -211,7 +211,7 @@ describe("export with the non-DC phase (synthetic API)", () => {
     expect(parseArgs(["--no-nondc"]).nondc).toBe(false);
     const dir = mkdtempSync(join(tmpdir(), "antipode-nondc-off-"));
     const api = syntheticApi();
-    const r = await runExport({ dbPath: join(dir, "a.sqlite"), outDir: join(dir, "api"), maxCalls: 120, pull: true, token: TOKEN, fetchImpl: api.fetchImpl, clientClock: api.clientClock, now: () => NOW, log: () => {} });
+    const r = await runExport({ dbPath: join(dir, "a.sqlite"), outDir: join(dir, "api"), maxCalls: 120, pull: true, token: TOKEN, fetchImpl: api.fetchImpl, clientClock: api.clientClock, now: () => NOW, log: () => {}, extraPairsPath: null });
     expect(r.nondc).toBeUndefined();
   });
 });

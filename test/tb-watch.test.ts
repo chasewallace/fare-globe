@@ -343,7 +343,7 @@ describe("nightly export with saved trips", () => {
       }
       return api.fetchImpl(url, init);
     }) as typeof fetch;
-    const base = { dbPath: join(dir, "db.sqlite"), outDir: join(dir, "api"), maxCalls: 850, pull: true, token: TOKEN, fetchImpl, clientClock: api.clientClock, now: () => NOW, log: () => {} };
+    const base = { dbPath: join(dir, "db.sqlite"), outDir: join(dir, "api"), maxCalls: 850, pull: true, token: TOKEN, fetchImpl, clientClock: api.clientClock, now: () => NOW, log: () => {}, extraPairsPath: null };
     return { dir, tripsDir, away, base };
   }
   const needs: RouteNeed[] = [

@@ -4,9 +4,10 @@
 //  - places.json: IATA code -> [lat, lon, countryCode] from data/geo.json (for arcs and layovers)
 //  - trip-geo.json: trip builder place names (cities, airports -> city, countries with region), read when the
 //    planner opens (ui/src/tripbuilder/places-real.ts)
+//  - saved-trips.json: id, label and date of each committed trips/<id>.json, for the planner's Trips list
 //  - textures/standard-{2048,4096}.jpg copied from design/
 // Run automatically by `npm run dev` and `npm run build`.
-import { readFileSync, writeFileSync, mkdirSync, copyFileSync, existsSync, statSync } from "node:fs";
+import { readFileSync, readdirSync, writeFileSync, mkdirSync, copyFileSync, existsSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
@@ -93,6 +94,24 @@ writeFileSync(join(out, "places.json"), JSON.stringify(places));
     regionCities[cc] = [...new Set([...hot, ...(commercial[cc]?.cities ?? [])])].slice(0, 12);
   }
   writeFileSync(join(out, "trip-geo.json"), JSON.stringify({ cities, airports, countries, commercial: regionCities }));
+}
+
+// 2b. Saved trips committed to the repo (trips/<id>.json), so the planner's Trips list shows them on every
+// device, not only the one that saved them (spec §6.1). Only id, label and createdOn leave the file. The site is
+// behind Vercel Authentication, which the spec names as the way to allow a listing.
+{
+  const dir = join(root, "trips");
+  const saved = [];
+  for (const f of existsSync(dir) ? readdirSync(dir).filter((n) => n.endsWith(".json")).sort() : []) {
+    try {
+      const t = JSON.parse(readFileSync(join(dir, f), "utf8"));
+      if (/^[0-9a-f]{16}$/.test(t?.id) && f === `${t.id}.json` && typeof t.label === "string")
+        saved.push({ id: t.id, label: t.label.slice(0, 120), savedOn: /^\d{4}-\d{2}-\d{2}$/.test(t.createdOn) ? t.createdOn : "" });
+    } catch {
+      console.log(`prepare: trips/${f} skipped (not valid JSON)`);
+    }
+  }
+  writeFileSync(join(out, "saved-trips.json"), JSON.stringify(saved));
 }
 
 // 3. Textures (only copy when changed)

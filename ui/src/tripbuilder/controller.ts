@@ -9,7 +9,7 @@ import { activePlaces, countryOf, loadTripFile, nameOf, NoPricerError, priceTrip
 import { parseTripAttr } from "../verify-live";
 import { FLAGS } from "../../../src/flags";
 import { blocking, monthWindow, parseSentence, statusText, toSpec, tripLabel, writeSentence, type Parsed } from "./parse";
-import { alertLine, detailHtml, forgetTrip, rememberTrip, saveUrl, savedRefs, stepAlert, tripJson, tripsListHtml, withAlert, type ListItem, type SavedRef } from "./saved";
+import { alertLine, detailHtml, forgetTrip, mergeRefs, rememberTrip, repoRefs, saveUrl, savedRefs, stepAlert, tripJson, tripsListHtml, withAlert, type ListItem, type SavedRef } from "./saved";
 import { addWish, comboPlans, loadWishes, planWish, removeWish, watchSpec, wishesHtml, type WishesModel } from "./wishlist";
 import { chosen, gridHtml, resultsHtml, routeCities, allItineraries, type ResultsModel } from "./view";
 
@@ -112,11 +112,13 @@ export class TripBuilder {
   }
 
   async openTrips() {
-    const refs = savedRefs();
+    let refs = savedRefs();
     this.screen = { kind: "trips", items: refs.map((ref) => ({ ref, file: null })), loading: true };
     this.host.route(null);
     this.host.sheet(520, "half");
     this.render();
+    refs = mergeRefs(refs, await repoRefs());
+    if (this.screen.kind !== "trips") return;
     const files = await Promise.all(refs.map((r) => loadTripFile(r.id)));
     if (this.screen.kind !== "trips") return;
     this.screen = { kind: "trips", items: refs.map((ref, i) => ({ ref, file: files[i] })), loading: false };
