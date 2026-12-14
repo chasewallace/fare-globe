@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildProgress, completeRoundTrips, historyCandidates, loadRecord, saveRecord, tripKm } from "../src/antipode-progress";
+import { buildProgress, completeTrips, historyCandidates, loadRecord, saveRecord, tripKm } from "../src/antipode-progress";
 import { apiFare } from "../src/export";
 import { createGeo } from "../src/geo";
 import type { Fare } from "../src/types";
@@ -27,14 +27,26 @@ const build = (fares: Fare[], prev = null as Parameters<typeof buildProgress>[0]
   buildProgress({ fares, geo, now: NOW, history, prev, toApi: (f) => apiFare(f, geo, NOW) });
 
 describe("antipode progress (export)", () => {
-  it("counts only round trips that leave from DC", () => {
-    const xs = completeRoundTrips([
+  it("counts only complete trips from DC: round trips and 2 tickets, never a bare one-way", () => {
+    const xs = completeTrips([
       fare({ destCity: "MEL", priceUsd: 1144 }),
-      fare({ destCity: "MEL", priceUsd: 600, returnDate: null }), // one-way
+      fare({ destCity: "MEL", priceUsd: 600, returnDate: null }), // one-way with no way home
       fare({ destCity: "MEL", priceUsd: 700, originCity: "NYC", originAirport: "JFK" }), // not DC
       fare({ destCity: "SYD", priceUsd: 1424, originCity: "BWI", originAirport: "BWI" }),
-    ]);
-    expect(xs.map((f) => f.destCity)).toEqual(["MEL", "SYD"]);
+    ], geo, NOW);
+    expect(xs.map((c) => `${c.kind}:${c.fares[0].destCity}`).sort()).toEqual(["round-trip:MEL", "round-trip:SYD"]);
+  });
+
+  it("a 2-ticket trip (real one-way out + real one-way home) counts, priced as the sum", () => {
+    const out = fare({ destCity: "PER", priceUsd: 700, returnDate: null, departDate: "2027-03-04" });
+    const home = fare({ originCity: "PER", originAirport: "PER", destCity: "WAS", destAirport: "IAD", priceUsd: 650, returnDate: null, departDate: "2027-03-14", foundAt: "2026-12-11T00:00:00.000Z" });
+    const { doc, record } = build([out, home, fare({ destCity: "MEL", priceUsd: 1144 })]);
+    expect(doc.closest).toMatchObject({ destAirport: "PER", price: 1350, depart: "2027-03-04", return: "2027-03-14", oneWay: false });
+    expect(doc.closest?.trip?.kind).toBe("two-one-ways");
+    expect(doc.closest?.trip?.pieces).toHaveLength(2);
+    expect(record).toMatchObject({ destCity: "PER", price: 1350, reachedOn: "2026-12-11" });
+    // the one-way out alone is not a trip
+    expect(build([out]).doc.closest).toBeNull();
   });
 
   it("measures a trip by its closest destination airport", () => {
