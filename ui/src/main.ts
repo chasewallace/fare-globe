@@ -47,6 +47,7 @@ import { beenThereCount, beenThereSet, withBeenThere } from "./twists/been-there
 import { mountTwists } from "./twists/ui";
 import { createLandfall } from "./landfall";
 import { exploreHtml } from "./explore";
+import { createDaysOff } from "./daysoff";
 
 // ---- flags (?flags=-visa,-chains) -----------------------------------------------------------------
 applyFlagParam(new URLSearchParams(location.search).get("flags"), FLAGS); // one list: src/flags.ts
@@ -107,6 +108,17 @@ const state = {
 let loadSeq = 0;
 /** Countries-per-dollar leaderboard (FLAGS.leaderboard), shown in place of the home view while open. */
 const board = createLeaderboard(() => render());
+/** Days-off planner (FLAGS.daysOff), shown in place of the home view while open, like the leaderboard. */
+const daysOff = createDaysOff({
+  countries: () => Object.keys(state.globe?.countries ?? {}).filter((cc) => !NOT_A_DESTINATION.has(cc)),
+  fixtures: () => usingFixtures(),
+  storage: safeStorage(),
+  render: () => !state.card && render(),
+  openTrip: (cc, d, r) => {
+    setDates({ d, r, flex: 0 });
+    openCountry(cc);
+  },
+});
 
 // ---- DOM ---------------------------------------------------------------------------------------
 const sheetEl = $("#sheet")!;
@@ -400,7 +412,9 @@ function updatePills() {
 // ---- rendering -----------------------------------------------------------------------------------
 function render() {
   const c = state.card;
-  if (!c && FLAGS.leaderboard && board.open) {
+  if (!c && FLAGS.daysOff && daysOff.open) {
+    bodyEl.innerHTML = daysOff.html();
+  } else if (!c && FLAGS.leaderboard && board.open) {
     bodyEl.innerHTML = board.html();
   } else if (!c) {
     bodyEl.innerHTML = homeHtml({
@@ -418,7 +432,7 @@ function render() {
       fixtures: usingFixtures(),
     });
     // Entry chips (Landfall, Countries per dollar) under the source line on the Anywhere list.
-    if (state.view === "anywhere") bodyEl.querySelector(".meta")?.insertAdjacentHTML("afterend", exploreHtml({ landfall: FLAGS.landfall ? landfall.chipText() : null, leaderboard: FLAGS.leaderboard }));
+    if (state.view === "anywhere") bodyEl.querySelector(".meta")?.insertAdjacentHTML("afterend", exploreHtml({ landfall: FLAGS.landfall ? landfall.chipText() : null, daysOff: FLAGS.daysOff, leaderboard: FLAGS.leaderboard }));
   } else if (c.kind === "country") {
     const extraHtml = FLAGS.dateGrid ? gridSectionHtml(c.cc, state.dates ? { depart: state.dates.d, return: state.dates.r } : null) : "";
     bodyEl.innerHTML = countryHtml({ ...c, globeFare: globeFareFor(c.cc), noWayHome: noWayHomeFor(c.cc), dated: datedFor(c.cc), extraHtml });
@@ -761,9 +775,13 @@ bodyEl.addEventListener("click", (e) => {
   if (!t) return;
   const a = t.dataset.action;
   if (state.card?.kind === "game" && landfall.onAction(a)) return;
+  if (a?.startsWith("do-") && !state.card && daysOff.open && daysOff.onAction(t)) return;
   switch (a) {
     case "landfall":
       openLandfall();
+      break;
+    case "days-off":
+      daysOff.show();
       break;
     case "plan-trip":
     case "saved-trips":
@@ -1021,6 +1039,7 @@ async function boot() {
   const m = location.hash.match(/^#\/country\/([A-Za-z]{2,3})$/);
   if (m) openCountry(m[1]);
   else if (location.hash === "#/landfall") openLandfall();
+  else if (location.hash === "#/days-off" && FLAGS.daysOff) daysOff.show();
 }
 /** Backlog twists (FLAGS.twists, off by default): surprise me + weekend escapes buttons. */
 function mountTwistsUi() {
