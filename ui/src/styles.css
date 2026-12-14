@@ -1312,3 +1312,66 @@ body.card-open .legend {
   font-size: 17px;
   line-height: 28px;
 }
+
+/* Anywhere by month (FLAGS.monthPicker, ui/src/when.ts): one scrolling row of month chips. */
+.mchips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  margin: 8px -16px 4px;
+  padding: 2px 16px 6px;
+  scrollbar-width: none;
+}
+.mchips::-webkit-scrollbar {
+  display: none;
+}
+.mchip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 16px;
+  background: var(--control);
+  color: var(--l1);
+  font-size: 14px;
+}
+.mchip.on {
+  background: var(--blue-fill);
+}
+.mchip.empty {
+  color: var(--l3);
+}
+.mc-n {
+  color: var(--l2);
+  font-size: 12px;
+}
+.mchip.on .mc-n {
+  color: var(--l1);
+}
+
+/* Live check on list rows (FLAGS.liveCheck): the fare's age in the sub line, a live search link under it. */
+.row-age {
+  color: var(--seen);
+  font-size: 12px;
+}
+.has-live {
+  display: flex;
+  flex-direction: column;
+}
+.row-live {
+  align-self: flex-end;
+  margin: -6px 12px 8px 0;
+  color: var(--blue);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+/* Verify live (FLAGS.verifyLive, ui/src/verify-live.ts) */
+.verify-row { display: flex; align-items: center; gap: 8px; margin: 6px 0 2px; font-size: 13px; }
+.verify-row .verify { padding: 0; }
+.verify-row.live span { color: var(--good, #1f9d55); font-weight: 600; }
+.verify-row.live.changed span { color: var(--warn, #c77700); }
+.verify-row.gone span { color: var(--bad, #c0392b); font-weight: 600; }
+.verify-row.muted span { opacity: 0.7; }

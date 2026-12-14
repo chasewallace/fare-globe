@@ -117,9 +117,9 @@ describe("country grid (loading, taps, date filter bridge)", () => {
     await loadGrid("PT", { fetchImpl: fakeFetch(200, file) });
     expect(gridSectionHtml("PT", null, NOW)).toContain(">610<");
     await loadGrid("NZ", { fetchImpl: fakeFetch(404) });
-    expect(gridSectionHtml("NZ")).toContain("No complete round trips from DC stored");
+    expect(gridSectionHtml("NZ")).toContain("No complete trips from DC stored");
     await loadGrid("FR", { fixtures: true });
-    expect(gridSectionHtml("FR")).toContain("No complete round trips");
+    expect(gridSectionHtml("FR")).toContain("No complete trips");
   });
 
   it("a tapped cell returns exact dates; a month step asks for a redraw", () => {
@@ -144,12 +144,25 @@ describe("country grid (loading, taps, date filter bridge)", () => {
   it("labels cells with the city name", () => {
     expect(cellsFromFile(file).map((c) => c.label)).toEqual(["Lisbon", "Porto"]);
   });
+
+  it("a 2 tickets cell is labelled as one and reaches the date filter with its two real tickets", async () => {
+    const pair: GridFile = {
+      ...file,
+      cells: [["2027-03-10", "2027-03-20", 580, "2026-12-09", "LIS", "IAD", [["IAD", "LIS", "2027-03-10", 280], ["LIS", "IAD", "2027-03-20", 300]]]],
+    };
+    expect(cellsFromFile(pair)[0].label).toBe("Lisbon · 2 tickets");
+    await loadGrid("PT", { fetchImpl: fakeFetch(200, pair) });
+    const got = cheapestMatches([gridDatesFile()], { d: "2027-03-10", r: "2027-03-20", flex: 0 }).get("PT");
+    expect(got?.kind).toBe("two-one-ways");
+    expect(got?.pieces?.map((p) => p.price)).toEqual([280, 300]);
+    expect(got?.deepLink).toContain("Multi-city");
+  });
 });
 
-// The committed snapshot: every grid file is small, every cell is a complete round trip shape.
+// The committed snapshot: every grid file is small, every cell is a complete trip shape.
 const GRID = join(import.meta.dirname, "..", "..", "..", "public", "api", "grid");
-describe.skipIf(!existsSync(GRID))("grid files in the snapshot", () => {
-  const names = readdirSync(GRID).filter((n) => n.endsWith(".json"));
+describe.skipIf(!existsSync(GRID))("[snapshot] grid files in the snapshot", () => {
+  const names = existsSync(GRID) ? readdirSync(GRID).filter((n) => n.endsWith(".json")) : [];
   it("has files, each under 8 KB", () => {
     expect(names.length).toBeGreaterThan(20);
     for (const n of names) expect(readFileSync(join(GRID, n)).length).toBeLessThan(8 * 1024);
@@ -157,11 +170,18 @@ describe.skipIf(!existsSync(GRID))("grid files in the snapshot", () => {
   it("every cell is depart <= return, priced, seen at most 120 days before the export, from a DC airport", () => {
     for (const n of names) {
       const f = JSON.parse(readFileSync(join(GRID, n), "utf8")) as GridFile;
-      for (const [d, r, price, seen, , origin] of f.cells) {
+      for (const [d, r, price, seen, , origin, pieces] of f.cells) {
         expect(r >= d).toBe(true);
         expect(price).toBeGreaterThan(0);
         expect(seen <= f.generatedAt.slice(0, 10)).toBe(true);
         expect(["DCA", "IAD", "BWI", "WAS"]).toContain(origin);
+        if (pieces) {
+          // 2 tickets: out from DC on the depart day, home to DC on the return day, price = the two real fares
+          expect(pieces[0][2]).toBe(d);
+          expect(pieces[1][2]).toBe(r);
+          expect(["DCA", "IAD", "BWI", "WAS"]).toContain(pieces[1][1]);
+          expect(Math.abs(pieces[0][3] + pieces[1][3] - price)).toBeLessThanOrEqual(1);
+        }
       }
     }
   });

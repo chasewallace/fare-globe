@@ -37,8 +37,8 @@ function fare(cc: string, price: number, over: Partial<Fare> = {}): Fare {
 const cand = (cc: string, price: number, over: Partial<Fare> = {}): Candidate => ({ cc, fare: fare(cc, price, over) });
 
 describe("flag", () => {
-  it("is off by default", () => {
-    expect(FLAGS.twists).toBe(false);
+  it("ships on (Dec 14)", () => {
+    expect(FLAGS.twists).toBe(true);
   });
 });
 
@@ -178,9 +178,9 @@ describe("weekend escapes", () => {
 });
 
 const datesDir = join(API, "dates");
-describe.skipIf(!read("globe.json") || !existsSync(datesDir))("twists on the real snapshot", () => {
+describe.skipIf(!read("globe.json") || !existsSync(datesDir))("[snapshot] twists on the real snapshot", () => {
   const globe = read<GlobeResponse>("globe.json")!;
-  const files = readdirSync(datesDir).sort().map((f) => read<DatesFile>(`dates/${f}`));
+  const files = (existsSync(datesDir) ? readdirSync(datesDir) : []).sort().map((f) => read<DatesFile>(`dates/${f}`));
 
   it("weekend escapes are all Fri-Sun or Thu-Mon round trips from DC", () => {
     const out = weekendEscapes(files, "2000-01-01");

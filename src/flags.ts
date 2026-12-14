@@ -1,6 +1,7 @@
 // The one feature-flag list for Antipode, read by the UI (and by the backend where a feature needs it).
 // The v1 entries (visited ... ladder) shipped on and stay on (chains, positioning and stitched went with
-// complete-trip pricing, PR #24, since they only ever showed estimates); every feature added since is off by default.
+// complete-trip pricing, PR #24, since they only ever showed estimates). Dec 14: leaderboard, twists, dateGrid,
+// monthPicker and liveCheck are finished and work on the current snapshot, so they ship on too; the rest stay off.
 // A URL switches one for a session with ?flags=+name or ?flags=-name (bare name = on).
 // Keep one line per flag with a comment saying where the feature lives.
 export const FLAGS = {
@@ -12,12 +13,12 @@ export const FLAGS = {
   deals: true,
   ladder: true,
   // off by default; turn on with ?flags=leaderboard (ui/src/leaderboard/)
-  leaderboard: false,
+  leaderboard: true,
   // Offline home-screen app: saved snapshot + freshness badge (ui/src/offline/). Off by default;
   // ?flags=offline turns it on and is remembered on the device, VITE_OFFLINE=1 turns it on for a build.
   offline: false,
   // Backlog twists (ui/src/twists): been-there overlay, surprise me, weekend escapes. Off by default; ?flags=twists
-  twists: false,
+  twists: true,
   // Price history per route on the country card: sparkline + "how good is this price" percentile
   // (ui/src/history/). Off by default; ?flags=priceHistory
   priceHistory: false,
@@ -31,10 +32,21 @@ export const FLAGS = {
   tripBuilder: false,
   // Cheapest-dates grid on the country card (ui/src/date-grid): DC round trips by depart x return date.
   // Off by default; ?flags=dateGrid
-  dateGrid: false,
+  dateGrid: true,
   // Rare finds (PR #14): the "Rare find" / "Unverified" tags and the pinned rare-find row in the UI. Off by
   // default; ?flags=rareFind. Its backend switch is the ALERTS_ENABLED repository variable (nightly ntfy pushes), off unless "true".
   rareFind: false,
+  // Anywhere by month (ui/src/when.ts): month chips on the Anywhere list set a whole-month date filter, with the
+  // number of countries that have a complete trip that month. Off by default; ?flags=monthPicker
+  monthPicker: true,
+  // Live check on every list row (ui/src/when.ts): the fare's age and a "Check live" link that opens a new live
+  // search for the same trip and dates. Off by default; ?flags=liveCheck
+  liveCheck: true,
+  // Verify live (ui/src/verify-live.ts, api/verify.ts): a "Verify live" button on the trip card runs one live
+  // Google Flights search through Chase's free SerpApi key and shows the confirmed price and time, or that the
+  // trip is gone. Needs SERPAPI_KEY and VERIFY_PASSCODE set in Vercel and the passcode on the device
+  // (docs/verify-live.md); without them only "Check live" shows. Off by default; ?flags=verifyLive
+  verifyLive: false,
 };
 
 export type FeatureName = keyof typeof FLAGS;

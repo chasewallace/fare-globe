@@ -23,8 +23,10 @@ import { TripBuilder } from "./tripbuilder/controller";
 import { gridDatesFile, gridSectionHtml, loadGrid, onGridAction } from "./date-grid";
 import { chipText, DEFAULT_FLEX, matches, monthsFor, nothingText, parseFilter, parseFlex, undatedCheapest, writeFilter, type DateFilter, type DatesFile, type Flex } from "./dates";
 import { shownFor, shownMap, type Shown } from "./shown";
+import { countriesInMonth, monthFilter, upcomingMonths, type MonthChip } from "./when";
 import type { Fare, GlobeResponse } from "./types";
-import { airportLatLng, antipodeHtml, byKmToGo, countryHtml, FLAGS, homeHtml, ladderRungs, type AntipodeModel, type CountryModel, type View } from "./views";
+import { airportLatLng, antipodeHtml, byKmToGo, countryHtml, FLAGS, homeHtml, ladderRungs, setLiveVerifier, type AntipodeModel, type CountryModel, type View } from "./views";
+import { capturePasscode, parseTripAttr, VerifyLive } from "./verify-live";
 import type { StatesResponse } from "./types";
 import { loadStatesGeo, mergeByPrice, stateAt, stateListFares, stateShown, type StatesGeo } from "./states";
 import { stateHtml } from "./state-views";
@@ -219,6 +221,41 @@ async function loadDates() {
   refreshAll();
 }
 
+/**
+ * Month chips (FLAGS.monthPicker): load the next 12 month files once, so each chip can show how many countries
+ * have a complete trip that month. The same files then serve the month filter itself.
+ */
+async function loadMonths() {
+  if (!FLAGS.monthPicker) return;
+  const need = upcomingMonths().filter((m) => !state.dateFiles.has(m));
+  if (!need.length) return;
+  const got = await Promise.allSettled(need.map((m) => api.dates(m)));
+  got.forEach((r, i) => state.dateFiles.set(need[i], r.status === "fulfilled" ? r.value.data : null));
+  if (!state.card) render();
+}
+
+/**
+ * Verify live (FLAGS.verifyLive, docs/verify-live.md): take a #verify=<passcode> from the address once, then ask
+ * /api/verify whether it is set up. Until it says so, the card shows only "Check live".
+ */
+let liveVerifier: VerifyLive | null = null;
+async function setUpVerifyLive() {
+  if (!FLAGS.verifyLive) return;
+  const store = safeStorage();
+  capturePasscode(location.hash, store, () => history.replaceState(null, "", location.pathname + location.search));
+  liveVerifier = new VerifyLive(store, async (body) => {
+    const r = await fetch("/api/verify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    return { status: r.status, json: await r.json().catch(() => null) };
+  });
+  setLiveVerifier(liveVerifier);
+  if (await liveVerifier.ping()) render();
+}
+
+function monthChips(): MonthChip[] | null {
+  if (!FLAGS.monthPicker) return null;
+  return upcomingMonths().map((ym) => ({ ym, count: state.dateFiles.has(ym) ? countriesInMonth(state.dateFiles.get(ym)) : null }));
+}
+
 function refreshAll() {
   state.fares = listFares();
   repaint();
@@ -368,6 +405,7 @@ function render() {
       globe: state.globe,
       fares: state.fares,
       states: statesOn() && state.statesDoc ? statesShown() : null,
+      months: monthChips(),
       loading: state.loading,
       error: state.error,
       cached: state.cached,
@@ -706,6 +744,23 @@ bodyEl.addEventListener("click", (e) => {
     case "retry":
       loadHome();
       break;
+    case "verify": {
+      // Verify live (FLAGS.verifyLive): one live search for the trip on this card.
+      const trip = parseTripAttr(t.dataset.trip);
+      if (!FLAGS.verifyLive || !liveVerifier || !trip) return;
+      e.preventDefault();
+      void liveVerifier.verify(trip, () => {
+        if (state.card?.kind === "country") render();
+      });
+      break;
+    }
+    case "when-month": {
+      // Anywhere by month (FLAGS.monthPicker): "" = any time (clears the filter), else the whole month.
+      if (!FLAGS.monthPicker) return;
+      const ym = t.dataset.ym ?? "";
+      setDates(/^\d{4}-\d{2}$/.test(ym) ? monthFilter(ym) : null);
+      break;
+    }
     case "flex": {
       const flex: Flex = parseFlex(t.dataset.flex);
       state.flex = flex;
@@ -877,6 +932,8 @@ async function boot() {
   renderChip();
   loadHome();
   loadDates(); // a date filter from the URL (?d=...) survives a PWA restart
+  loadMonths(); // FLAGS.monthPicker only
+  setUpVerifyLive(); // FLAGS.verifyLive only
   loadStates(); // FLAGS.usStates only
   loadPlaces().then(() => state.card && render());
   try {

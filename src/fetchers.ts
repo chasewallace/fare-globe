@@ -1,6 +1,6 @@
 // One API request per RouteState, using the endpoints chosen by the probe (src/config.ts).
 import type { createClient, Params } from "../scripts/lib/tp";
-import { ENDPOINTS, ROUTE_HOME, SEARCH } from "./config";
+import { DATES_PULL, ENDPOINTS, ROUTE_HOME, SEARCH } from "./config";
 import { fromLatest, fromPricesForDates, type NormalizeCtx } from "./normalize";
 import type { Fare, RouteState } from "./types";
 
@@ -8,12 +8,16 @@ export type TpClient = Pick<ReturnType<typeof createClient>, "get" | "count">;
 
 export const LIMIT = 1000;
 
+/** Dense sweep (DATES_PULL): the outbound sweep asks unique=false, every cached date per destination. */
+export const denseSweepOn = () => DATES_PULL.enabled && DATES_PULL.denseSweep;
+
 /** The exact request for a route. Pure, so tests can assert parameters without a network. */
-export function requestFor(r: RouteState): { path: string; params: Params; parse: "pfd" | "latest" } {
+export function requestFor(r: RouteState, opts: { dense?: boolean } = {}): { path: string; params: Params; parse: "pfd" | "latest" } {
+  const dense = opts.dense ?? denseSweepOn();
   const market = r.market; // always explicit; tp.ts rejects ru and forces currency=usd
   switch (r.kind) {
     case "out_seed":
-      return { path: ENDPOINTS.outSeed, parse: "pfd", params: { origin: r.origin, departure_at: r.month, unique: true, one_way: r.oneWay ?? true, limit: LIMIT, page: 1, sorting: "price", market } };
+      return { path: ENDPOINTS.outSeed, parse: "pfd", params: { origin: r.origin, departure_at: r.month, unique: !dense, one_way: r.oneWay ?? true, limit: LIMIT, page: 1, sorting: "price", market } };
     case "in_seed":
       return { path: ENDPOINTS.inSeed, parse: "latest", params: { destination: r.destination, period_type: "month", beginning_of_period: `${r.month}-01`, group_by: "directions", one_way: true, limit: LIMIT, page: 1, sorting: "price", market } };
     case "out_catchall":
@@ -47,8 +51,8 @@ export function sourceOf(r: RouteState): Fare["source"] {
  * One route, paged: when a response comes back capped at LIMIT rows, the next page is requested (each page
  * is one more API call, counted by the client), up to SEARCH.maxPages. Probes never saw a capped response.
  */
-export async function pullRoute(client: TpClient, r: RouteState, ctx: Omit<NormalizeCtx, "market" | "source">): Promise<PullResult> {
-  const req = requestFor(r);
+export async function pullRoute(client: TpClient, r: RouteState, ctx: Omit<NormalizeCtx, "market" | "source">, opts: { dense?: boolean } = {}): Promise<PullResult> {
+  const req = requestFor(r, opts);
   const rows: any[] = [];
   let pages = 0;
   let last = 0;

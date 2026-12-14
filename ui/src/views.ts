@@ -34,6 +34,8 @@ import type { DateFilter, Flex } from "./dates";
 import type { CountryResponse, Coverage, Fare, GlobeResponse, Option, Structure } from "./types";
 import { isVisited } from "./visited";
 import { US_STATES, usStateName } from "../../src/us-states";
+import { activeMonth, monthChipsHtml, rowLiveHtml, type MonthChip } from "./when";
+import { verifyHtml, type VerifyLive } from "./verify-live";
 
 // The one flags list lives in src/flags.ts; re-exported here so existing imports keep working.
 export { FLAGS };
@@ -96,6 +98,12 @@ export function ageLine(
   )}${extLink(opts.compare, "Compare", "link compare")}</div>`;
 }
 
+/** Verify live (FLAGS.verifyLive): the device's checker, set by main.ts once the function says it is set up. */
+let liveVerifier: Pick<VerifyLive, "ready" | "state"> | null = null;
+export const setLiveVerifier = (v: Pick<VerifyLive, "ready" | "state"> | null) => {
+  liveVerifier = v;
+};
+
 /** Check live + Compare links for one fare, as ageLine options. */
 export const fareLinks = (f: Fare) => {
   const l = checkLinks(f);
@@ -126,6 +134,8 @@ export interface HomeModel {
   flex: Flex;
   globe: GlobeResponse | null;
   fares: Fare[] | null; // ranked list for Anywhere/Dates
+  /** month chips on the Anywhere list (FLAGS.monthPicker); absent = no chips */
+  months?: MonthChip[] | null;
   /** each US state's shown fare (FLAGS.usStates on and states.json loaded); listed in the Country index */
   states?: Map<string, Fare | null> | null;
   loading: boolean;
@@ -168,6 +178,7 @@ export function homeHtml(m: HomeModel): string {
   }`;
   let body = "";
   if (m.view === "dates") body += dateSheet(m.dates, m.flex);
+  if (m.view === "anywhere" && FLAGS.monthPicker && m.months) body += monthChipsHtml(m.months, activeMonth(m.dates));
   if (m.error && !m.fares) {
     body += `<div class="empty"><div class="empty-title">Couldn't load fares</div><div class="empty-sub">${esc(
       m.error,
@@ -203,7 +214,10 @@ export function rowHtml(f: Fare, rank: number | null): string {
   const sub = `${esc(f.originAirport)} · ${esc(formatDateRange(f.depart, f.return))}`;
   // A US state row (FLAGS.usStates) opens the state card; everything else opens a country.
   const target = f.state ? `data-action="state" data-st="${esc(f.state)}"` : `data-action="open" data-cc="${esc(f.countryCode)}"`;
-  return `<li><button type="button" class="row" ${target}>
+  // liveCheck: the fare's age on the row, and a live search for the same trip and dates under it (a link
+  // can't sit inside the row's button, so it follows it in the same list item).
+  const live = FLAGS.liveCheck ? rowLiveHtml(f) : { age: "", link: "" };
+  return `<li${live.link ? ` class="has-live"` : ""}><button type="button" class="row" ${target}>
     <span class="rank">${rank ?? "·"}</span>
     <span class="main"><span class="name">${esc(f.state ? usStateName(f.state) : countryName(f.countryCode))}</span><span class="sub">${tags
       .filter((t) => t.kind === "deal")
@@ -211,9 +225,9 @@ export function rowHtml(f: Fare, rank: number | null): string {
       .join("")}<span>${sub}</span>${tags
       .filter((t) => t.kind !== "deal")
       .map((t) => `<span class="tag tag-${t.kind}">${esc(t.text)}</span>`)
-      .join("")}${ticketsTag(f)}${weakTag(f)}</span></span>
+      .join("")}${ticketsTag(f)}${weakTag(f)}${live.age}</span></span>
     <span class="right">${dot(f.price)}<span class="price">${esc(formatPrice(f.price))}</span></span>
-  </button></li>`;
+  </button>${live.link}</li>`;
 }
 
 /** The one rare-find row above the ranked list: set apart, no rank number. */
@@ -356,6 +370,7 @@ export function countryHtml(m: CountryModel): string {
         band?.label ?? "",
       )}</div></div></div>`;
     html += ageLine(asOf, fare.seenDaysAgo, fareLinks(fare));
+    html += verifyHtml(fare, liveVerifier, FLAGS.verifyLive); // FLAGS.verifyLive only; "" until it is set up
     const km = kmLine(fare);
     html += `<div class="prov">${weakTag(fare)}${esc(provenanceText(fare))}${km ? ` · <span class="kmgo">${esc(km)}</span>` : ""}</div>`;
     if (fare.unusual) html += `<div class="soft-flag">Unusually cheap, check live before you plan around it</div>`;
