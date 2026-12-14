@@ -47,6 +47,9 @@ export const FLAGS = {
   // trip is gone. Needs SERPAPI_KEY and VERIFY_PASSCODE set in Vercel and the passcode on the device
   // (docs/verify-live.md); without them only "Check live" shows. Off by default; ?flags=verifyLive
   verifyLive: false,
+  // Budget dial (ui/src/budget/): a price slider over a histogram on the Anywhere and Dates lists; countries
+  // over it fade on the globe and drop off the list. On by default; ?flags=-budget hides it.
+  budget: true,
   // Days-off planner (ui/src/daysoff/): every stored whole trip ranked by the vacation days it costs (weekends
   // and federal holidays free), with a holiday long-weekend list. On by default; ?flags=-daysOff hides it.
   daysOff: true,
