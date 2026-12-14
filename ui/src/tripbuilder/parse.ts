@@ -517,7 +517,8 @@ export function anyTime(today: ISODate): DateWindowText {
 
 const SPLIT = /\s*(?:→|->|=>|⇒|;|,?\s*\band then\b|,?\s*\bthen\b)\s*/i;
 const TRAVELERS = new RegExp(`(?:\\bfor\\s+)?\\b${NUM}\\s+(?:people|persons|travell?ers|adults|of us)\\b|\\bjust me\\b|\\bsolo\\b`, "i");
-const TWO_OF_US = /\b(?:with\s+(?:my\s+)?(?:girlfriend|gf|boyfriend|bf|partner|wife|husband|fiancee?)|the\s+two\s+of\s+us|us\s+two|for\s+two|as\s+a\s+couple)\b/i;
+// "for two" means two travelers, except "for two weeks" / "for two-three days", which is a stay.
+const TWO_OF_US = /\b(?:with\s+(?:my\s+)?(?:girlfriend|gf|boyfriend|bf|partner|wife|husband|fiancee?)|the\s+two\s+of\s+us|us\s+two|for\s+two(?!\s*(?:(?:-|–|to)\s*\w+\s*)?(?:weeks?|days?|nights?)\b)|as\s+a\s+couple)\b/i;
 
 /** Sentence -> chips. A trailing Home chip is always present (home is implicit at both ends). */
 export function parseSentence(text: string, places: PlaceLookup, today: ISODate): Parsed {

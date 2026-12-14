@@ -148,3 +148,20 @@ describe("toSpec", () => {
     expect(tripLabel(parse(CASES.hawaii))).toBe("Hawaii then Japan or nearby");
   });
 });
+
+describe("travelers vs stay length", () => {
+  it("'for two weeks' is a stay, not two travelers", () => {
+    const p = parse("Hawaii in March for two weeks");
+    expect(p.travelers).toBe(1);
+    expect(p.chips[0]).toMatchObject({ kind: "anchor", state: "ok", stay: { min: 13, max: 15 } });
+  });
+  it("'for two nights' and 'for two to three days' are stays too", () => {
+    expect(parse("Hawaii in March for two nights")).toMatchObject({ travelers: 1, chips: [{ state: "ok", stay: { min: 2, max: 2 } }, { kind: "home" }] });
+    expect(parse("Hawaii in March for two to three days")).toMatchObject({ travelers: 1, chips: [{ state: "ok", stay: { min: 2, max: 3 } }, { kind: "home" }] });
+  });
+  it("'for two' on its own still means two travelers", () => {
+    const p = parse("Hawaii in March for two");
+    expect(p.travelers).toBe(2);
+    expect(p.chips[0]).toMatchObject({ kind: "anchor", state: "ok" });
+  });
+});
