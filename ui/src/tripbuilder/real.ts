@@ -210,6 +210,9 @@ export function stopsAlone(spec: TripSpec, legs: LegSource, real: Pick<RealPlace
       : seg;
     let r = priceWithFallback({ ...spec, segments: [one] }, legs, real, today);
     if (!r.best && one.kind === "anchor" && one !== seg) r = enginePrice({ ...spec, segments: [{ ...one, stay: stretchStay(one.stay) }] }, legs, real.index, today);
+    // Nothing near the asked dates: the stop's soonest real trip at any time, so the row still shows what exists
+    // (the row names its date, so it never reads as the asked month).
+    if (!r.best && seg.kind === "anchor") r = priceWithFallback({ ...spec, segments: [{ ...seg, arrive: anyTimeArrive }] }, legs, real, today);
     const best = r.best && r.best.legs[0].depart > today ? r.best : null;
     return { label, best };
   });

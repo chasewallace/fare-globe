@@ -1,6 +1,7 @@
 // Trip builder screens and their events. main.ts owns the sheet and the globe; this module owns what the
 // sheet shows while the trip builder is open and hands the host route drawings. Everything here is
 // reachable only when FLAGS.tripBuilder is on (views.ts), which is on by default.
+import { keepFieldVisible } from "./keyboard";
 import type { RouteDraw } from "../globe";
 import type { TripFile, TripResult, TripSpec } from "../../../src/tripbuilder/types";
 import { applyEdit, builderHtml, tipsHtml, carryTokens, checkOrder, chipHtml, editSheetHtml, toggleCode, toggleHome, type EditField } from "./chips";
@@ -46,6 +47,7 @@ export class TripBuilder {
 
   constructor(private host: TripHost) {
     this.parsed = parseSentence("", activePlaces(), host.today());
+    keepFieldVisible(host.body);
   }
 
   // ---- entry points --------------------------------------------------------------------------------

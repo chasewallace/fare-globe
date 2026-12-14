@@ -541,6 +541,20 @@ export function parseSentence(text: string, places: PlaceLookup, today: ISODate)
   const chips = pieces.map((p, i) => parsePiece(p, places, today, i === 0));
   // Home only at the end: drop any early "home" pieces, then make sure one closes the trip.
   const body = chips.filter((c, i) => c.kind !== "home" || i === chips.length - 1).filter((c) => c.kind !== "home");
+  // "Paris then Rome in May": a time written once, on the last stop, is when the whole trip happens. The first
+  // stop takes that window and the last stop follows on from it, for its own stay.
+  const first = body[0];
+  const placed = body.filter((c) => c.kind === "anchor" || c.kind === "event" || c.kind === "explore");
+  const lastStop = placed[placed.length - 1];
+  if (
+    placed.length >= 2 && first === placed[0] && first.kind === "anchor" && first.window?.text === "any time" && !first.date &&
+    lastStop.kind === "anchor" && lastStop.window && lastStop.window.text !== "any time" && !lastStop.date &&
+    placed.slice(1, -1).every((c) => c.kind === "explore")
+  ) {
+    first.window = lastStop.window;
+    const i = body.indexOf(lastStop);
+    body[i] = { ...lastStop, kind: "explore", window: undefined, flex: undefined };
+  }
   // Fixed dates must run in order (Design §19.1.4 "Dates out of order").
   let last: ISODate | null = null;
   for (const c of body) {
