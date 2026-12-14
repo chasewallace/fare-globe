@@ -1,9 +1,7 @@
 // Where the trip builder gets its places, prices and saved-trip files.
-// The real pricer is tb-engine's priceTrip() over public/api/legs/<CITY>.json (spec §5, §7), and the real
-// places are tb-airports' data/trip-places.json. Neither is on main yet, so this is a seam: once they
-// merge, main wiring calls setTripPricer() and setPlaceLookup() once. Until then (and in ?fixtures=1)
-// the UI runs on fixtures built from real rows in data/antipode.sqlite. There is no fallback that makes
-// up a price: with no pricer the sheet says so.
+// The real pricer and places are connected by real.ts (connectRealPlanner) when the planner opens. In
+// ?fixtures=1, and until that has loaded, the UI runs on fixtures built from real rows in
+// data/antipode.sqlite. There is no fallback that makes up a price: with no pricer the sheet says so.
 import { usingFixtures } from "../api";
 import type { TripFile, TripResult, TripSpec } from "../../../src/tripbuilder/types";
 import type { PlaceLookup } from "./parse";
@@ -14,13 +12,20 @@ export type TripPricer = (spec: TripSpec, today: string) => Promise<TripResult>;
 let pricer: TripPricer | null = null;
 let places: PlaceLookup | null = null;
 let cityName: (code: string) => string | undefined = () => undefined;
+let countryName: (cc: string) => string | undefined = () => undefined;
 
 export function setTripPricer(p: TripPricer | null): void {
   pricer = p;
 }
-export function setPlaceLookup(p: PlaceLookup | null, names?: (code: string) => string | undefined): void {
+export function setPlaceLookup(p: PlaceLookup | null, names?: (code: string) => string | undefined, countries?: (cc: string) => string | undefined): void {
   places = p;
   if (names) cityName = names;
+  if (countries) countryName = countries;
+}
+
+/** True once real places are loaded (the parser knows every city and country, not just the fixtures). */
+export function hasRealPlaces(): boolean {
+  return !usingFixtures() && places != null;
 }
 
 export class NoPricerError extends Error {
@@ -43,9 +48,16 @@ export function activePlaces(): PlaceLookup {
 }
 
 export const nameOf = (code: string): string => cityName(code) ?? CITY_NAMES[code] ?? code;
-export const countryOf = (cc: string): string => COUNTRY_LABEL[cc] ?? cc;
+export const countryOf = (cc: string): string => countryName(cc) ?? COUNTRY_LABEL[cc] ?? cc;
+
+let pending: Promise<unknown> | null = null;
+/** A search made while real places are still loading waits for them instead of failing. */
+export function setPricerPending(p: Promise<unknown> | null): void {
+  pending = p;
+}
 
 export async function priceTrip(spec: TripSpec, today: string): Promise<TripResult> {
+  if (!activePricer() && pending) await pending.catch(() => {});
   const p = activePricer();
   if (!p) throw new NoPricerError();
   return p(spec, today);

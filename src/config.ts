@@ -191,7 +191,7 @@ export const NONDC = {
 };
 
 export const TRIPS = {
-  enabled: false,            // backend half of the flag (§9)
+  enabled: true,             // backend half of the flag (§9); on since Dec 14 with the planner
   nightlyMax: 120,           // all saved trips together
   perTripMax: 30,            // one trip per night
   dailyUntilDays: 60,        // trips whose first departure is within 60 days: every night; else every 2nd night

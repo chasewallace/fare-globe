@@ -386,13 +386,12 @@ describe("nightly export with saved trips", () => {
     expect(off.nondc!.budget).toBe(NONDC.nightlyMax);
   });
 
-  it("does nothing while TRIPS.enabled is false (the default)", async () => {
-    expect(TRIPS.enabled).toBe(false);
+  it("does nothing while the trip builder backend is off", async () => {
     const dir = mkdtempSync(join(tmpdir(), "tb-off-"));
-    const r = await runTripWatch({ dbPath: join(dir, "db.sqlite"), outDir: join(dir, "api"), tripsDir: join(dir, "trips"), env: { NTFY_TOPIC: TOPIC } });
+    const r = await runTripWatch({ enabled: false, dbPath: join(dir, "db.sqlite"), outDir: join(dir, "api"), tripsDir: join(dir, "trips"), env: { NTFY_TOPIC: TOPIC } });
     expect(r.state).toBe("off");
     const s = exportSetup();
-    const e = await runExport({ ...s.base, nondc: false });
+    const e = await runExport({ ...s.base, nondc: false, trips: { enabled: false } });
     expect(e.trips).toBeUndefined();
     expect(e.nondc).toBeUndefined();
   });

@@ -58,17 +58,17 @@ class MemStore implements IdStore {
 }
 
 describe("flag", () => {
-  it("is off by default and hides every entry point", () => {
-    expect(FLAGS.tripBuilder).toBe(false);
-    expect(tripEntry()).toBe("");
+  it("is on by default and shows Plan a trip and Trips", () => {
+    expect(FLAGS.tripBuilder).toBe(true);
+    expect(tripEntry()).toContain("Plan a trip");
+    expect(tripEntry()).toContain('data-action="saved-trips"');
   });
-  it("shows Plan a trip and Trips when on", () => {
-    FLAGS.tripBuilder = true;
+  it("hides every entry point when off", () => {
+    FLAGS.tripBuilder = false;
     try {
-      expect(tripEntry()).toContain("Plan a trip");
-      expect(tripEntry()).toContain('data-action="saved-trips"');
+      expect(tripEntry()).toBe("");
     } finally {
-      FLAGS.tripBuilder = false;
+      FLAGS.tripBuilder = true;
     }
   });
 });
@@ -96,8 +96,8 @@ describe("chips", () => {
     expect(toggleHome(["IAD"], "IAD")).toEqual([]);
   });
   it("builder blocks Search while a chip is in error and says so on the chip", () => {
-    const bad = parseSentence("Hawaii next fall for a week", fixtureLookup(), TODAY);
-    const html = builderHtml({ sentence: "Hawaii next fall for a week", parsed: bad, homeOff: [], editing: -1, searching: false, offline: false });
+    const bad = parseSentence("Hawaii blarg for a week", fixtureLookup(), TODAY);
+    const html = builderHtml({ sentence: "Hawaii blarg for a week", parsed: bad, homeOff: [], editing: -1, searching: false, offline: false });
     expect(html).toMatch(/data-tb="search" aria-disabled="true"/);
     expect(text(html)).toContain("Pick a date");
   });
@@ -141,7 +141,7 @@ describe("results sheet", () => {
     expect((html.match(/class="tb-ticket"/g) ?? []).length).toBe(1);
     expect(t).toContain("Why this pick");
     expect(t).toContain("DCA round trip beats BWI by $117");
-    expect(t).toContain("Fares seen in last night's pull. Check live before you book.");
+    expect(t).toContain("Fares seen Dec 13. Check live before you book.");
     expect(html).toContain("Check live ↗");
     expect(t).not.toMatch(BANNED);
   });
@@ -159,11 +159,11 @@ describe("results sheet", () => {
     const html = resultsHtml(model({ spec: HAWAII_SPEC, result: HAWAII_RESULT }));
     const t = text(html);
     expect(t).toContain("No complete trip from real fares yet");
-    expect(t).toContain("Save it and Antipode pulls HNL → Osaka tonight.");
+    expect(t).toContain("Save it and it's priced as soon as one shows up.");
     expect(html).not.toMatch(/\$\d/);
     expect(html).not.toContain("tb-ticket");
     expect(t).toContain("Save trip");
-    expect(waitingBody(HAWAII_RESULT, name)).toBe("Save it and Antipode pulls HNL → Osaka tonight.");
+    expect(waitingBody(HAWAII_RESULT, name)).toMatch(/^Antipode hasn't seen a real fare for .+ → Osaka yet\. Save it and it's priced as soon as one shows up\.$/);
     expect(waitingStatus(HAWAII_RESULT)).toBe("Waiting for a real fare on HNL → OSA");
   });
   it("swapping to an alternative re-labels the why line against the pick", () => {
