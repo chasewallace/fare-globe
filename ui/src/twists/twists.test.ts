@@ -37,8 +37,8 @@ function fare(cc: string, price: number, over: Partial<Fare> = {}): Fare {
 const cand = (cc: string, price: number, over: Partial<Fare> = {}): Candidate => ({ cc, fare: fare(cc, price, over) });
 
 describe("flag", () => {
-  it("is off by default", () => {
-    expect(FLAGS.twists).toBe(false);
+  it("ships on (Dec 14)", () => {
+    expect(FLAGS.twists).toBe(true);
   });
 });
 
