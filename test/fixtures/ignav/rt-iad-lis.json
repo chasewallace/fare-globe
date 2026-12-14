@@ -1,0 +1,461 @@
+{
+  "origin": "IAD",
+  "destination": "LIS",
+  "departure_date": "2027-02-03",
+  "return_date": "2027-02-12",
+  "observed_at": "2026-12-14T03:00:00Z",
+  "itineraries": [
+    {
+      "price": {
+        "amount": 540,
+        "currency": "USD",
+        "status": "verified"
+      },
+      "outbound": {
+        "carrier": "United Airlines",
+        "duration_minutes": 500,
+        "segments": [
+          {
+            "marketing_carrier_code": "UA",
+            "flight_number": "900",
+            "operating_carrier_name": "United Airlines",
+            "departure_airport": "DCA",
+            "departure_time_local": "2027-02-03T18:00",
+            "departure_timezone": "",
+            "arrival_airport": "LIS",
+            "arrival_time_local": "2027-02-03T18:00",
+            "duration_minutes": 400,
+            "aircraft": "Boeing 767"
+          }
+        ]
+      },
+      "cabin_class": "economy",
+      "has_mixed_carriers": false,
+      "ignav_id": "sample-itinerary",
+      "inbound": {
+        "carrier": "United Airlines",
+        "duration_minutes": 500,
+        "segments": [
+          {
+            "marketing_carrier_code": "UA",
+            "flight_number": "900",
+            "operating_carrier_name": "United Airlines",
+            "departure_airport": "LIS",
+            "departure_time_local": "2027-02-12T10:00",
+            "departure_timezone": "",
+            "arrival_airport": "EWR",
+            "arrival_time_local": "2027-02-12T10:00",
+            "duration_minutes": 400,
+            "aircraft": "Boeing 767"
+          },
+          {
+            "marketing_carrier_code": "UA",
+            "flight_number": "900",
+            "operating_carrier_name": "United Airlines",
+            "departure_airport": "EWR",
+            "departure_time_local": "2027-02-12T17:00",
+            "departure_timezone": "",
+            "arrival_airport": "IAD",
+            "arrival_time_local": "2027-02-12T17:00",
+            "duration_minutes": 400,
+            "aircraft": "Boeing 767"
+          }
+        ]
+      }
+    },
+    {
+      "price": {
+        "amount": 545,
+        "currency": "USD",
+        "status": "verified"
+      },
+      "outbound": {
+        "carrier": "United Airlines",
+        "duration_minutes": 500,
+        "segments": [
+          {
+            "marketing_carrier_code": "UA",
+            "flight_number": "900",
+            "operating_carrier_name": "United Airlines",
+            "departure_airport": "IAD",
+            "departure_time_local": "2027-02-04T18:00",
+            "departure_timezone": "",
+            "arrival_airport": "LIS",
+            "arrival_time_local": "2027-02-04T18:00",
+            "duration_minutes": 400,
+            "aircraft": "Boeing 767"
+          }
+        ]
+      },
+      "cabin_class": "economy",
+      "has_mixed_carriers": false,
+      "ignav_id": "sample-itinerary",
+      "inbound": {
+        "carrier": "United Airlines",
+        "duration_minutes": 500,
+        "segments": [
+          {
+            "marketing_carrier_code": "UA",
+            "flight_number": "900",
+            "operating_carrier_name": "United Airlines",
+            "departure_airport": "LIS",
+            "departure_time_local": "2027-02-12T10:00",
+            "departure_timezone": "",
+            "arrival_airport": "EWR",
+            "arrival_time_local": "2027-02-12T10:00",
+            "duration_minutes": 400,
+            "aircraft": "Boeing 767"
+          },
+          {
+            "marketing_carrier_code": "UA",
+            "flight_number": "900",
+            "operating_carrier_name": "United Airlines",
+            "departure_airport": "EWR",
+            "departure_time_local": "2027-02-12T17:00",
+            "departure_timezone": "",
+            "arrival_airport": "IAD",
+            "arrival_time_local": "2027-02-12T17:00",
+            "duration_minutes": 400,
+            "aircraft": "Boeing 767"
+          }
+        ]
+      }
+    },
+    {
+      "price": {
+        "amount": 550,
+        "currency": "USD",
+        "status": "verified"
+      },
+      "outbound": {
+        "carrier": "United Airlines",
+        "duration_minutes": 500,
+        "segments": [
+          {
+            "marketing_carrier_code": "UA",
+            "flight_number": "900",
+            "operating_carrier_name": "United Airlines",
+            "departure_airport": "IAD",
+            "departure_time_local": "2027-02-03T18:00",
+            "departure_timezone": "",
+            "arrival_airport": "OPO",
+            "arrival_time_local": "2027-02-03T18:00",
+            "duration_minutes": 400,
+            "aircraft": "Boeing 767"
+          }
+        ]
+      },
+      "cabin_class": "economy",
+      "has_mixed_carriers": false,
+      "ignav_id": "sample-itinerary",
+      "inbound": {
+        "carrier": "United Airlines",
+        "duration_minutes": 500,
+        "segments": [
+          {
+            "marketing_carrier_code": "UA",
+            "flight_number": "900",
+            "operating_carrier_name": "United Airlines",
+            "departure_airport": "LIS",
+            "departure_time_local": "2027-02-12T10:00",
+            "departure_timezone": "",
+            "arrival_airport": "EWR",
+            "arrival_time_local": "2027-02-12T10:00",
+            "duration_minutes": 400,
+            "aircraft": "Boeing 767"
+          },
+          {
+            "marketing_carrier_code": "UA",
+            "flight_number": "900",
+            "operating_carrier_name": "United Airlines",
+            "departure_airport": "EWR",
+            "departure_time_local": "2027-02-12T17:00",
+            "departure_timezone": "",
+            "arrival_airport": "IAD",
+            "arrival_time_local": "2027-02-12T17:00",
+            "duration_minutes": 400,
+            "aircraft": "Boeing 767"
+          }
+        ]
+      }
+    },
+    {
+      "price": {
+        "amount": 555,
+        "currency": "USD",
+        "status": "verified"
+      },
+      "outbound": {
+        "carrier": "United Airlines",
+        "duration_minutes": 500,
+        "segments": [
+          {
+            "marketing_carrier_code": "UA",
+            "flight_number": "900",
+            "operating_carrier_name": "United Airlines",
+            "departure_airport": "IAD",
+            "departure_time_local": "2027-02-03T18:00",
+            "departure_timezone": "",
+            "arrival_airport": "LIS",
+            "arrival_time_local": "2027-02-03T18:00",
+            "duration_minutes": 400,
+            "aircraft": "Boeing 767"
+          }
+        ]
+      },
+      "cabin_class": "economy",
+      "has_mixed_carriers": false,
+      "ignav_id": "sample-itinerary",
+      "inbound": {
+        "carrier": "United Airlines",
+        "duration_minutes": 500,
+        "segments": [
+          {
+            "marketing_carrier_code": "UA",
+            "flight_number": "900",
+            "operating_carrier_name": "United Airlines",
+            "departure_airport": "LIS",
+            "departure_time_local": "2027-02-12T10:00",
+            "departure_timezone": "",
+            "arrival_airport": "DCA",
+            "arrival_time_local": "2027-02-12T10:00",
+            "duration_minutes": 400,
+            "aircraft": "Boeing 767"
+          }
+        ]
+      }
+    },
+    {
+      "price": {
+        "amount": 560,
+        "currency": "USD",
+        "status": "verified"
+      },
+      "outbound": {
+        "carrier": "United Airlines",
+        "duration_minutes": 500,
+        "segments": [
+          {
+            "marketing_carrier_code": "UA",
+            "flight_number": "900",
+            "operating_carrier_name": "United Airlines",
+            "departure_airport": "IAD",
+            "departure_time_local": "2027-02-03T18:00",
+            "departure_timezone": "",
+            "arrival_airport": "LIS",
+            "arrival_time_local": "2027-02-03T18:00",
+            "duration_minutes": 400,
+            "aircraft": "Boeing 767"
+          }
+        ]
+      },
+      "cabin_class": "economy",
+      "has_mixed_carriers": false,
+      "ignav_id": "sample-itinerary",
+      "inbound": {
+        "carrier": "United Airlines",
+        "duration_minutes": 500,
+        "segments": [
+          {
+            "marketing_carrier_code": "UA",
+            "flight_number": "900",
+            "operating_carrier_name": "United Airlines",
+            "departure_airport": "LIS",
+            "departure_time_local": "2027-02-13T10:00",
+            "departure_timezone": "",
+            "arrival_airport": "IAD",
+            "arrival_time_local": "2027-02-13T10:00",
+            "duration_minutes": 400,
+            "aircraft": "Boeing 767"
+          }
+        ]
+      }
+    },
+    {
+      "price": {
+        "amount": 565,
+        "currency": "USD",
+        "status": "estimated"
+      },
+      "outbound": {
+        "carrier": "United Airlines",
+        "duration_minutes": 500,
+        "segments": [
+          {
+            "marketing_carrier_code": "UA",
+            "flight_number": "900",
+            "operating_carrier_name": "United Airlines",
+            "departure_airport": "IAD",
+            "departure_time_local": "2027-02-03T18:00",
+            "departure_timezone": "",
+            "arrival_airport": "LIS",
+            "arrival_time_local": "2027-02-03T18:00",
+            "duration_minutes": 400,
+            "aircraft": "Boeing 767"
+          }
+        ]
+      },
+      "cabin_class": "economy",
+      "has_mixed_carriers": false,
+      "ignav_id": "sample-itinerary",
+      "inbound": {
+        "carrier": "United Airlines",
+        "duration_minutes": 500,
+        "segments": [
+          {
+            "marketing_carrier_code": "UA",
+            "flight_number": "900",
+            "operating_carrier_name": "United Airlines",
+            "departure_airport": "LIS",
+            "departure_time_local": "2027-02-12T10:00",
+            "departure_timezone": "",
+            "arrival_airport": "EWR",
+            "arrival_time_local": "2027-02-12T10:00",
+            "duration_minutes": 400,
+            "aircraft": "Boeing 767"
+          },
+          {
+            "marketing_carrier_code": "UA",
+            "flight_number": "900",
+            "operating_carrier_name": "United Airlines",
+            "departure_airport": "EWR",
+            "departure_time_local": "2027-02-12T17:00",
+            "departure_timezone": "",
+            "arrival_airport": "IAD",
+            "arrival_time_local": "2027-02-12T17:00",
+            "duration_minutes": 400,
+            "aircraft": "Boeing 767"
+          }
+        ]
+      }
+    },
+    {
+      "price": {
+        "amount": 580,
+        "currency": "USD",
+        "status": "verified"
+      },
+      "outbound": {
+        "carrier": "United Airlines",
+        "duration_minutes": 500,
+        "segments": [
+          {
+            "marketing_carrier_code": "UA",
+            "flight_number": "900",
+            "operating_carrier_name": "United Airlines",
+            "departure_airport": "IAD",
+            "departure_time_local": "2027-02-03T12:00",
+            "departure_timezone": "",
+            "arrival_airport": "EWR",
+            "arrival_time_local": "2027-02-03T12:00",
+            "duration_minutes": 400,
+            "aircraft": "Boeing 767"
+          },
+          {
+            "marketing_carrier_code": "UA",
+            "flight_number": "900",
+            "operating_carrier_name": "United Airlines",
+            "departure_airport": "EWR",
+            "departure_time_local": "2027-02-03T18:00",
+            "departure_timezone": "",
+            "arrival_airport": "LIS",
+            "arrival_time_local": "2027-02-03T18:00",
+            "duration_minutes": 400,
+            "aircraft": "Boeing 767"
+          }
+        ]
+      },
+      "cabin_class": "economy",
+      "has_mixed_carriers": false,
+      "ignav_id": "sample-itinerary",
+      "inbound": {
+        "carrier": "United Airlines",
+        "duration_minutes": 500,
+        "segments": [
+          {
+            "marketing_carrier_code": "UA",
+            "flight_number": "900",
+            "operating_carrier_name": "United Airlines",
+            "departure_airport": "LIS",
+            "departure_time_local": "2027-02-12T10:00",
+            "departure_timezone": "",
+            "arrival_airport": "EWR",
+            "arrival_time_local": "2027-02-12T10:00",
+            "duration_minutes": 400,
+            "aircraft": "Boeing 767"
+          },
+          {
+            "marketing_carrier_code": "UA",
+            "flight_number": "900",
+            "operating_carrier_name": "United Airlines",
+            "departure_airport": "EWR",
+            "departure_time_local": "2027-02-12T17:00",
+            "departure_timezone": "",
+            "arrival_airport": "IAD",
+            "arrival_time_local": "2027-02-12T17:00",
+            "duration_minutes": 400,
+            "aircraft": "Boeing 767"
+          }
+        ]
+      }
+    },
+    {
+      "price": {
+        "amount": 640,
+        "currency": "USD",
+        "status": "verified"
+      },
+      "outbound": {
+        "carrier": "United Airlines",
+        "duration_minutes": 500,
+        "segments": [
+          {
+            "marketing_carrier_code": "UA",
+            "flight_number": "964",
+            "operating_carrier_name": "United Airlines",
+            "departure_airport": "IAD",
+            "departure_time_local": "2027-02-03T18:00",
+            "departure_timezone": "",
+            "arrival_airport": "LIS",
+            "arrival_time_local": "2027-02-03T18:00",
+            "duration_minutes": 400,
+            "aircraft": "Boeing 767"
+          }
+        ]
+      },
+      "cabin_class": "economy",
+      "has_mixed_carriers": false,
+      "ignav_id": "sample-itinerary",
+      "inbound": {
+        "carrier": "United Airlines",
+        "duration_minutes": 500,
+        "segments": [
+          {
+            "marketing_carrier_code": "UA",
+            "flight_number": "900",
+            "operating_carrier_name": "United Airlines",
+            "departure_airport": "LIS",
+            "departure_time_local": "2027-02-12T10:00",
+            "departure_timezone": "",
+            "arrival_airport": "EWR",
+            "arrival_time_local": "2027-02-12T10:00",
+            "duration_minutes": 400,
+            "aircraft": "Boeing 767"
+          },
+          {
+            "marketing_carrier_code": "UA",
+            "flight_number": "900",
+            "operating_carrier_name": "United Airlines",
+            "departure_airport": "EWR",
+            "departure_time_local": "2027-02-12T17:00",
+            "departure_timezone": "",
+            "arrival_airport": "IAD",
+            "arrival_time_local": "2027-02-12T17:00",
+            "duration_minutes": 400,
+            "aircraft": "Boeing 767"
+          }
+        ]
+      }
+    }
+  ]
+}

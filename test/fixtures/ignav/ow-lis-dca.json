@@ -1,0 +1,76 @@
+{
+  "origin": "LIS",
+  "destination": "DCA",
+  "departure_date": "2027-02-12",
+  "observed_at": "2026-12-14T03:00:00Z",
+  "itineraries": [
+    {
+      "price": {
+        "amount": 310,
+        "currency": "USD",
+        "status": "verified"
+      },
+      "outbound": {
+        "carrier": "United Airlines",
+        "duration_minutes": 500,
+        "segments": [
+          {
+            "marketing_carrier_code": "UA",
+            "flight_number": "900",
+            "operating_carrier_name": "United Airlines",
+            "departure_airport": "LIS",
+            "departure_time_local": "2027-02-12T10:00",
+            "departure_timezone": "",
+            "arrival_airport": "IAD",
+            "arrival_time_local": "2027-02-12T10:00",
+            "duration_minutes": 400,
+            "aircraft": "Boeing 767"
+          }
+        ]
+      },
+      "cabin_class": "economy",
+      "has_mixed_carriers": false,
+      "ignav_id": "sample-itinerary"
+    },
+    {
+      "price": {
+        "amount": 342,
+        "currency": "USD",
+        "status": "verified"
+      },
+      "outbound": {
+        "carrier": "United Airlines",
+        "duration_minutes": 500,
+        "segments": [
+          {
+            "marketing_carrier_code": "UA",
+            "flight_number": "900",
+            "operating_carrier_name": "United Airlines",
+            "departure_airport": "LIS",
+            "departure_time_local": "2027-02-12T10:00",
+            "departure_timezone": "",
+            "arrival_airport": "EWR",
+            "arrival_time_local": "2027-02-12T10:00",
+            "duration_minutes": 400,
+            "aircraft": "Boeing 767"
+          },
+          {
+            "marketing_carrier_code": "UA",
+            "flight_number": "900",
+            "operating_carrier_name": "United Airlines",
+            "departure_airport": "EWR",
+            "departure_time_local": "2027-02-12T17:00",
+            "departure_timezone": "",
+            "arrival_airport": "DCA",
+            "arrival_time_local": "2027-02-12T17:00",
+            "duration_minutes": 400,
+            "aircraft": "Boeing 767"
+          }
+        ]
+      },
+      "cabin_class": "economy",
+      "has_mixed_carriers": false,
+      "ignav_id": "sample-itinerary"
+    }
+  ]
+}
