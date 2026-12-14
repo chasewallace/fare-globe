@@ -48,6 +48,7 @@ import {
 import { beenThereCount, beenThereSet, withBeenThere } from "./twists/been-there";
 import { mountTwists } from "./twists/ui";
 import { createLandfall } from "./landfall";
+import { etDay } from "./et-day";
 import { exploreHtml } from "./explore";
 import { createDaysOff } from "./daysoff";
 import { postcardFilename, postcardSvg, showPostcard, svgToPng } from "./postcard";
@@ -824,7 +825,7 @@ const tripBuilder = new TripBuilder({
   origin: [ORIGIN.lat, ORIGIN.lng],
   close: () => closeCard(),
   toast: (text) => toast(text),
-  today: () => new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" }),
+  today: () => etDay(),
   openUrl: (url) => void window.open(url, "_blank", "noopener"),
   online: () => navigator.onLine,
 });

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { FLAGS } from "../../../src/flags";
 import type { Fare } from "../types";
 import { antipodeOf, CITIES, kmBetween, LAUNCH_DAY, pointsFor, puzzleFor, puzzleNumber, scoreGuess, shareText, tileFor, todayInDC, addDays, answerOf, nearestCity, type Guess } from "./game";
-import { msToNextDay } from "./index";
+import { createLandfall, msToNextDay } from "./index";
 import { loadSaved, saveGuesses, statsOf, STORE_KEY } from "./store";
 import { flyHtml, landfallChipText, landfallHtml, type LandfallModel } from "./view";
 
@@ -254,5 +254,46 @@ describe("home explore row", () => {
     expect(html).toContain('data-action="landfall"');
     expect(html).toContain('data-action="leaderboard"');
     expect(exploreHtml({ landfall: null, leaderboard: false })).toBe("");
+  });
+});
+
+describe("day rollover in Washington", () => {
+  it("today is the New York calendar day, always as YYYY-MM-DD", () => {
+    expect(todayInDC(new Date("2026-12-15T04:59:00Z"))).toBe("2026-12-14");
+    expect(todayInDC(new Date("2026-12-15T05:00:00Z"))).toBe("2026-12-15");
+    expect(todayInDC(new Date("2027-07-04T03:59:00Z"))).toBe("2027-07-03"); // EDT, UTC-4
+    expect(todayInDC(new Date("2027-07-04T04:00:00Z"))).toBe("2027-07-04");
+  });
+
+  it("a game left open past midnight offers today's puzzle instead of a countdown", () => {
+    let now = new Date("2026-12-15T04:30:00Z"); // 11:30 PM Dec 14 in DC
+    const store = new Mem();
+    const lf = createLandfall({
+      storage: () => store,
+      render: () => {},
+      toast: () => {},
+      draw: () => {},
+      fit: () => {},
+      flyTo: () => {},
+      fareFor: () => null,
+      countryAt: () => null,
+      share: async () => "copied",
+      now: () => now,
+    });
+    lf.show();
+    for (let i = 0; i < 5; i++) {
+      lf.tap(10, 10);
+      lf.onAction("lf-lock");
+      lf.onAction("lf-next");
+    }
+    expect(text(lf.html())).toContain("Next Landfall in");
+    now = new Date("2026-12-15T05:10:00Z"); // 12:10 AM Dec 15
+    expect(lf.html()).toContain('data-action="lf-today"');
+    expect(text(lf.html())).not.toContain("Next Landfall in");
+    expect(lf.onAction("lf-today")).toBe(true);
+    expect(text(lf.html())).toContain(`#${puzzleNumber("2026-12-15")}`);
+    expect(lf.html()).toContain('data-action="lf-lock"');
+    // yesterday's finished game still counts
+    expect(loadSaved(store).days["2026-12-14"]).toHaveLength(5);
   });
 });

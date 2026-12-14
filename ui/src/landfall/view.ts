@@ -23,6 +23,8 @@ export interface LandfallModel {
   antipodeNear: { city: City; km: number } | null;
   /** ms until the next puzzle (midnight in Washington) */
   msToNext: number;
+  /** the day changed while this puzzle was open: the next one is already out */
+  newDayReady?: boolean;
 }
 
 const LONG_DAY = (d: string) =>
@@ -127,7 +129,11 @@ function summaryHtml(m: LandfallModel): string {
     <ol class="lf-sum">${rows}</ol>
     <div class="lf-stats"><div><b>${s.streak}</b><span>day streak</span></div><div><b>${s.played}</b><span>played</span></div><div><b>${pts(s.best)}</b><span>best</span></div></div>
     <button type="button" class="lf-btn primary" data-action="lf-share">Share result</button>
-    <div class="lf-next-in">Next Landfall in ${untilText(m.msToNext)}</div>
+    ${
+      m.newDayReady
+        ? `<button type="button" class="lf-btn" data-action="lf-today">Play today's Landfall</button>`
+        : `<div class="lf-next-in">Next Landfall in ${untilText(m.msToNext)}</div>`
+    }
     ${
       fares.length
         ? `<div class="lf-cap">Today's places you can fly to from DC</div>${fares.map(({ cc, f }) => flyHtml(cc, f)).join("")}`

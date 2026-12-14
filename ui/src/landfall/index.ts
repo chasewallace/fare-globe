@@ -92,6 +92,8 @@ export function createLandfall(host: LandfallHost) {
       antipodeLand: host.countryAt(target.lat, target.lng),
       antipodeNear: nearestCity(target),
       msToNext: msToNextDay(now()),
+      // Left open past midnight: this puzzle is yesterday's, and today's is waiting.
+      newDayReady: puzzle.date < todayInDC(now()),
     };
   }
 
@@ -144,6 +146,9 @@ export function createLandfall(host: LandfallHost) {
           if (isDone({ guesses })) drawDay();
           else aim();
           host.render();
+          return true;
+        case "lf-today":
+          this.show();
           return true;
         case "lf-share":
           void host.share(shareText(puzzle, guesses)).then((r) => {
