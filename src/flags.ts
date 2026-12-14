@@ -47,6 +47,9 @@ export const FLAGS = {
   // trip is gone. Needs SERPAPI_KEY and VERIFY_PASSCODE set in Vercel and the passcode on the device
   // (docs/verify-live.md); without them only "Check live" shows. Off by default; ?flags=verifyLive
   verifyLive: false,
+  // Days-off planner (ui/src/daysoff/): every stored whole trip ranked by the vacation days it costs (weekends
+  // and federal holidays free), with a holiday long-weekend list. On by default; ?flags=-daysOff hides it.
+  daysOff: true,
   // Landfall, the daily geography game (ui/src/landfall/): four cities and an antipode round a day, tapped on
   // the globe. Entry chip on the Anywhere list, or #/landfall. On by default; ?flags=-landfall hides it.
   landfall: true,
