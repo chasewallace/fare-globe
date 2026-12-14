@@ -18,7 +18,8 @@
     "surface:build": "tsx scripts/build-surface.ts",
     "typecheck": "tsc --noEmit && tsc --noEmit -p ui/tsconfig.json",
     "fixtures": "node ui/scripts/make-fixtures.mjs",
-    "export:legs": "tsx scripts/export-legs.ts"
+    "export:legs": "tsx scripts/export-legs.ts",
+    "build:edge": "tsx scripts/build-edge.ts"
   },
   "engines": {
     "node": ">=22.13"

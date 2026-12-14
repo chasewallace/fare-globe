@@ -95,7 +95,7 @@ export async function loadCountryChecks(d: DB): Promise<Map<string, number | nul
   return new Map(results.map((r) => [r.country, r.last_checked ? Date.parse(r.last_checked) : null]));
 }
 
-async function markCountriesChecked(d: DB, calls: Map<string, number>, nowIso: string): Promise<void> {
+export async function markCountriesChecked(d: DB, calls: Map<string, number>, nowIso: string): Promise<void> {
   const sql = `INSERT INTO country_search (country, last_checked, checks, updated_at) VALUES (?,?,?,?)
     ON CONFLICT (country) DO UPDATE SET last_checked = excluded.last_checked, checks = checks + excluded.checks, updated_at = excluded.updated_at`;
   const stmts = [...calls].map(([cc, n]) => d.prepare(sql).bind(cc, nowIso, n, nowIso));
@@ -345,6 +345,28 @@ export interface FillPhaseResult {
   returnTargets: number;
 }
 
+/** What both the nightly fill and the edge planner need: country status from the fares in the DB and city ranking. */
+async function fillContext(d: DB, geo: Geo, now: number, retentionDays: number) {
+  const today = new Date(now).toISOString().slice(0, 10);
+  const all = await db.loadFares(d, today, new Date(now - retentionDays * DAY_MS).toISOString());
+  const valid = all.filter((f) => !rejectReason(f, geo, now));
+  const status = countryStatus(outboundByCountry(valid, geo, today), geo, await loadHistory(d));
+  const onGlobe = new Set(Object.keys(geo.countryNames()));
+  const countries = [...commercialCountries()].filter((cc) => onGlobe.has(cc));
+  const seen = new Map<string, number>();
+  for (const f of valid) for (const c of [f.originCity, f.destCity]) seen.set(c, (seen.get(c) ?? 0) + 1);
+  const ranked = (cc: string) => rankCities(cc, seen, geo);
+  const inbound = new Set(inboundByCountry(valid, geo, today).keys());
+  // a combo leg (in_route, city -> WAS) is the same call: skip cities phase 1 asked within the empty-recheck window
+  const askedHome = new Set(
+    (await db.loadRoutes(d))
+      .filter((r) => r.kind === "in_route" && r.origin && r.lastPulled !== null && now - r.lastPulled < SEARCH.recheckEmptyDays * DAY_MS)
+      .map((r) => r.origin!),
+  );
+  const homeCities = (cc: string) => returnCities(cc, status.get(cc), ranked(cc)).filter((c) => !askedHome.has(c));
+  return { status, countries, ranked, inbound, homeCities };
+}
+
 /**
  * Phase 2 of the night with `budget` calls: plan from the fares in the DB (rejects applied), run the return-leg
  * fill first (at most SEARCH.returnMax), then the outbound fill with everything that is left.
@@ -358,26 +380,11 @@ export async function runFillPhase(
   log: (line: string) => void = () => {},
   retentionDays = 120,
 ): Promise<FillPhaseResult> {
-  const today = new Date(now).toISOString().slice(0, 10);
-  const all = await db.loadFares(d, today, new Date(now - retentionDays * DAY_MS).toISOString());
-  const valid = all.filter((f) => !rejectReason(f, geo, now));
-  const status = countryStatus(outboundByCountry(valid, geo, today), geo, await loadHistory(d));
-  const onGlobe = new Set(Object.keys(geo.countryNames()));
-  const countries = [...commercialCountries()].filter((cc) => onGlobe.has(cc));
-  const seen = new Map<string, number>();
-  for (const f of valid) for (const c of [f.originCity, f.destCity]) seen.set(c, (seen.get(c) ?? 0) + 1);
-  const ranked = (cc: string) => rankCities(cc, seen, geo);
+  const { status, countries, ranked, inbound, homeCities } = await fillContext(d, geo, now, retentionDays);
 
   // Return legs first: small, and the complete-trip prices depend on them.
   const retCells = await loadCells(d, "return");
-  const rTargets = returnTargets(status, new Set(inboundByCountry(valid, geo, today).keys()), countries, retCells);
-  // a combo leg (in_route, city -> WAS) is the same call: skip cities phase 1 asked within the empty-recheck window
-  const askedHome = new Set(
-    (await db.loadRoutes(d))
-      .filter((r) => r.kind === "in_route" && r.origin && r.lastPulled !== null && now - r.lastPulled < SEARCH.recheckEmptyDays * DAY_MS)
-      .map((r) => r.origin!),
-  );
-  const homeCities = (cc: string) => returnCities(cc, status.get(cc), ranked(cc)).filter((c) => !askedHome.has(c));
+  const rTargets = returnTargets(status, inbound, countries, retCells);
   const rPlan = planReturns(rTargets, homeCities, retCells, now, Math.min(SEARCH.returnMax, budget));
   log(`return legs: ${rTargets.length} countries with an outbound fare and no fare home, ${rPlan.length} cells planned`);
   const returns = await runFill(d, geo, now, rPlan, Math.min(SEARCH.returnMax, budget), makeClient, log, { label: "return", markCountries: false });
@@ -388,4 +395,18 @@ export async function runFillPhase(
   log(`fill: ${targets.length} targets (${new Set(targets.map((x) => x.cc)).size} countries), ${plan.length} cells planned, budget ${left}`);
   const fill = await runFill(d, geo, now, plan, Math.max(0, left), makeClient, log);
   return { fill, targets: targets.length, returns, returnTargets: rTargets.length };
+}
+
+/**
+ * Phase 2 as a plan only (edge pulls, src/edge/plan.ts): the same return cells and fill cells the night would
+ * pull, one call each, without pulling. Return cells first (at most SEARCH.returnMax), then the fill with the rest.
+ */
+export async function planFillPhase(d: DB, geo: Geo, now: number, budget: number, retentionDays = 120): Promise<{ returns: Cell[]; fill: Cell[] }> {
+  if (budget <= 0) return { returns: [], fill: [] };
+  const { status, countries, ranked, inbound, homeCities } = await fillContext(d, geo, now, retentionDays);
+  const retCells = await loadCells(d, "return");
+  const returns = planReturns(returnTargets(status, inbound, countries, retCells), homeCities, retCells, now, Math.min(SEARCH.returnMax, budget));
+  const left = budget - returns.length;
+  const fill = left > 0 ? planFill(fillTargets(status, countries, await loadCountryChecks(d)), ranked, await loadCells(d, "fill"), now, left) : [];
+  return { returns, fill };
 }
