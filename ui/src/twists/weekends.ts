@@ -67,7 +67,7 @@ export function weekendEscapes(files: (DatesFile | null)[], today: string, exclu
       if (exclude.has(cc)) continue;
       for (const row of rows) {
         const e = escapeOf(cc, row, file.names);
-        if (!e || e.depart < today) continue;
+        if (!e || e.depart <= today) continue; // a trip leaving today has gone
         const key = `${cc}|${e.dest}|${e.depart}|${e.return}`;
         const cur = seen.get(key);
         if (!cur || e.price < cur.price) seen.set(key, e);

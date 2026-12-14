@@ -13,6 +13,7 @@
 // everything works as before.
 import { shownFor } from "./shown";
 import type { Fare, GlobeResponse, TripKind } from "./types";
+import { etDay } from "./et-day";
 
 export type Flex = 0 | 3 | "month" | "window";
 export interface DateFilter {
@@ -119,13 +120,13 @@ export function monthsFor(f: DateFilter): string[] {
 }
 
 /** Cheapest matching complete trip per country. */
-export function cheapestMatches(files: (DatesFile | null)[], f: DateFilter): Map<string, DateRow> {
+export function cheapestMatches(files: (DatesFile | null)[], f: DateFilter, today: string = etDay()): Map<string, DateRow> {
   const out = new Map<string, DateRow>();
   for (const file of files) {
     if (!file) continue;
     for (const [cc, rows] of Object.entries(file.countries)) {
       for (const row of rows) {
-        if (row.type === "ow" || !matches(row, f)) continue;
+        if (row.type === "ow" || row.depart <= today || !matches(row, f)) continue; // a trip that has left isn't a price
         const cur = out.get(cc);
         if (!cur || row.price < cur.price) out.set(cc, row);
       }

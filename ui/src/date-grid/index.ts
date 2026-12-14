@@ -2,6 +2,7 @@
 // shown month per country, and turns a tapped cell into exact dates for the existing date filter.
 // The grid itself (model.ts, view.ts) knows nothing about countries or files and can be reused elsewhere.
 import type { DateRow, DatesFile } from "../dates";
+import { etDay } from "../et-day";
 import { googleFlightsLink, googleFlightsMultiCity } from "../format";
 import { buildGridModel, type GridCellData } from "./model";
 import { gridHtml, gridStatusHtml } from "./view";
@@ -68,7 +69,11 @@ export function gridSectionHtml(cc: string, selected?: { depart: string; return:
   if (e.state === "loading") return gridStatusHtml(GRID_CAPTION, "Loading dates…");
   if (e.state === "error") return gridStatusHtml(GRID_CAPTION, "Couldn't load the date grid.");
   if (e.state === "none") return gridStatusHtml(GRID_CAPTION, "No complete trips from DC stored for this country yet.");
-  const model = buildGridModel(e.cells, { month: monthShown.get(cc) });
+  // A trip that leaves today or earlier has gone: the snapshot can be days old.
+  const today = etDay(new Date(now));
+  const cells = e.cells.filter((c) => c.depart > today);
+  if (!cells.length) return gridStatusHtml(GRID_CAPTION, "No upcoming complete trips from DC stored for this country.");
+  const model = buildGridModel(cells, { month: monthShown.get(cc) });
   return gridHtml(model, { id: cc, now, selected });
 }
 
@@ -92,12 +97,13 @@ export function onGridAction(el: HTMLElement): { d: string; r: string } | "redra
  * isn't its week's cheapest (dates/YYYY-MM.json keeps one round trip per departure week). Add it to the month
  * files given to the matcher; matching is by date, so the file's month doesn't matter.
  */
-export function gridDatesFile(): DatesFile {
-  if (datesMemo) return datesMemo;
-  const out: DatesFile = { generatedAt: "", month: "grid", countries: {}, names: {} };
+export function gridDatesFile(now = Date.now()): DatesFile {
+  const today = etDay(new Date(now));
+  if (datesMemo && datesMemo.generatedAt === today) return datesMemo;
+  const out: DatesFile = { generatedAt: today, month: "grid", countries: {}, names: {} };
   for (const [cc, e] of cache) {
     if (e.state !== "ready") continue;
-    out.countries[cc] = e.file.cells.map(([depart, ret, price, seenDay, dest, origin, pieces]): DateRow => {
+    out.countries[cc] = e.file.cells.filter((t) => t[0] > today).map(([depart, ret, price, seenDay, dest, origin, pieces]): DateRow => {
       for (const c of [dest, ...(pieces ?? []).flatMap((p) => [p[0], p[1]])]) out.names![c] ??= e.file.names?.[c] ?? c;
       const row: DateRow = {
         origin,
