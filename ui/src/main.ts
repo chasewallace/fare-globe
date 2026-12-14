@@ -48,6 +48,7 @@ import { mountTwists } from "./twists/ui";
 import { createLandfall } from "./landfall";
 import { exploreHtml } from "./explore";
 import { createDaysOff } from "./daysoff";
+import { dialFor, dialHtml, effective, loadBudget, saveBudget, updateDial, within } from "./budget";
 
 // ---- flags (?flags=-visa,-chains) -----------------------------------------------------------------
 applyFlagParam(new URLSearchParams(location.search).get("flags"), FLAGS); // one list: src/flags.ts
@@ -104,10 +105,13 @@ const state = {
   statesDoc: null as StatesResponse | null,
   statesLoading: false,
   savedPov: null as { lat: number; lng: number; altitude: number } | null,
+  /** Budget dial (FLAGS.budget): the most to spend on a whole trip, null = any price */
+  budget: null as number | null,
 };
 let loadSeq = 0;
 /** Countries-per-dollar leaderboard (FLAGS.leaderboard), shown in place of the home view while open. */
 const board = createLeaderboard(() => render());
+state.budget = FLAGS.budget ? loadBudget(safeStorage()) : null;
 /** Days-off planner (FLAGS.daysOff), shown in place of the home view while open, like the leaderboard. */
 const daysOff = createDaysOff({
   countries: () => Object.keys(state.globe?.countries ?? {}).filter((cc) => !NOT_A_DESTINATION.has(cc)),
@@ -282,6 +286,34 @@ function refreshAll() {
   if (state.card?.kind === "state") flyToState(state.card.st, false);
 }
 
+/** Prices on the list the dial filters (Anywhere and Dates views). */
+const dialPrices = () => (state.fares ?? []).map((f) => f.price);
+/** The budget in effect on home right now, or null (flag off, Countries view, a card open, or no limit). */
+function budgetNow(): number | null {
+  if (!FLAGS.budget || state.view === "country" || state.card) return null;
+  return effective(state.budget, dialFor(dialPrices()));
+}
+/** Hide list rows over the budget (a tail, since the list is cheapest first) and say how many. */
+function applyBudgetToList(b: number | null) {
+  const list = bodyEl.querySelector(".rank-list");
+  if (!list) return;
+  const fares = state.fares ?? [];
+  let over = 0;
+  list.querySelectorAll<HTMLElement>(":scope > li").forEach((li, i) => {
+    const out = !within(fares[i]?.price, b);
+    li.classList.toggle("over-budget", out);
+    if (out) over++;
+  });
+  let more = bodyEl.querySelector(".bd-more");
+  if (!over) return void more?.remove();
+  if (!more) {
+    more = document.createElement("div");
+    more.className = "bd-more";
+    list.after(more);
+  }
+  more.textContent = `${over} more over ${formatPrice(b!)}`;
+}
+
 /** ?d=&r=&flex= in the URL, so the view survives a PWA restart (an old ?trip= is dropped). */
 function syncUrl() {
   const u = new URL(location.href);
@@ -320,6 +352,7 @@ function styleFor(): (cc: string) => CountryStyle {
   const cutoff = overlay ? cheapCutoff(prices) : null;
   const hl = highlighted();
   const mode = state.card?.kind ?? null;
+  const budget = budgetNow();
   // Landfall: one neutral land colour, so the globe shows borders and nothing else.
   if (mode === "game") return () => ({ fill: withAlpha("#8e9aaf", 0.34), hatch: false, outline: null });
   return (cc) => {
@@ -329,6 +362,7 @@ function styleFor(): (cc: string) => CountryStyle {
     if (mode === "country") alpha = hl.has(cc) ? 0.82 : fare ? 0.44 : 0.3;
     if (mode === "state") alpha = fare ? 0.44 : 0.3;
     if (mode === "country" && hl.has(cc)) outline = "selected";
+    if (fare && !within(fare.price, budget)) return { fill: withAlpha(colorFor(fare.price), 0.13), hatch: false, outline: null }; // over budget: faded
     const isV = visited.has(cc);
     if (isV) alpha *= 0.55;
     else if (cutoff != null && fare && fare.price <= cutoff && !mode) outline = "cheap";
@@ -365,8 +399,9 @@ function updatePills() {
     return;
   }
   const selected = state.card?.kind === "country" ? state.card.cc : null;
+  const budget = budgetNow();
   const fares = [...shown()]
-    .filter(([cc, s]) => s.fare && !NOT_A_DESTINATION.has(cc) && world!.shapes.has(cc))
+    .filter(([cc, s]) => s.fare && !NOT_A_DESTINATION.has(cc) && world!.shapes.has(cc) && within(s.fare.price, budget))
     .map(([cc, s]) => ({ cc, f: s.fare! }))
     .sort((a, b) => a.f.price - b.f.price)
     .slice(0, 60);
@@ -433,6 +468,11 @@ function render() {
     });
     // Entry chips (Landfall, Countries per dollar) under the source line on the Anywhere list.
     if (state.view === "anywhere") bodyEl.querySelector(".meta")?.insertAdjacentHTML("afterend", exploreHtml({ landfall: FLAGS.landfall ? landfall.chipText() : null, daysOff: FLAGS.daysOff, leaderboard: FLAGS.leaderboard }));
+    // Budget dial over the list (Anywhere and Dates).
+    if (FLAGS.budget && state.view !== "country") {
+      bodyEl.querySelector(".rank-list")?.insertAdjacentHTML("beforebegin", dialHtml(dialPrices(), state.budget, (p) => colorFor(p)));
+      applyBudgetToList(budgetNow());
+    }
   } else if (c.kind === "country") {
     const extraHtml = FLAGS.dateGrid ? gridSectionHtml(c.cc, state.dates ? { depart: state.dates.d, return: state.dates.r } : null) : "";
     bodyEl.innerHTML = countryHtml({ ...c, globeFare: globeFareFor(c.cc), noWayHome: noWayHomeFor(c.cc), dated: datedFor(c.cc), extraHtml });
@@ -780,6 +820,11 @@ bodyEl.addEventListener("click", (e) => {
     case "landfall":
       openLandfall();
       break;
+    case "budget-clear":
+      state.budget = null;
+      saveBudget(safeStorage(), null);
+      refreshAll();
+      break;
     case "days-off":
       daysOff.show();
       break;
@@ -874,7 +919,24 @@ bodyEl.addEventListener("click", (e) => {
 });
 
 // Trip builder: typing, Enter in the composer, form submit (only while its sheet is open).
-bodyEl.addEventListener("input", (e) => void (state.card?.kind === "trip" && tripBuilder.onInput(e)));
+bodyEl.addEventListener("input", (e) => {
+  if (state.card?.kind === "trip") return void tripBuilder.onInput(e);
+  const t = e.target as HTMLInputElement;
+  if (!t.classList?.contains("bd-range")) return;
+  // Budget dial drag: relight in place (a re-render would drop the thumb), then the globe and the list.
+  const root = t.closest<HTMLElement>(".budget");
+  if (!root) return;
+  state.budget = updateDial(root, dialPrices(), Number(t.value));
+  saveBudget(safeStorage(), state.budget);
+  applyBudgetToList(state.budget);
+  // Repaint the globe texture only when a country actually crosses the line (a 4K repaint per step is slow on a phone).
+  const n = dialPrices().filter((p) => within(p, state.budget)).length;
+  if (n === lastDialCount) return;
+  lastDialCount = n;
+  repaint();
+  updatePills();
+});
+let lastDialCount = -1;
 bodyEl.addEventListener("keydown", (e) => void (state.card?.kind === "trip" && tripBuilder.onKeydown(e)));
 bodyEl.addEventListener("submit", (e) => void (state.card?.kind === "trip" && tripBuilder.onSubmit(e)));
 
