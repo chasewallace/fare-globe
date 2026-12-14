@@ -1,0 +1,30 @@
+{
+  "billing_required": {
+    "error": {
+      "type": "billing_error",
+      "code": "billing_required",
+      "message": "Free requests used. Add a payment method."
+    }
+  },
+  "monthly_spend_limit_reached": {
+    "error": {
+      "type": "billing_error",
+      "code": "monthly_spend_limit_reached",
+      "message": "Monthly spend limit reached."
+    }
+  },
+  "route_not_found": {
+    "error": {
+      "type": "not_found",
+      "code": "route_not_found",
+      "message": "No itineraries for this route and date."
+    }
+  },
+  "upstream": {
+    "error": {
+      "type": "upstream_error",
+      "code": "unable_to_complete_request",
+      "message": "Upstream error."
+    }
+  }
+}
