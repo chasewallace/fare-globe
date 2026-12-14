@@ -4,6 +4,7 @@
 import "./twists.css";
 import { countryName } from "../countries";
 import { esc, extLink } from "../dom";
+import { etDay } from "../et-day";
 import { formatDateRange, formatPrice } from "../format";
 import type { DatesFile } from "../dates";
 import { pickSurprise, type Candidate } from "./surprise";
@@ -56,10 +57,6 @@ export function weekendsHtml(list: WeekendEscape[] | null, error = false): strin
 const DICE = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="9" r="1.5" fill="currentColor"/><circle cx="15" cy="15" r="1.5" fill="currentColor"/><circle cx="15" cy="9" r="1.5" fill="currentColor"/><circle cx="9" cy="15" r="1.5" fill="currentColor"/></svg>`;
 const WEEKEND = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M13 13.5h4v3h-4z" fill="currentColor"/></svg>`;
 
-const todayLocal = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
 
 export function mountTwists(host: TwistsHost, root: HTMLElement = document.querySelector<HTMLElement>(".map-buttons")!) {
   const surpriseBtn = document.createElement("button");
@@ -102,7 +99,7 @@ export function mountTwists(host: TwistsHost, root: HTMLElement = document.query
     pop.innerHTML = weekendsHtml(list);
     if (list) return;
     try {
-      const today = todayLocal();
+      const today = etDay();
       list = weekendEscapes(await host.loadMonths(nextMonths(today)), today);
       pop.innerHTML = weekendsHtml(list);
     } catch {
