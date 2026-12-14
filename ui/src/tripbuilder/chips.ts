@@ -67,6 +67,21 @@ export function carryTokens(prev: Chip[], next: Chip[]): void {
 }
 
 /** Choice-set summary: the first 3 on, then "+N" (Design §19.1.1). */
+/** Tappable examples, so the first search is one tap: each one is a real kind of trip the planner reads. */
+export const EXAMPLES = [
+  "Lisbon in March for a week",
+  "Somewhere warm in February for a week",
+  "Morocco any time",
+  "Anywhere in March for a week",
+  "Iceland for a long weekend",
+];
+
+export function tipsHtml(): string {
+  return `<div class="tb-tips">Type a place and when. You always end at home in DC.<ul class="tb-examples">${EXAMPLES.map(
+    (x) => `<li><button type="button" class="tb-ex" data-tb="example" data-s="${esc(x)}">${esc(x)}</button></li>`,
+  ).join("")}</ul><button type="button" class="link small" data-tb="wishes">Wishlist ›</button></div>`;
+}
+
 export function choiceSummary(c: Chip): string {
   const p = c.place;
   if (!p?.choices) return "";
@@ -302,7 +317,7 @@ export function builderHtml(m: BuilderModel): string {
     ${
       chips.length
         ? `<ol class="tb-chips"><li class="tb-origin" aria-hidden="true"><span class="tb-node origin"></span></li>${chips.map((c, i) => chipHtml(c, i, m.homeOff, m.editing)).join("")}</ol>`
-        : `<div class="tb-tips">Type a place and when: “Lisbon in March”, “Morocco any time”, “Tokyo Feb 10 for a week then Japan for 5 days”. You always end at home in DC. <button type="button" class="link small" data-tb="wishes">Wishlist ›</button></div>`
+        : `${tipsHtml()}`
     }
     <form class="tb-composer" data-tb="form">
       <textarea class="tb-field" data-tb="field" rows="3" placeholder="${esc(PLACEHOLDER)}" autocapitalize="sentences" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Describe the trip">${esc(

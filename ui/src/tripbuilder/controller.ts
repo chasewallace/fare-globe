@@ -3,7 +3,7 @@
 // reachable only when FLAGS.tripBuilder is on (views.ts), and the flag is off by default.
 import type { RouteDraw } from "../globe";
 import type { TripFile, TripResult, TripSpec } from "../../../src/tripbuilder/types";
-import { applyEdit, builderHtml, carryTokens, checkOrder, chipHtml, editSheetHtml, toggleCode, toggleHome, type EditField } from "./chips";
+import { applyEdit, builderHtml, tipsHtml, carryTokens, checkOrder, chipHtml, editSheetHtml, toggleCode, toggleHome, type EditField } from "./chips";
 import { activePlaces, countryOf, loadTripFile, nameOf, NoPricerError, priceTrip } from "./engine";
 import { blocking, monthWindow, parseSentence, statusText, toSpec, tripLabel, writeSentence, type Parsed } from "./parse";
 import { alertLine, detailHtml, forgetTrip, rememberTrip, saveUrl, savedRefs, stepAlert, tripJson, tripsListHtml, withAlert, type ListItem, type SavedRef } from "./saved";
@@ -175,7 +175,7 @@ export class TripBuilder {
     const chips = this.parsed.chips;
     const fresh = chips.length
       ? `<ol class="tb-chips"><li class="tb-origin" aria-hidden="true"><span class="tb-node origin"></span></li>${chips.map((c, i) => chipHtml(c, i, this.homeOff, this.editing)).join("")}</ol>`
-      : `<div class="tb-tips">Type a place and when: “Lisbon in March”, “Morocco any time”, “Tokyo Feb 10 for a week then Japan for 5 days”. You always end at home in DC. <button type="button" class="link small" data-tb="wishes">Wishlist ›</button></div>`;
+      : tipsHtml();
     if (list) list.outerHTML = fresh;
     const status = root.querySelector(".tb-crow .tb-status");
     if (status) status.textContent = this.host.online() ? statusText(this.parsed) : "Offline · searches when you're back";
@@ -415,6 +415,12 @@ export class TripBuilder {
         return true;
       case "wishes":
         void this.openWishes();
+        return true;
+      case "example":
+        if (t.dataset.s) {
+          this.openBuilder(t.dataset.s);
+          void this.search();
+        }
         return true;
       case "wish-del":
         if (s.kind === "wishes" && t.dataset.id) {
