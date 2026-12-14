@@ -1,6 +1,7 @@
 // Visited countries, stored on this device only (localStorage). Export/import as JSON:
 // { version: 1, exportedAt, visited: [{ iso2, visitedOn? }] } (product, Dec 13). Import merges by default.
 import { toIso2 } from "./countries";
+import { etDay } from "./et-day";
 
 export interface VisitedEntry {
   iso2: string;
@@ -39,7 +40,7 @@ export const visitedCount = () => visited.size;
 export const visitedSet = () => new Set(visited.keys());
 
 export function setVisited(cc: string, on: boolean) {
-  if (on) visited.set(cc, { iso2: cc, visitedOn: new Date().toISOString().slice(0, 10) });
+  if (on) visited.set(cc, { iso2: cc, visitedOn: etDay() });
   else visited.delete(cc);
   save();
 }

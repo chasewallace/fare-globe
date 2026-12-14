@@ -6,6 +6,7 @@
 // point exactly opposite a city. A guess scores 0-1000 by how far it lands from the answer.
 import data from "../../data/landfall-cities.json";
 import { haversineKm } from "../antipode";
+import { etDay } from "../et-day";
 
 export interface City {
   code: string;
@@ -52,7 +53,7 @@ const dayNum = (d: string) => Math.round(Date.parse(`${d}T00:00:00Z`) / DAY_MS);
 
 /** Today's calendar day in Washington, YYYY-MM-DD. */
 export function todayInDC(now: Date = new Date()): string {
-  return now.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+  return etDay(now);
 }
 
 export function addDays(day: string, n: number): string {
