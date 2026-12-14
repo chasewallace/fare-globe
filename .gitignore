@@ -11,3 +11,4 @@ ui/public/generated/
 # Overpass responses cached by scripts/build-surface.ts
 data/surface/cache/
 .edge/
+.edge-dry-run/

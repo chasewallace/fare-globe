@@ -11,9 +11,19 @@ import type { RouteState } from "../types";
  * nondc = a non-DC cell (src/nondc.ts): saved-trip needs and wishlist hop pairs, one-way only.
  */
 export type EdgeJob =
-  | { type: "route"; route: RouteState }
-  | { type: "cell"; cell: Cell }
-  | { type: "nondc"; cell: NonDcCell };
+  | { type: "route"; route: RouteState; phase?: EdgePhase }
+  | { type: "cell"; cell: Cell; phase?: EdgePhase }
+  | { type: "nondc"; cell: NonDcCell; phase?: EdgePhase };
+
+/** Which part of the nightly a job stands for; each has its own share of the UTC day's calls. */
+export type EdgePhase = "refresh" | "routes" | "nondc" | "dates" | "returns" | "fill";
+
+export function jobPhase(j: EdgeJob): EdgePhase {
+  if (j.phase) return j.phase;
+  if (j.type === "route") return "routes";
+  if (j.type === "nondc") return "nondc";
+  return j.cell.kind === "return" ? "returns" : j.cell.kind === "dates" ? "dates" : "fill";
+}
 
 export const jobKey = (j: EdgeJob) => (j.type === "route" ? j.route.key : j.cell.key);
 /** The planner route behind a DC job. A non-DC job has none: use nonDcRequest. */

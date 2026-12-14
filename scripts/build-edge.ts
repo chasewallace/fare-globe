@@ -4,8 +4,10 @@
 //   1. Apply any migration D1 does not have yet (same files and _migrations table as the nightly SQLite).
 //   2. Copy D1 into a fresh local SQLite file. First build ever (D1 has no fares): seed from data/antipode.sqlite.
 //   3. File the Worker's raw answers into fares, history and route/cell state (src/edge/ingest.ts).
-//   4. Export public/api exactly as the nightly does, with no pulls (scripts/export-snapshot.ts).
-//   5. Plan what is left of today's calls (src/edge/plan.ts).
+//   4. Export public/api exactly as the nightly does, with no pulls (scripts/export-snapshot.ts), then the
+//      nightly's two alert steps on the fresh data: rare finds (scripts/alerts.ts) and saved trips
+//      (scripts/trip-watch.ts, which also writes public/api/trips/). Each is safe to run several times a day.
+//   5. Plan what is left of today's calls (src/edge/plan.ts), with daytime re-checks when DATES_REFRESH is "true".
 //   6. Write back to D1: only rows that changed, then drop the filed raw answers and replace the unclaimed queue.
 //
 //   CF_ACCOUNT_ID=... CF_D1_DATABASE_ID=... CF_API_TOKEN=... npx tsx scripts/build-edge.ts [--out public/api] [--dry-run]
@@ -17,11 +19,15 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { FRESH } from "../src/config";
 import { ingestRawPulls, type RawPull } from "../src/edge/ingest";
-import { planEdgeQueue, type NonDcOptions } from "../src/edge/plan";
+import { jobPhase, type EdgeJob, type EdgePhase } from "../src/edge/jobs";
+import { planEdgeQueue, type PlanOptions } from "../src/edge/plan";
 import { utcDay } from "../src/edge/pull";
 import { createGeo } from "../src/geo";
 import { d1Rest, diffTable, dumpTable, insertStatements, splitStatements, sqlLiteral, type D1Rest } from "./lib/d1-rest";
+import { runAlerts, type AlertRunReport } from "./alerts";
 import { runExport } from "./export-snapshot";
+import { runTripWatch, type TripWatchReport } from "./trip-watch";
+import type { TripModules } from "../src/tripbuilder/plan";
 import { sqliteD1 } from "./lib/sqlite-d1";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -37,8 +43,15 @@ export interface BuildEdgeOptions {
   now?: () => number;
   log?: (line: string) => void;
   migrationsDir?: string;
-  /** non-DC options for the plan (tests); default: saved trips + data/extra-pairs.json, as the nightly */
-  nonDc?: NonDcOptions;
+  /** plan options (tests, dry run); default: saved trips + data/extra-pairs.json, DATES_PULL, DATES_REFRESH */
+  plan?: PlanOptions;
+  /** environment for the alert steps and DATES_REFRESH (NTFY_TOPIC, ALERTS_ENABLED); default process.env */
+  env?: Record<string, string | undefined>;
+  /** fetch for ntfy (tests, dry run) */
+  fetchImpl?: typeof fetch;
+  /** trip engine for the trip-watch step (tests); default loads it */
+  tripModules?: TripModules | null;
+  tripsDir?: string;
 }
 
 export interface BuildEdgeReport {
@@ -47,7 +60,9 @@ export interface BuildEdgeReport {
   rowsRead: number;
   ingest: { pulls: number; ok: number; calls: number; fares: number; truncated: number; errors: number };
   export: { files: number; countriesWithFare: number };
-  plan: { day: string; used: number; budget: number; queued: number; routes: number; returns: number; fill: number; nondc: number };
+  alerts: Pick<AlertRunReport, "delivery" | "newTonight" | "candidates"> & { pinged: number } | { error: string };
+  trips: Pick<TripWatchReport, "state" | "delivery" | "trips" | "priced" | "alerts" | "sent" | "files"> | { error: string };
+  plan: { day: string; used: number; budget: number; queued: number } & Record<EdgePhase, number>;
   written: { upserts: number; deletes: number; statements: number };
   d1Statements: number;
 }
@@ -142,15 +157,44 @@ export async function buildEdge(o: BuildEdgeOptions): Promise<BuildEdgeReport> {
 
   // 4. Export (prunes, vacuums and closes its own connection).
   const exp = await runExport({ dbPath, outDir: o.outDir, maxCalls: 0, pull: false, now, log, maxAgeDays: FRESH.enabled ? FRESH.maxAgeDays : null });
+  const env = o.env ?? process.env;
+  // The nightly's alert steps: errors are logged, never fail the build (continue-on-error in the workflow).
+  let alerts: BuildEdgeReport["alerts"];
+  try {
+    const a = await runAlerts({ dbPath, env, dryRun, now, fetchImpl: o.fetchImpl, log });
+    alerts = { delivery: a.delivery, newTonight: a.newTonight, candidates: a.candidates, pinged: a.sent };
+  } catch (e) {
+    alerts = { error: (e as Error).message.slice(0, 200) };
+    log(`alerts failed: ${alerts.error}`);
+  }
+  let trips: BuildEdgeReport["trips"];
+  try {
+    const w = await runTripWatch({ dbPath, outDir: o.outDir, tripsDir: o.tripsDir ?? join(ROOT, "trips"), env, dryRun, now, fetchImpl: o.fetchImpl, log, modules: o.tripModules });
+    trips = { state: w.state, delivery: w.delivery, trips: w.trips, priced: w.priced, alerts: w.alerts, sent: w.sent, files: w.files };
+  } catch (e) {
+    trips = { error: (e as Error).message.slice(0, 200) };
+    log(`trip watches failed: ${trips.error}`);
+  }
 
   // 5. Plan the rest of today.
   local = sqliteD1(dbPath);
   const t = now();
   const day = utcDay(t);
-  const claimed = new Set((before.get("pull_queue") ?? []).filter((r) => r.day === day && r.claimed_at).map((r) => String(r.job_key)));
+  const claimedRows = (before.get("pull_queue") ?? []).filter((r) => r.day === day && r.claimed_at);
+  const claimed = new Set(claimedRows.map((r) => String(r.job_key)));
   for (const r of raws) if (String(r.pulled_at).slice(0, 10) === day) claimed.add(r.job_key);
-  const plan = await planEdgeQueue(local, geo, t, claimed, { log, ...o.nonDc });
-  log(`plan ${plan.day}: ${plan.used} calls used, ${plan.rows.length} queued (${plan.byType.routes} planner routes, ${plan.byType.nondc} non-DC, ${plan.byType.returns} return legs, ${plan.byType.fill} fill)`);
+  const spent: Partial<Record<EdgePhase, number>> = {};
+  for (const r of claimedRows) {
+    try {
+      const p = jobPhase(JSON.parse(String(r.job_json)) as EdgeJob);
+      spent[p] = (spent[p] ?? 0) + 1;
+    } catch {
+      /* a row this build can't read counts in the day's total (edge_calls) only */
+    }
+  }
+  const plan = await planEdgeQueue(local, geo, t, claimed, { log, spent, refresh: env.DATES_REFRESH === "true", ...o.plan });
+  const b = plan.byType;
+  log(`plan ${plan.day}: ${plan.used} calls used, ${plan.rows.length} queued (${b.refresh} re-checks, ${b.routes} planner routes, ${b.nondc} non-DC, ${b.dates} dates, ${b.returns} return legs, ${b.fill} fill)`);
 
   // 6. Write back.
   const written = { upserts: 0, deletes: 0, statements: 0 };
@@ -181,6 +225,8 @@ export async function buildEdge(o: BuildEdgeOptions): Promise<BuildEdgeReport> {
     rowsRead,
     ingest: { pulls: ing.pulls, ok: ing.ok, calls: ing.calls, fares: ing.fares, truncated: ing.truncated, errors: ing.errors.length },
     export: { files: exp.files, countriesWithFare: exp.stats.countriesWithFare },
+    alerts,
+    trips,
     plan: { day: plan.day, used: plan.used, budget: plan.budget, queued: plan.rows.length, ...plan.byType },
     written,
     d1Statements: rest.count,
