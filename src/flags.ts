@@ -47,6 +47,9 @@ export const FLAGS = {
   // trip is gone. Needs SERPAPI_KEY and VERIFY_PASSCODE set in Vercel and the passcode on the device
   // (docs/verify-live.md); without them only "Check live" shows. Off by default; ?flags=verifyLive
   verifyLive: false,
+  // Trip postcard (ui/src/postcard/): "Share as postcard" on a country card makes a 1080x1350 picture of the
+  // fare (globe with the route, city, whole-trip price, dates, seen-when) for the share sheet. On by default.
+  postcard: true,
   // Budget dial (ui/src/budget/): a price slider over a histogram on the Anywhere and Dates lists; countries
   // over it fade on the globe and drop off the list. On by default; ?flags=-budget hides it.
   budget: true,

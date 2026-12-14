@@ -49,6 +49,7 @@ import { mountTwists } from "./twists/ui";
 import { createLandfall } from "./landfall";
 import { exploreHtml } from "./explore";
 import { createDaysOff } from "./daysoff";
+import { postcardFilename, postcardSvg, showPostcard, svgToPng } from "./postcard";
 import { dialFor, dialHtml, effective, loadBudget, saveBudget, updateDial, within } from "./budget";
 
 // ---- flags (?flags=-visa,-chains) -----------------------------------------------------------------
@@ -285,6 +286,34 @@ function refreshAll() {
   renderChip();
   if (state.card?.kind === "country") flyToCountry(state.card.cc, false);
   if (state.card?.kind === "state") flyToState(state.card.st, false);
+}
+
+/** Trip postcard (FLAGS.postcard): the fare rides on the button's data-*, the land comes from the loaded world. */
+async function makePostcard(d: DOMStringMap) {
+  const to = airportLatLng(d.dest ?? "") ?? airportLatLng(d.city ?? "");
+  if (!to || !d.d || !d.r || !d.price) return toast("Couldn't place this trip on the map");
+  const from = airportLatLng(d.o ?? "") ?? ([ORIGIN.lat, ORIGIN.lng] as [number, number]);
+  toast("Making your postcard…", 1600);
+  try {
+    const svg = postcardSvg({
+      price: Number(d.price),
+      depart: d.d,
+      return: d.r,
+      originAirport: d.o ?? ORIGIN.code,
+      destAirport: d.dest ?? "",
+      destName: d.name ?? d.dest ?? "",
+      countryName: countryName(d.cc ?? ""),
+      twoTickets: d.kind === "2",
+      seenDaysAgo: d.seen ? Number(d.seen) : null,
+      from,
+      to,
+      land: world ? [...world.shapes.values()].flatMap((s) => s.features as never[]) : [],
+    });
+    const png = await svgToPng(svg);
+    showPostcard(png, postcardFilename(d.name ?? "trip", d.d), `${d.name}, ${countryName(d.cc ?? "")}`, toast);
+  } catch {
+    toast("Couldn't make the postcard on this device");
+  }
 }
 
 /** Prices on the list the dial filters (Anywhere and Dates views). */
@@ -821,6 +850,9 @@ bodyEl.addEventListener("click", (e) => {
   switch (a) {
     case "landfall":
       openLandfall();
+      break;
+    case "postcard":
+      void makePostcard(t.dataset);
       break;
     case "budget-clear":
       state.budget = null;
