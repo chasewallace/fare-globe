@@ -51,7 +51,7 @@ describe("date matching (complete trips)", () => {
         AR: [row("2027-01-28", "2027-02-10", 700)],
       },
     };
-    const m = cheapestMatches([file, null], f("2027-01-12", "2027-01-19", 3));
+    const m = cheapestMatches([file, null], f("2027-01-12", "2027-01-19", 3), "2026-12-13");
     expect(m.get("PT")?.price).toBe(590); // $400 is outside the window, $280 is a bare one-way
     expect(m.has("JP")).toBe(false); // a one-way out alone is never a price
     expect(m.has("AR")).toBe(false); // has trips, none in the window: grey

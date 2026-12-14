@@ -16,7 +16,7 @@ const docs: Record<string, unknown> = {
   // an older snapshot: `cheapest` only, one-ways mixed in
   "globe-2026-12": { asOf: "2026-12-13T09:00:00Z", countries: { PT: { cheapest: fare(289, "2026-12-20", "PT", true) }, JP: { cheapest: fare(834, "2026-12-20", "JP") } } },
 };
-const handle = createStaticApi(async <T,>(name: string) => (docs[name] as T) ?? null);
+const handle = createStaticApi(async <T,>(name: string) => (docs[name] as T) ?? null, undefined, () => "2026-12-14");
 
 describe("static snapshot api", () => {
   it("maps document names to snapshot files", () => {
@@ -59,5 +59,41 @@ describe("static snapshot api", () => {
     const zz = (await handle("/country/ZZ")) as CountryResponse;
     expect(zz.fares).toEqual([]);
     await expect(handle("/combos/AR")).rejects.toThrow();
+  });
+});
+
+describe("trips that have already left", () => {
+  const snap: Record<string, unknown> = {
+    globe: { asOf: "2026-12-13T09:00:00Z", countries: { MX: { cheapestTrip: fare(227, "2026-12-15", "MX") }, AR: { cheapestTrip: fare(500, "2027-01-10") } } },
+    "globe-2026-12": { asOf: "2026-12-13T09:00:00Z", countries: { MX: { cheapestTrip: fare(227, "2026-12-15", "MX") } } },
+    "globe-2027-01": { asOf: "2026-12-13T09:00:00Z", countries: { MX: { cheapestTrip: fare(238, "2027-01-08", "MX") }, AR: { cheapestTrip: fare(600, "2027-01-10") } } },
+    cheapest: { asOf: "2026-12-13T09:00:00Z", fares: [fare(227, "2026-12-15", "MX"), fare(500, "2027-01-10")] },
+    "country-MX": { asOf: "2026-12-13T09:00:00Z", country: { cc: "MX", name: "Mexico" }, fares: [fare(227, "2026-12-15", "MX"), fare(238, "2027-01-08", "MX")], facts: null },
+  };
+  const at = (today: string) => createStaticApi(async <T,>(name: string) => (snap[name] as T) ?? null, undefined, () => today);
+
+  it("shows the snapshot as is while every trip is still ahead", async () => {
+    const g = (await at("2026-12-14")("/globe")) as GlobeResponse;
+    expect(g.countries.MX.cheapestTrip!.price).toBe(227);
+  });
+
+  it("swaps a departed cheapest trip for the cheapest upcoming one from the month files", async () => {
+    const api = at("2026-12-15"); // the MX trip leaves today
+    const g = (await api("/globe")) as GlobeResponse;
+    expect(g.countries.MX.cheapestTrip).toMatchObject({ price: 238, depart: "2027-01-08" });
+    expect(g.countries.AR.cheapestTrip!.price).toBe(500);
+    const dec = (await api("/globe?from=2026-12&to=2026-12")) as GlobeResponse;
+    expect(dec.countries.MX.cheapestTrip).toBeNull();
+    const c = (await api("/cheapest")) as CheapestResponse;
+    expect(c.fares.map((f) => f.price)).toEqual([500]);
+    const mx = (await api("/country/MX")) as CountryResponse;
+    expect(mx.fares.map((f) => f.price)).toEqual([238]);
+    expect(mx.cheapestTrip!.price).toBe(238);
+  });
+
+  it("greys a country when nothing upcoming is stored", async () => {
+    const g = (await at("2027-02-01")("/globe")) as GlobeResponse;
+    expect(g.countries.MX.cheapestTrip).toBeNull();
+    expect(g.countries.AR.cheapestTrip).toBeNull();
   });
 });

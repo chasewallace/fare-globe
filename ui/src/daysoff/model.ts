@@ -71,7 +71,7 @@ export function tripsFromGrids(files: GridFile[], today: string, opts: OffOption
   for (const f of files) {
     const seen = new Map<string, OffTrip>();
     for (const [depart, ret, price, seenDay, dest, origin, pieces] of f.cells) {
-      if (!ISO_DAY.test(depart) || !ISO_DAY.test(ret) || depart < today || ret <= depart) continue;
+      if (!ISO_DAY.test(depart) || !ISO_DAY.test(ret) || depart <= today || ret <= depart) continue;
       if (!Number.isFinite(price) || price <= 0) continue;
       const { off, names } = daysOffFor(depart, ret, holidays, opts);
       const t: OffTrip = {

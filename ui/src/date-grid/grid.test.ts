@@ -133,12 +133,22 @@ describe("country grid (loading, taps, date filter bridge)", () => {
     await loadGrid("PT", { fetchImpl: fakeFetch(200, file) });
     const f: DateFilter = { d: "2027-03-11", r: "2027-03-18", flex: 0 };
     const weekly: DatesFile = { generatedAt: "", month: "2027-03", countries: { PT: [] }, names: {} }; // week's cheapest is the Mar 10 trip, not stored here
-    expect(cheapestMatches([weekly], f).get("PT")).toBeUndefined();
-    const got = cheapestMatches([weekly, gridDatesFile()], f).get("PT");
+    expect(cheapestMatches([weekly], f, "2026-12-13").get("PT")).toBeUndefined();
+    const got = cheapestMatches([weekly, gridDatesFile(NOW)], f, "2026-12-13").get("PT");
     expect(got?.price).toBe(650);
     expect(got?.origin).toBe("BWI");
     expect(got?.deepLink).toContain("google.com/travel/flights");
-    expect(gridDatesFile().names?.OPO).toBe("Porto");
+    expect(gridDatesFile(NOW).names?.OPO).toBe("Porto");
+  });
+
+  it("hides trips that leave today or earlier, in the grid and in the date filter", async () => {
+    await loadGrid("PT", { fetchImpl: fakeFetch(200, file) });
+    const mar10 = Date.parse("2027-03-10T15:00:00Z"); // 10 AM in DC on the day the 610 trip leaves
+    expect(gridSectionHtml("PT", null, mar10)).not.toContain(">610<");
+    expect(gridSectionHtml("PT", null, mar10)).toContain(">650<");
+    expect(gridDatesFile(mar10).countries.PT.map((r) => r.price)).toEqual([650]);
+    expect(cheapestMatches([gridDatesFile(mar10)], { d: "2027-03-10", r: "2027-03-17", flex: 3 }, "2027-03-10").get("PT")?.price).toBe(650);
+    expect(gridSectionHtml("PT", null, Date.parse("2027-03-12T15:00:00Z"))).toContain("No upcoming complete trips");
   });
 
   it("labels cells with the city name", () => {
@@ -152,7 +162,7 @@ describe("country grid (loading, taps, date filter bridge)", () => {
     };
     expect(cellsFromFile(pair)[0].label).toBe("Lisbon · 2 tickets");
     await loadGrid("PT", { fetchImpl: fakeFetch(200, pair) });
-    const got = cheapestMatches([gridDatesFile()], { d: "2027-03-10", r: "2027-03-20", flex: 0 }).get("PT");
+    const got = cheapestMatches([gridDatesFile(NOW)], { d: "2027-03-10", r: "2027-03-20", flex: 0 }, "2026-12-13").get("PT");
     expect(got?.kind).toBe("two-one-ways");
     expect(got?.pieces?.map((p) => p.price)).toEqual([280, 300]);
     expect(got?.deepLink).toContain("Multi-city");
