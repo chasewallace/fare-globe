@@ -994,7 +994,11 @@
 }
 .tb-wishform .tb-field {
   flex: 1;
+  /* a one-line field: drop the composer's tall box and the bottom room kept for its Search button */
   min-height: 44px;
+  height: 44px;
+  padding: 0 12px;
+  line-height: 44px;
 }
 .tb-wish {
   display: flex;
