@@ -21,6 +21,7 @@ import { Sheet } from "./sheet";
 import { createLeaderboard } from "./leaderboard";
 import { TripBuilder } from "./tripbuilder/controller";
 import { connectRealPlanner } from "./tripbuilder/connect";
+import { setTripVerifier } from "./tripbuilder/engine";
 import { gridDatesFile, gridSectionHtml, loadGrid, onGridAction } from "./date-grid";
 import { chipText, DEFAULT_FLEX, matches, monthsFor, nothingText, parseFilter, parseFlex, undatedCheapest, writeFilter, type DateFilter, type DatesFile, type Flex } from "./dates";
 import { shownFor, shownMap, type Shown } from "./shown";
@@ -270,6 +271,7 @@ async function setUpVerifyLive() {
     return { status: r.status, json: await r.json().catch(() => null) };
   });
   setLiveVerifier(liveVerifier);
+  setTripVerifier(liveVerifier); // the trip planner's whole-trip cards use the same checker
   if (await liveVerifier.ping()) render();
 }
 

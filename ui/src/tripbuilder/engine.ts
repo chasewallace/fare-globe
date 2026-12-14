@@ -5,6 +5,7 @@
 import { usingFixtures } from "../api";
 import type { TripFile, TripResult, TripSpec } from "../../../src/tripbuilder/types";
 import type { PlaceLookup } from "./parse";
+import type { VerifyLive } from "../verify-live";
 import { CITY_NAMES, COUNTRY_LABEL, fixtureLookup, fixtureResult, HAWAII_FILE, VEGAS_FILE } from "./fixtures";
 
 /** plain: price exactly what was asked (no closest-trip fallback, month row or country list). */
@@ -51,6 +52,13 @@ export function activePlaces(): PlaceLookup {
 
 export const nameOf = (code: string): string => cityName(code) ?? CITY_NAMES[code] ?? code;
 export const countryOf = (cc: string): string => countryName(cc) ?? COUNTRY_LABEL[cc] ?? cc;
+
+/** Verify live (FLAGS.verifyLive): the device's live checker, set by main.ts with the globe's. */
+let verifier: Pick<VerifyLive, "ready" | "state" | "verify"> | null = null;
+export function setTripVerifier(v: Pick<VerifyLive, "ready" | "state" | "verify"> | null): void {
+  verifier = v;
+}
+export const tripVerifier = () => verifier;
 
 let pending: Promise<unknown> | null = null;
 /** A search made while real places are still loading waits for them instead of failing. */

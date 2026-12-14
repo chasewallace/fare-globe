@@ -184,9 +184,18 @@ export function verifyHtml(f: Pick<Fare, "originAirport" | "destAirport" | "depa
   if (!enabled || !v || v.ready !== true) return "";
   const t = tripQueryFor(f);
   if (!t) return "";
+  return verifyRowHtml(t, f.price, v, 'data-action="verify"');
+}
+
+/**
+ * The Verify live block for one trip query and the per-person price shown for it. `attr` is the button's click
+ * hook: the globe card uses data-action="verify", the trip planner data-tb="verify".
+ */
+export function verifyRowHtml(t: TripQuery, price: number, v: Pick<VerifyLive, "state">, attr: string): string {
+  const f = { price };
   const s = v.state(t);
   const btn = (label: string, disabled = false) =>
-    `<button type="button" class="link verify" data-action="verify" data-trip="${esc(JSON.stringify(t))}"${disabled ? " disabled" : ""}>${esc(label)}</button>`;
+    `<button type="button" class="link verify" ${attr} data-trip="${esc(JSON.stringify(t))}"${disabled ? " disabled" : ""}>${esc(label)}</button>`;
   if (!s) return `<div class="verify-row">${btn("Verify live")}</div>`;
   switch (s.status) {
     case "pending":
