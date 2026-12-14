@@ -90,6 +90,18 @@ describe("real places in the parser", () => {
     expect(p.chips[1]).toMatchObject({ state: "ok", place: { label: "Morocco" }, stay: { min: 6, max: 8 } });
   });
 
+  it("a time written once at the end is when the whole trip happens", () => {
+    const p = parseSentence("Madrid then Morocco in April", real.lookup, TODAY);
+    expect(p.chips.map((c) => c.kind)).toEqual(["anchor", "explore", "home"]);
+    expect(p.chips[0]).toMatchObject({ state: "ok", place: { label: "Madrid" }, window: { from: "2027-04-01", to: "2027-04-30" } });
+    expect(p.chips[1]).toMatchObject({ state: "ok", place: { label: "Morocco" }, stay: { min: 6, max: 8 } });
+    expect(p.chips[1].window).toBeUndefined();
+    // a time on each stop stays where it was written
+    const both = parseSentence("Madrid in March then Morocco in April", real.lookup, TODAY);
+    expect(both.chips[0].window).toMatchObject({ from: "2027-03-01" });
+    expect(both.chips[1]).toMatchObject({ kind: "anchor", window: { from: "2027-04-01" } });
+  });
+
   it("puts a loose window after a fixed date in order, or flags it", () => {
     const ok = parseSentence("Paris Mar 3 for 4 days then Rome in March for 3 days", real.lookup, TODAY);
     expect(ok.chips[1].state).toBe("ok");
