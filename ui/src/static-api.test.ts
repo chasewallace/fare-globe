@@ -91,6 +91,21 @@ describe("trips that have already left", () => {
     expect(mx.cheapestTrip!.price).toBe(238);
   });
 
+  it("drops a city row's other ticket options that have already left", async () => {
+    const row = fare(508, "2027-09-04", "MD");
+    const rt = { structure: "round-trip", label: "round trip", total: 508, legs: [row], googleFlightsUrl: "" };
+    const gone = { structure: "two-one-ways", label: "2 tickets", total: 1300, legs: [{ ...fare(583, "2026-12-13", "MD"), oneWay: true }, { ...fare(717, "2026-12-29", "MD"), oneWay: true }], googleFlightsUrl: "" };
+    const files: Record<string, unknown> = {
+      globe: { asOf: "2026-12-13T09:00:00Z", countries: { MD: { cheapestTrip: row } } },
+      "country-MD": { asOf: "2026-12-13T09:00:00Z", country: { cc: "MD", name: "Moldova" }, fares: [{ ...row, options: [rt, gone] }], facts: null },
+    };
+    const api = createStaticApi(async <T,>(name: string) => (files[name] as T) ?? null, undefined, () => "2026-12-14");
+    const md = (await api("/country/MD")) as CountryResponse;
+    expect(md.fares[0].options!.map((o) => o.total)).toEqual([508]);
+    const before = createStaticApi(async <T,>(name: string) => (files[name] as T) ?? null, undefined, () => "2026-12-12");
+    expect(((await before("/country/MD")) as CountryResponse).fares[0].options).toHaveLength(2);
+  });
+
   it("greys a country when nothing upcoming is stored", async () => {
     const g = (await at("2027-02-01")("/globe")) as GlobeResponse;
     expect(g.countries.MX.cheapestTrip).toBeNull();

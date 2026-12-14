@@ -51,6 +51,12 @@ export function monthsFrom(today: string, n = 12): string[] {
  */
 export function createStaticApi(load: Loader, fixAsOf: (asOf: string | undefined) => string = (a) => a ?? "", today: () => string = () => etDay()) {
   const upcoming = (f: Fare | null | undefined): f is Fare => !!f && f.depart > today();
+  /** A city row's other ticket options lose any whose first flight has left (the row itself is upcoming). */
+  const freshOptions = (f: Fare): Fare => {
+    if (!f.options?.length) return f;
+    const options = f.options.filter((o) => o.legs.length > 0 && o.legs.every((l) => l.depart > today()));
+    return options.length === f.options.length ? f : { ...f, options };
+  };
 
   /** The all-dates globe. A country whose cheapest trip has left takes its cheapest upcoming one from the month files. */
   const globeAll = async (): Promise<GlobeResponse> => {
@@ -138,7 +144,7 @@ export function createStaticApi(load: Loader, fixAsOf: (asOf: string | undefined
       const shown = shownFor(g.countries[cc]);
       const cheapest = shown.fare;
       if (file) {
-        let fares = file.fares.filter((f) => !f.oneWay && upcoming(f) && inRange(f.depart, from, to));
+        let fares = file.fares.filter((f) => !f.oneWay && upcoming(f) && inRange(f.depart, from, to)).map(freshOptions);
         if (!fares.length && cheapest) fares = [cheapest];
         return { ...file, fares, cheapestTrip: cheapest, noWayHome: shown.noWayHome, asOf: fixAsOf(file.asOf) } satisfies CountryResponse;
       }
