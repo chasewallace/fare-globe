@@ -5,7 +5,7 @@
 //  - trip-geo.json: trip builder place names (cities, airports -> city, countries with region), read when the
 //    planner opens (ui/src/tripbuilder/places-real.ts)
 //  - saved-trips.json: id, label and date of each committed trips/<id>.json, for the planner's Trips list
-//  - textures/standard-{2048,4096}.jpg copied from design/
+//  - textures/{standard,satellite,calm}-{2048,4096}.jpg and thumb-*.jpg copied from design/
 // Run automatically by `npm run dev` and `npm run build`.
 import { readFileSync, readdirSync, writeFileSync, mkdirSync, copyFileSync, existsSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -114,10 +114,12 @@ writeFileSync(join(out, "places.json"), JSON.stringify(places));
   writeFileSync(join(out, "saved-trips.json"), JSON.stringify(saved));
 }
 
-// 3. Textures (only copy when changed)
-for (const size of ["2048", "4096"]) {
-  const src = join(root, "design", `standard-${size}.jpg`);
-  const dst = join(out, "textures", `standard-${size}.jpg`);
+// 3. Textures (only copy when changed): one base per map style (ui/src/map-style.ts; Satellite and Calm are
+// baked by design/bake-styles.py) and the layers popover thumbnails.
+const textures = ["standard", "satellite", "calm"].flatMap((n) => [`${n}-2048.jpg`, `${n}-4096.jpg`]);
+for (const name of [...textures, "thumb-prices.jpg", "thumb-satellite.jpg", "thumb-calm.jpg"]) {
+  const src = join(root, "design", name);
+  const dst = join(out, "textures", name);
   if (!existsSync(dst) || statSync(dst).mtimeMs < statSync(src).mtimeMs) copyFileSync(src, dst);
 }
 console.log("prepare: wrote ui/public/generated/");

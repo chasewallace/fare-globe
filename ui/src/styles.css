@@ -206,6 +206,43 @@ body.card-open .legend {
   color: var(--l2);
   margin-bottom: 6px;
 }
+.lp-styles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+  margin-bottom: 4px;
+}
+.lp-style {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--l2);
+}
+.lp-style img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 7 / 5;
+  object-fit: cover;
+  border-radius: 9px;
+  background: #000;
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.14);
+  outline: 2px solid transparent;
+  outline-offset: 1px;
+}
+.lp-style.on {
+  color: #fff;
+  font-weight: 600;
+}
+.lp-style.on img {
+  outline-color: var(--blue);
+}
 .lp-row {
   display: flex;
   align-items: center;
@@ -1375,3 +1412,19 @@ body.card-open .legend {
 .verify-row.live.changed span { color: var(--warn, #c77700); }
 .verify-row.gone span { color: var(--bad, #c0392b); font-weight: 600; }
 .verify-row.muted span { opacity: 0.7; }
+
+/* Map styles (ui/src/map-style.ts): the Calm globe is pale, so the white markers get dark rings. */
+body.map-calm .antipode-pin {
+  border-color: #1c2a3a;
+  box-shadow: 0 0 0 6px rgba(28, 42, 58, 0.14);
+}
+body.map-calm .antipode-pin::after {
+  background: #1c2a3a;
+}
+body.map-calm .antipode-pin .pin-label {
+  color: #1c2a3a;
+  text-shadow: 0 0 3px rgba(255, 255, 255, 0.9);
+}
+body.map-calm .node {
+  box-shadow: 0 0 0 2px rgba(10, 112, 255, 0.95);
+}
