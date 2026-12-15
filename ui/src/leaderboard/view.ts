@@ -29,7 +29,7 @@ export function boardEntryHtml(): string {
   return `<button type="button" class="lb-entry" data-action="leaderboard">Countries per dollar <span aria-hidden="true">›</span></button>`;
 }
 
-export function boardRowHtml(e: Entry, rank: number): string {
+export function boardRowHtml(e: Entry, rank: number, metric = ""): string {
   const n = e.countries.length;
   const dates = e.depart ? formatDateRange(e.depart, e.return) : "";
   const origin = e.legs[0]?.originAirport ?? "";
@@ -38,7 +38,7 @@ export function boardRowHtml(e: Entry, rank: number): string {
     .join(" · ");
   return `<li><button type="button" class="row lb-row" data-action="open" data-cc="${esc(e.cc)}">
     <span class="rank">${rank}</span>
-    <span class="main"><span class="name">${esc(e.title)}</span><span class="sub"><span>${esc(sub)}</span></span></span>
+    <span class="main"><span class="name">${esc(e.title)}</span><span class="sub"><span>${esc(sub)}</span>${metric ? `<span class="metric">${esc(metric)}</span>` : ""}</span></span>
     <span class="right"><span class="price">${esc(formatPrice(e.price))}</span><span class="lb-score">score ${esc(formatScore(e.score))}</span></span>
   </button></li>`;
 }
@@ -47,7 +47,14 @@ export function boardRowHtml(e: Entry, rank: number): string {
  * `keep` is the shared filters (ui/src/filters): trip length, price and countries per trip. `nothingFits`
  * is the line for a filtered-out board (it says why and offers Reset).
  */
-export function boardHtml(m: BoardModel, keep: (e: Entry) => boolean = () => true, nothingFits = ""): string {
+/** The shared sort (ui/src/filters): its order, the number it shows on each row and the "Sorted by" line. */
+export interface BoardSort {
+  order?: (entries: Entry[]) => Entry[];
+  metric?: (e: Entry) => string;
+  sortLine?: string;
+}
+
+export function boardHtml(m: BoardModel, keep: (e: Entry) => boolean = () => true, nothingFits = "", sort: BoardSort = {}): string {
   let html = `<header class="card-head"><div class="titles"><h2>Countries per dollar</h2><div class="sub">Complete trips from DC, real fares only</div></div><button type="button" class="close" data-action="leaderboard-close" aria-label="Close">×</button></header>`;
   if (m.status === "loading" || m.status === "idle") {
     html += `<div class="footnote">Loading every country's fares…</div>`;
@@ -56,10 +63,11 @@ export function boardHtml(m: BoardModel, keep: (e: Entry) => boolean = () => tru
   } else if (!m.entries.length) {
     html += `<div class="empty"><div class="empty-title">No complete trip with real fares yet</div></div>`;
   } else {
-    const entries = bestPerKey(m.entries.filter(keep));
+    const kept = bestPerKey(m.entries.filter(keep));
+    const entries = sort.order ? sort.order(kept) : kept;
     if (!entries.length) html += nothingFits;
     const shown = m.showAll ? entries : entries.slice(0, TOP_N);
-    if (entries.length) html += `<ol class="rank-list lb-list">${shown.map((e, i) => boardRowHtml(e, i + 1)).join("")}</ol>`;
+    if (entries.length) html += `${sort.sortLine ?? ""}<ol class="rank-list lb-list">${shown.map((e, i) => boardRowHtml(e, i + 1, sort.metric?.(e))).join("")}</ol>`;
     if (!m.showAll && entries.length > TOP_N) {
       html += `<button type="button" class="link lb-more" data-action="leaderboard-all">Show all ${entries.length}</button>`;
     }
