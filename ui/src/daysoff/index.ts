@@ -1,7 +1,7 @@
 // Days-off planner (FLAGS.daysOff): state and loading. Fetches every country's grid file once (about 100
 // small files), then re-ranks in memory as the chips change. main.ts forwards clicks and asks for HTML.
 import { gridUrl, type GridFile } from "../date-grid";
-import { holidayPicks, pickTrips, tripsFromGrids, type OffCap, type OffSort } from "./model";
+import { holidayPicks, pickTrips, tripsFromGrids, type OffCap, type OffSort, type OffTrip } from "./model";
 import { daysOffHtml, type OffModel } from "./view";
 
 export { federalHolidays, holidaysBetween } from "./holidays";
@@ -15,6 +15,8 @@ export interface DaysOffHost {
   storage: Pick<Storage, "getItem" | "setItem"> | null;
   render(): void;
   openTrip(cc: string, depart: string, ret: string): void;
+  /** the shared filters (ui/src/filters): a trip this returns false for is left out; default keeps all */
+  keep?: (t: OffTrip) => boolean;
   fetchImpl?: typeof fetch;
   today?: () => string;
 }
@@ -56,7 +58,8 @@ export function createDaysOff(host: DaysOffHost) {
 
   function rank() {
     if (!files) return;
-    m.trips = tripsFromGrids(files, today(), { leaveAfterWork: m.leaveAfterWork });
+    const keep = host.keep ?? (() => true);
+    m.trips = tripsFromGrids(files, today(), { leaveAfterWork: m.leaveAfterWork }).filter(keep);
     m.list = pickTrips(m.trips, m.cap, m.sort);
     m.picks = holidayPicks(m.trips, today(), m.cap);
   }
@@ -103,6 +106,11 @@ export function createDaysOff(host: DaysOffHost) {
     },
     model: m,
     html: () => daysOffHtml(m),
+    /** The shared filters changed: rank again with them. */
+    refilter() {
+      rank();
+      if (m.open) host.render();
+    },
     show() {
       m.open = true;
       if (m.status === "idle" || m.status === "error") void load();

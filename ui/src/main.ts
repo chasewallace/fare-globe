@@ -15,7 +15,7 @@ import { GlobeView, type GlobeViewOptions, type Pill } from "./globe";
 import { createPainter, type CountryStyle, type Painter } from "./paint";
 import { resolveOfflineFlag, showFreshness, startOffline, stopOffline } from "./offline";
 import { isRareFind } from "./rules";
-import { datedShown, homeList } from "./selection";
+import { datedShown, filteredShown, homeList } from "./selection";
 import { cheapCutoff, colorFor, GLOBE_OLD_FARE_DAYS, isDeal, withAlpha } from "./scale";
 import { Sheet } from "./sheet";
 import { createLeaderboard } from "./leaderboard";
@@ -52,7 +52,11 @@ import { etDay } from "./et-day";
 import { exploreHtml } from "./explore";
 import { createDaysOff } from "./daysoff";
 import { postcardFilename, postcardSvg, showPostcard, svgToPng } from "./postcard";
-import { dialFor, dialHtml, effective, loadBudget, saveBudget, updateDial, within } from "./budget";
+import { dialFor, dialHtml, effective, loadBudget, updateDial, within } from "./budget";
+import { filterBarHtml, fitsCountries, fitsTrip, isDefault, loadFilters, loadStarred, nothingFitsHtml, saveFilters, setFilter, toggleStarred, wishCountries, DEFAULT_FILTERS, type Filters, type Scope } from "./filters";
+import { loadWishes } from "./tripbuilder/wishlist";
+import { setStarred } from "./views";
+import type { RowKeep } from "./dates";
 
 // ---- flags (?flags=-visa,-chains) -----------------------------------------------------------------
 applyFlagParam(new URLSearchParams(location.search).get("flags"), FLAGS); // one list: src/flags.ts
@@ -91,10 +95,24 @@ type Card =
 
 const urlParams = new URLSearchParams(location.search);
 
+/** ?v= in the URL: the tab to come back to after a PWA restart (Anywhere when absent). */
+const parseView = (v: string | null): View => (v === "dates" || v === "country" ? v : "anywhere");
+/** ?m=YYYY-MM: the Anywhere tab's month chip. */
+const parseMonth = (m: string | null) => (m && /^\d{4}-(0[1-9]|1[0-2])$/.test(m) ? monthFilter(m) : null);
+
 const state = {
-  view: "anywhere" as View,
-  /** date filter (?d=&r=&flex=); null = no dates, everything as before */
-  dates: parseFilter(urlParams) as DateFilter | null,
+  view: parseView(urlParams.get("v")),
+  /**
+   * Dates, kept per tab (Dec 15: picking dates on the Dates tab used to filter Anywhere and Surprise me too).
+   * anywhere = its month chip (?m=), dates = the Dates tab's picker (?d=&r=&flex=), country = never dated.
+   */
+  tabDates: {
+    anywhere: parseMonth(urlParams.get("m")),
+    dates: parseFilter(urlParams),
+    country: null,
+  } as Record<View, DateFilter | null>,
+  /** One trip's exact dates while its card is open (Days off, Surprise me, weekend escapes, a grid cell). */
+  cardDates: null as DateFilter | null,
   /** Exact / ±3 / Whole month shown before a depart date is picked */
   flex: (parseFilter(urlParams)?.flex ?? DEFAULT_FLEX) as Flex,
   /** loaded public/api/dates/YYYY-MM.json files (null = none for that month) */
@@ -109,23 +127,35 @@ const state = {
   statesDoc: null as StatesResponse | null,
   statesLoading: false,
   savedPov: null as { lat: number; lng: number; altitude: number } | null,
-  /** Budget dial (FLAGS.budget): the most to spend on a whole trip, null = any price */
-  budget: null as number | null,
+  /** Shared filters (ui/src/filters): trip length, price (the budget dial's value), countries tab options. */
+  filters: loadFilters(safeStorage(), loadBudget(safeStorage())) as Filters,
+  /** the filter bar's chip panel is open */
+  filtersOpen: false,
 };
+/** Dates in effect right now: an open trip's own dates, else the current tab's. */
+function dates(): DateFilter | null {
+  if (state.card && state.cardDates) return state.cardDates;
+  return state.tabDates[state.view];
+}
+/** Trip length (shared filters) as a row test; price stays with the budget dial on the lists. */
+const nightsKeep: RowKeep = (r) => fitsTrip({ ...state.filters, maxPrice: null }, r);
+/** Wishlist for the Countries tab: starred countries plus countries named in planner wishes. */
+let starred = loadStarred(safeStorage());
+setStarred(starred);
+function wishSet(): Set<string> {
+  return new Set([...starred, ...wishCountries(loadWishes().map((w) => w.sentence))]);
+}
 let loadSeq = 0;
 /** Countries-per-dollar leaderboard (FLAGS.leaderboard), shown in place of the home view while open. */
 const board = createLeaderboard(() => render());
-state.budget = FLAGS.budget ? loadBudget(safeStorage()) : null;
 /** Days-off planner (FLAGS.daysOff), shown in place of the home view while open, like the leaderboard. */
 const daysOff = createDaysOff({
   countries: () => Object.keys(state.globe?.countries ?? {}).filter((cc) => !NOT_A_DESTINATION.has(cc)),
   fixtures: () => usingFixtures(),
   storage: safeStorage(),
   render: () => !state.card && render(),
-  openTrip: (cc, d, r) => {
-    setDates({ d, r, flex: 0 });
-    openCountry(cc);
-  },
+  openTrip: (cc, d, r) => openCountry(cc, { dates: { d, r, flex: 0 } }),
+  keep: (t) => fitsTrip(state.filters, t),
 });
 
 // ---- DOM ---------------------------------------------------------------------------------------
@@ -222,26 +252,31 @@ function highlighted(): Set<string> {
   return new Set(["AU"]);
 }
 
-/** Each country's cheapest complete trip from DC back to DC (and, with dates, the cheapest that fits). */
+/** Each country's cheapest complete trip from DC back to DC that fits the trip-length filter (and the dates). */
 function shown(): Map<string, Shown> {
-  const f = state.dates;
-  if (!f) return shownMap(state.globe);
+  return shownWith(dates());
+}
+const lengthFilterOn = () => state.filters.minNights != null || state.filters.maxNights != null;
+function shownWith(f: DateFilter | null): Map<string, Shown> {
+  if (!f) {
+    if (!lengthFilterOn()) return shownMap(state.globe);
+    // No dates but a trip length: the cheapest stored trip of that length in any month.
+    return filteredShown(state.globe, [...state.dateFiles.values()], nightsKeep);
+  }
   // Dated: each country's cheapest matching trip; a country with trips but none in the window is grey.
   const files = monthsFor(f).map((m) => state.dateFiles.get(m) ?? null);
   if (FLAGS.dateGrid) files.push(gridDatesFile()); // grid cells the user can tap, so a tapped cell always matches
-  return datedShown(state.globe, files, f);
+  return datedShown(state.globe, files, f, nightsKeep);
 }
 
-/** Fetch the month files the filter needs (once each), then redraw. */
-async function loadDates() {
-  const f = state.dates;
+/** Fetch the month files a date filter needs (once each), then redraw. */
+async function loadDates(f: DateFilter | null = dates()) {
   if (!f) return;
   const need = monthsFor(f).filter((m) => !state.dateFiles.has(m));
   if (need.length) {
     const got = await Promise.allSettled(need.map((m) => api.dates(m)));
     got.forEach((r, i) => state.dateFiles.set(need[i], r.status === "fulfilled" ? r.value.data : null));
   }
-  if (state.dates !== f) return;
   refreshAll();
 }
 
@@ -250,12 +285,12 @@ async function loadDates() {
  * have a complete trip that month. The same files then serve the month filter itself.
  */
 async function loadMonths() {
-  if (!FLAGS.monthPicker) return;
+  // Also what the trip-length filter searches when no dates are set, so it loads with the flag off too.
   const need = upcomingMonths().filter((m) => !state.dateFiles.has(m));
   if (!need.length) return;
   const got = await Promise.allSettled(need.map((m) => api.dates(m)));
   got.forEach((r, i) => state.dateFiles.set(need[i], r.status === "fulfilled" ? r.value.data : null));
-  if (!state.card) render();
+  refreshAll();
 }
 
 /**
@@ -324,7 +359,7 @@ const dialPrices = () => (state.fares ?? []).map((f) => f.price);
 /** The budget in effect on home right now, or null (flag off, Countries view, a card open, or no limit). */
 function budgetNow(): number | null {
   if (!FLAGS.budget || state.view === "country" || state.card) return null;
-  return effective(state.budget, dialFor(dialPrices()));
+  return effective(state.filters.maxPrice, dialFor(dialPrices()));
 }
 /** Hide list rows over the budget (a tail, since the list is cheapest first) and say how many. */
 function applyBudgetToList(b: number | null) {
@@ -348,19 +383,36 @@ function applyBudgetToList(b: number | null) {
   more.textContent = `${over} more over ${formatPrice(b!)}`;
 }
 
-/** ?d=&r=&flex= in the URL, so the view survives a PWA restart (an old ?trip= is dropped). */
+/**
+ * The tab and each tab's dates in the URL, so they survive a PWA restart (an old ?trip= is dropped):
+ * ?v=dates|country, ?m=YYYY-MM (Anywhere's month), ?d=&r=&flex= (the Dates tab). A card's trip dates aren't kept.
+ */
 function syncUrl() {
   const u = new URL(location.href);
   u.searchParams.delete("trip");
-  writeFilter(u.searchParams, state.dates);
+  writeFilter(u.searchParams, state.tabDates.dates);
+  const m = state.tabDates.anywhere;
+  if (m) u.searchParams.set("m", m.d.slice(0, 7));
+  else u.searchParams.delete("m");
+  if (state.view === "anywhere") u.searchParams.delete("v");
+  else u.searchParams.set("v", state.view);
   history.replaceState(history.state, "", u);
 }
 
-function setDates(f: DateFilter | null) {
-  state.dates = f;
-  if (f) state.flex = f.flex;
+/** Set one tab's dates; the other tabs, Surprise me and the lists' trips keep theirs. */
+function setTabDates(view: View, f: DateFilter | null) {
+  if (view === "country") return;
+  state.tabDates[view] = f;
+  if (f && view === "dates") state.flex = f.flex;
   syncUrl();
-  if (f) loadDates();
+  if (f) loadDates(f);
+  else refreshAll();
+}
+
+/** Set the open card's own trip dates (a tapped grid cell); cleared when the card closes. */
+function setCardDates(f: DateFilter | null) {
+  state.cardDates = f;
+  if (f) loadDates(f);
   else refreshAll();
 }
 
@@ -368,12 +420,14 @@ const chipEl = document.createElement("div");
 chipEl.className = "date-chip hidden";
 $(".top")!.appendChild(chipEl);
 chipEl.addEventListener("click", (e) => {
-  if ((e.target as HTMLElement).closest("[data-chip=clear]")) setDates(null);
+  if (!(e.target as HTMLElement).closest("[data-chip=clear]")) return;
+  if (state.card && state.cardDates) setCardDates(null);
+  else setTabDates(state.view, null);
 });
 
 /** Chip under the header with the date selection and an x that clears it. */
 function renderChip() {
-  const f = state.dates;
+  const f = dates();
   chipEl.classList.toggle("hidden", !f);
   if (f) chipEl.innerHTML = `<span>${esc(chipText(f))}</span><button type="button" class="chip-x" data-chip="clear" aria-label="Clear dates">×</button>`;
 }
@@ -406,7 +460,18 @@ function styleFor(): (cc: string) => CountryStyle {
 
 /** Each US state's shown fare (round trips only; date-matched when dates are set). */
 function statesShown(): Map<string, Fare | null> {
-  return stateShown(state.statesDoc, state.dates);
+  const shown = stateShown(state.statesDoc, dates());
+  if (!lengthFilterOn()) return shown;
+  // Trip length: the state's cheapest stored round trip that fits (its fares list), else no fare.
+  for (const [st, fare] of shown) {
+    if (!fare || nightsKeep(fare)) continue;
+    const e = state.statesDoc?.states?.[st];
+    const f = dates();
+    const pool = (e?.fares ?? []).filter((x) => !x.oneWay && x.return && nightsKeep(x) && (!f || matches(x, f)));
+    const best = pool.reduce<Fare | null>((a, x) => (!a || x.price < a.price ? x : a), null);
+    shown.set(st, best ? { ...best, state: st } : null);
+  }
+  return shown;
 }
 
 /** Fill for each state, painted over the US: the fare color, or grey with no real round trip. */
@@ -483,13 +548,25 @@ function render() {
   const c = state.card;
   if (!c && FLAGS.daysOff && daysOff.open) {
     bodyEl.innerHTML = daysOff.html();
+    bodyEl.querySelector(":scope > .card-head")?.insertAdjacentHTML("afterend", filterBar("daysoff"));
   } else if (!c && FLAGS.leaderboard && board.open) {
-    bodyEl.innerHTML = board.html();
+    const f = state.filters;
+    const many = f.countries !== "any" && f.countries !== 1;
+    bodyEl.innerHTML = board.html(
+      (e) => fitsTrip(f, { depart: e.depart, return: e.return, price: e.price }) && fitsCountries(f, e.countries.length),
+      nothingFitsHtml(many ? `No trip with real fares covers ${f.countries === 3 ? "3 or more" : "2"} countries yet` : "Nothing fits your filters"),
+    );
+    if (many) bodyEl.querySelector(".fb-empty .empty-title")?.insertAdjacentHTML("afterend", `<div class="muted">A trip through several countries shows up only once every leg between the stops has a real fare.</div>`);
+    bodyEl.querySelector(":scope > .card-head")?.insertAdjacentHTML("afterend", filterBar("board"));
   } else if (!c) {
+    const fares = state.fares;
     bodyEl.innerHTML = homeHtml({
       view: state.view,
       shown: shown(),
-      dates: state.dates,
+      dates: dates(),
+      filterBar: filterBar(state.view),
+      filtered: !!fares && !fares.length && !isDefault(state.filters) && hasAnyTrip(),
+      index: { hideUnpriced: state.filters.hideUnpriced, sort: state.filters.sort, wish: state.view === "country" ? wishSet() : new Set(), maxPrice: state.filters.maxPrice },
       flex: state.flex,
       globe: state.globe,
       fares: state.fares,
@@ -504,14 +581,15 @@ function render() {
     if (state.view === "anywhere") bodyEl.querySelector(".meta")?.insertAdjacentHTML("afterend", exploreHtml({ landfall: FLAGS.landfall ? landfall.chipText() : null, daysOff: FLAGS.daysOff, leaderboard: FLAGS.leaderboard }));
     // Budget dial over the list (Anywhere and Dates).
     if (FLAGS.budget && state.view !== "country") {
-      bodyEl.querySelector(":scope > .rank-list")?.insertAdjacentHTML("beforebegin", dialHtml(dialPrices(), state.budget, (p) => colorFor(p)));
+      bodyEl.querySelector(":scope > .rank-list")?.insertAdjacentHTML("beforebegin", dialHtml(dialPrices(), state.filters.maxPrice, (p) => colorFor(p)));
       applyBudgetToList(budgetNow());
     }
   } else if (c.kind === "country") {
-    const extraHtml = FLAGS.dateGrid ? gridSectionHtml(c.cc, state.dates ? { depart: state.dates.d, return: state.dates.r } : null) : "";
+    const d = dates();
+    const extraHtml = FLAGS.dateGrid ? gridSectionHtml(c.cc, d ? { depart: d.d, return: d.r } : null) : "";
     bodyEl.innerHTML = countryHtml({ ...c, globeFare: globeFareFor(c.cc), noWayHome: noWayHomeFor(c.cc), dated: datedFor(c.cc), extraHtml });
   } else if (c.kind === "state") {
-    bodyEl.innerHTML = stateHtml({ st: c.st, doc: state.statesDoc, shown: statesShown().get(c.st) ?? null, filter: state.dates, loading: state.statesLoading });
+    bodyEl.innerHTML = stateHtml({ st: c.st, doc: state.statesDoc, shown: statesShown().get(c.st) ?? null, filter: dates(), loading: state.statesLoading });
   } else if (c.kind === "game") {
     bodyEl.innerHTML = landfall.html();
   } else if (c.kind === "trip") {
@@ -520,8 +598,29 @@ function render() {
     bodyEl.innerHTML = antipodeHtml(c);
   }
   document.body.classList.toggle("card-open", !!c);
+  renderChip();
   renderLegend();
   fixtureChip.classList.toggle("hidden", !usingFixtures());
+}
+
+/** The shared filter bar for a screen (Scope: anywhere, dates, country, board, daysoff). */
+function filterBar(scope: Scope): string {
+  return filterBarHtml(state.filters, scope, state.filtersOpen);
+}
+
+/** Some country has a trip with no filters at all (so an empty list is the filters' doing, not the data's). */
+function hasAnyTrip(): boolean {
+  return [...shownMap(state.globe).values()].some((s) => !!s.fare);
+}
+
+/** A filter chip, Reset or the dial changed the shared filters: keep them and redraw every list. */
+function applyFilters(next: Filters) {
+  const lengthChanged = next.minNights !== state.filters.minNights || next.maxNights !== state.filters.maxNights;
+  state.filters = next;
+  saveFilters(safeStorage(), next);
+  daysOff.refilter();
+  if (lengthChanged) loadMonths(); // no-op once the month files are in
+  refreshAll();
 }
 
 function anyOld(): boolean {
@@ -596,7 +695,7 @@ function noWayHomeFor(cc: string): boolean {
 
 /** Country card with a date filter on: the matching fare, or "Nothing these dates, cheapest in <Month>: $X". */
 function datedFor(cc: string) {
-  const f = state.dates;
+  const f = dates();
   if (!f) return null;
   const match = globeFareFor(cc);
   return {
@@ -606,10 +705,14 @@ function datedFor(cc: string) {
   };
 }
 
-async function openCountry(cc: string, opts: { fly?: boolean } = {}) {
+/** Open a country's card; `dates` = one trip's exact dates for this card only (the tabs keep theirs). */
+async function openCountry(cc: string, opts: { fly?: boolean; dates?: DateFilter | null } = {}) {
   cc = toIso2(cc) ?? cc;
   if (state.card?.kind === "game") landfall.hide();
   if (!state.card) state.savedPov = globe.g.pointOfView();
+  state.cardDates = opts.dates ?? null;
+  if (state.cardDates) void loadDates(state.cardDates);
+  state.card = { kind: "country", cc } as Card; // so dates() and globeFareFor() see this card's trip dates
   const model: CountryModel = {
     cc,
     data: null,
@@ -652,6 +755,7 @@ async function openCountry(cc: string, opts: { fly?: boolean } = {}) {
 /** The antipode pin: Perth's fare if one was seen, otherwise the closest priced fare (docs/antipode-v1.md). */
 async function openAntipode() {
   if (!state.card) state.savedPov = globe.g.pointOfView();
+  state.cardDates = null;
   state.card = { kind: "antipode", loading: true, asOf: state.globe?.asOf ?? null, perth: null, closest: null, ladder: [] };
   globe.setRoute({ arcs: [{ from: [ORIGIN.lat, ORIGIN.lng], to: [ANTIPODE.lat, ANTIPODE.lng], style: "dotted" }], ground: [], nodes: [] });
   sheet.setHalfHeight(400);
@@ -693,6 +797,7 @@ async function openAntipode() {
 function openState(st: string) {
   if (!statesOn()) return;
   if (!state.card) state.savedPov = globe.g.pointOfView();
+  state.cardDates = null;
   state.card = { kind: "state", st };
   sheet.setHalfHeight(496);
   render();
@@ -754,6 +859,8 @@ function closeCard() {
   if (!c) return;
   if (c.kind === "game") landfall.hide();
   state.card = null;
+  state.cardDates = null; // a trip's own dates end with its card
+  state.fares = listFares();
   globe.setRoute(null);
   sheet.setHalfHeight(400);
   render();
@@ -798,6 +905,7 @@ function openLandfall() {
   if (state.card?.kind === "game") return;
   if (!state.card) state.savedPov = globe.g.pointOfView();
   else globe.setRoute(null);
+  state.cardDates = null;
   state.card = { kind: "game" };
   sheet.setHalfHeight(340);
   sheet.snap("half");
@@ -833,6 +941,7 @@ const tripBuilder = new TripBuilder({
 
 function openTripBuilder(screen: "builder" | "trips" | "wishes") {
   if (!state.card) state.savedPov = globe.g.pointOfView();
+  state.cardDates = null;
   state.card = { kind: "trip" };
   document.body.classList.add("card-open");
   loadPlaces().catch(() => {});
@@ -862,10 +971,28 @@ bodyEl.addEventListener("click", (e) => {
       void makePostcard(t.dataset);
       break;
     case "budget-clear":
-      state.budget = null;
-      saveBudget(safeStorage(), null);
-      refreshAll();
+      applyFilters({ ...state.filters, maxPrice: null });
       break;
+    case "fb-toggle":
+      state.filtersOpen = !state.filtersOpen;
+      render();
+      break;
+    case "fb-set":
+      applyFilters(setFilter(state.filters, t.dataset.key ?? "", t.dataset.val));
+      break;
+    case "fb-reset":
+      state.filtersOpen = false;
+      applyFilters({ ...DEFAULT_FILTERS });
+      toast("Filters reset: up to 21 nights, any price");
+      break;
+    case "star": {
+      const cc = t.dataset.cc!;
+      starred = toggleStarred(safeStorage(), cc);
+      setStarred(starred);
+      toast(starred.has(cc) ? `${countryName(cc)} added to your wishlist` : `${countryName(cc)} removed from your wishlist`);
+      render();
+      break;
+    }
     case "days-off":
       daysOff.show();
       break;
@@ -879,7 +1006,9 @@ bodyEl.addEventListener("click", (e) => {
       const v = t.dataset.view as View;
       if (v === state.view) return;
       state.view = v;
-      render();
+      syncUrl();
+      if (dates()) loadDates();
+      else refreshAll(); // each tab has its own dates, so the globe and the list change with the tab
       break;
     }
     case "open":
@@ -921,13 +1050,14 @@ bodyEl.addEventListener("click", (e) => {
       // Anywhere by month (FLAGS.monthPicker): "" = any time (clears the filter), else the whole month.
       if (!FLAGS.monthPicker) return;
       const ym = t.dataset.ym ?? "";
-      setDates(/^\d{4}-\d{2}$/.test(ym) ? monthFilter(ym) : null);
+      setTabDates("anywhere", /^\d{4}-\d{2}$/.test(ym) ? monthFilter(ym) : null);
       break;
     }
     case "flex": {
       const flex: Flex = parseFlex(t.dataset.flex);
       state.flex = flex;
-      if (state.dates) setDates({ ...state.dates, flex, r: flex === "month" ? null : state.dates.r });
+      const cur = state.tabDates.dates;
+      if (cur) setTabDates("dates", { ...cur, flex, r: flex === "month" ? null : cur.r });
       else render();
       break;
     }
@@ -936,7 +1066,7 @@ bodyEl.addEventListener("click", (e) => {
       const got = onGridAction(t);
       if (got === "redraw") render();
       else if (got) {
-        setDates({ d: got.d, r: got.r, flex: 0 });
+        setCardDates({ d: got.d, r: got.r, flex: 0 }); // this card's trip only; the tabs keep their dates
       }
       break;
     }
@@ -968,11 +1098,12 @@ bodyEl.addEventListener("input", (e) => {
   // Budget dial drag: relight in place (a re-render would drop the thumb), then the globe and the list.
   const root = t.closest<HTMLElement>(".budget");
   if (!root) return;
-  state.budget = updateDial(root, dialPrices(), Number(t.value));
-  saveBudget(safeStorage(), state.budget);
-  applyBudgetToList(state.budget);
+  const b = updateDial(root, dialPrices(), Number(t.value));
+  state.filters = { ...state.filters, maxPrice: b };
+  saveFilters(safeStorage(), state.filters);
+  applyBudgetToList(b);
   // Repaint the globe texture only when a country actually crosses the line (a 4K repaint per step is slow on a phone).
-  const n = dialPrices().filter((p) => within(p, state.budget)).length;
+  const n = dialPrices().filter((p) => within(p, b)).length;
   if (n === lastDialCount) return;
   lastDialCount = n;
   repaint();
@@ -990,11 +1121,13 @@ bodyEl.addEventListener("change", (e) => {
   if (!key) return;
   const v = /^\d{4}-\d{2}-\d{2}$/.test(t.value) ? t.value : null;
   if (key === "d") {
-    if (!v) return setDates(null);
-    const r = state.dates?.r && state.dates.r >= v ? state.dates.r : null;
-    setDates({ d: v, r, flex: state.flex });
-  } else if (state.dates) {
-    setDates({ ...state.dates, r: v && v >= state.dates.d ? v : null });
+    const cur = state.tabDates.dates;
+    if (!v) return setTabDates("dates", null);
+    const r = cur?.r && cur.r >= v ? cur.r : null;
+    setTabDates("dates", { d: v, r, flex: state.flex });
+  } else if (state.tabDates.dates) {
+    const cur = state.tabDates.dates;
+    setTabDates("dates", { ...cur, r: v && v >= cur.d ? v : null });
   }
 });
 
@@ -1111,8 +1244,8 @@ async function boot() {
   render();
   renderChip();
   loadHome();
-  loadDates(); // a date filter from the URL (?d=...) survives a PWA restart
-  loadMonths(); // FLAGS.monthPicker only
+  loadDates(); // the tab's dates from the URL (?m= / ?d=...) survive a PWA restart
+  loadMonths(); // month chips (FLAGS.monthPicker) and the trip-length filter
   setUpVerifyLive(); // FLAGS.verifyLive only
   loadStates(); // FLAGS.usStates only
   loadPlaces().then(() => state.card && render());
@@ -1148,17 +1281,18 @@ async function boot() {
 /** Backlog twists (FLAGS.twists, off by default): surprise me + weekend escapes buttons. */
 function mountTwistsUi() {
   mountTwists({
-    candidates: () => [...shown()].flatMap(([cc, s]) => (s.fare && !NOT_A_DESTINATION.has(cc) ? [{ cc, fare: s.fare }] : [])),
+    // Anywhere's own dates (its month chip) and the shared filters, never the Dates tab's dates.
+    candidates: () =>
+      [...shownWith(state.tabDates.anywhere)].flatMap(([cc, s]) =>
+        s.fare && !NOT_A_DESTINATION.has(cc) && fitsTrip(state.filters, s.fare) ? [{ cc, fare: s.fare }] : [],
+      ),
     visited: () => new Set([...visitedSet(), ...beenThereSet()]),
     loadMonths: async (months) => {
       const got = await Promise.allSettled(months.map((m) => api.dates(m)));
       return got.map((r) => (r.status === "fulfilled" ? r.value.data : null));
     },
     openCountry: (cc) => openCountry(cc),
-    openTrip: (cc, d, r) => {
-      setDates({ d, r, flex: 0 });
-      openCountry(cc);
-    },
+    openTrip: (cc, d, r) => openCountry(cc, { dates: { d, r, flex: 0 } }),
     toast,
   });
 }

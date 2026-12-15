@@ -143,6 +143,21 @@ export interface HomeModel {
   error: string | null;
   cached: boolean;
   fixtures: boolean;
+  /** the shared filter bar's markup (ui/src/filters), shown under the tabs; "" = none */
+  filterBar?: string;
+  /** an empty list is down to the filters (not the data): say so and offer Reset */
+  filtered?: boolean;
+  /** Countries tab options from the shared filters */
+  index?: IndexOptions;
+}
+
+/** Countries tab: hide countries with no trip that fits, the order, and the wishlist (starred + planner wishes). */
+export interface IndexOptions {
+  hideUnpriced: boolean;
+  sort: "az" | "price" | "wishlist";
+  wish: Set<string>;
+  /** the most to spend (shared filters); a dearer trip shows dimmed and counts as no fare for hiding */
+  maxPrice: number | null;
 }
 
 export function segmented(view: View): string {
@@ -185,11 +200,13 @@ export function homeHtml(m: HomeModel): string {
       m.error,
     )}</div><button type="button" class="link" data-action="retry">Try again</button></div>`;
   } else if (m.view === "country") {
-    body += countryIndex(m.shown, m.globe?.coverage) + (m.states ? stateIndex(m.states) : "");
+    body += countryIndex(m.shown, m.globe?.coverage, m.index) + (m.states ? stateIndex(m.states, m.index) : "");
   } else if (m.loading && !m.fares) {
     body += `<div class="footnote">Loading fares…</div>` + skeletonRows(6);
   } else if (m.view === "dates" && !m.dates) {
     body += `<div class="footnote muted">Pick a departure date. Fares are matched on the dates seen in the last snapshot.</div>`;
+  } else if (m.fares && !m.fares.length && m.filtered) {
+    body += `<div class="empty fb-empty"><div class="empty-title">Nothing fits your filters${m.dates ? " on these dates" : ""}</div><button type="button" class="link" data-action="fb-reset">Reset filters</button></div>`;
   } else if (m.fares && !m.fares.length) {
     body += `<div class="empty"><div class="empty-title">${m.dates ? "Nothing seen for these dates" : "No fares"}</div><div class="empty-sub">${m.dates ? "Try a wider window or another month" : ""}</div></div>`;
   } else if (m.fares) {
@@ -197,7 +214,7 @@ export function homeHtml(m: HomeModel): string {
     if (rare) body += rareSlotHtml(rare);
     body += `<ol class="rank-list">${m.fares.map((f, i) => rowHtml(f, i + 1)).join("")}</ol>`;
   }
-  return segmented(m.view) + meta + tripEntry() + body;
+  return segmented(m.view) + meta + tripEntry() + (m.filterBar ?? "") + body;
 }
 
 /** "Plan a trip" and "Trips" on home, only with the tripBuilder flag on. */
@@ -250,36 +267,67 @@ export function coverageText(c: Coverage | undefined): string {
   return `Complete trips for ${n} of ${c.countriesWithCommercialAirport} countries with an airport`;
 }
 
-function countryIndex(shown: Map<string, Shown>, coverage?: Coverage): string {
+const priceSort = (a: number | null, b: number | null) => (a == null ? (b == null ? 0 : 1) : b == null ? -1 : a - b);
+
+/** Order and hide rows for the Countries tab (pure; tested in filters.test.ts). */
+export function indexOrder<T extends { code: string; name: string; price: number | null }>(rows: T[], o?: IndexOptions): T[] {
+  if (!o) return rows.slice().sort((a, b) => a.name.localeCompare(b.name));
+  const fits = (r: T) => r.price != null && (o.maxPrice == null || r.price <= o.maxPrice);
+  let out = o.hideUnpriced ? rows.filter(fits) : rows.slice();
+  const p = (r: T) => (fits(r) ? r.price : null);
+  const az = (a: T, b: T) => a.name.localeCompare(b.name);
+  if (o.sort === "price") out = out.sort((a, b) => priceSort(p(a), p(b)) || az(a, b));
+  else if (o.sort === "wishlist") out = out.sort((a, b) => Number(o.wish.has(b.code)) - Number(o.wish.has(a.code)) || priceSort(p(a), p(b)) || az(a, b));
+  else out = out.sort(az);
+  return out;
+}
+
+function indexPrice(f: Fare | null, o?: IndexOptions): string {
+  if (!f) return `<span class="price none">No fare</span>`;
+  const over = o?.maxPrice != null && f.price > o.maxPrice;
+  return `<span class="price${over ? " over" : ""}"${over ? ` title="Over your price filter"` : ""}>${esc(formatPrice(f.price))}</span>`;
+}
+
+function countryIndex(shown: Map<string, Shown>, coverage?: Coverage, o?: IndexOptions): string {
   const list = allCountries()
     .filter((c) => !NOT_A_DESTINATION.has(c.cc))
-    .sort((a, b) => a.name.localeCompare(b.name));
-  const rows = list
+    .map((c) => ({ code: c.cc, name: c.name, price: shown.get(c.cc)?.fare?.price ?? null }));
+  const ordered = indexOrder(list, o);
+  const rows = ordered
     .map((c) => {
-      const s = shown.get(c.cc);
+      const s = shown.get(c.code);
       const f = s?.fare ?? null;
       const label = f ? ticketsTag(f) + weakTag(f) : s?.noWayHome ? `<span class="tag tag-limited">no way home yet</span>` : "";
-      return `<li><button type="button" class="row row-compact" data-action="open" data-cc="${c.cc}">
-        <span class="main"><span class="name">${esc(c.name)}</span>${label ? `<span class="sub">${label}</span>` : ""}</span>
-        <span class="right">${dot(f?.price)}<span class="price${f ? "" : " none"}">${f ? esc(formatPrice(f.price)) : "No fare"}</span></span>
+      const star = o?.wish.has(c.code) ? `<span class="star-dot" aria-label="On your wishlist">★</span>` : "";
+      return `<li><button type="button" class="row row-compact" data-action="open" data-cc="${c.code}">
+        <span class="main"><span class="name">${esc(c.name)}${star}</span>${label ? `<span class="sub">${label}</span>` : ""}</span>
+        <span class="right">${dot(f?.price)}${indexPrice(f, o)}</span>
       </button></li>`;
     })
     .join("");
   const cov = coverageText(coverage);
-  return `<div class="caption">Tap a country on the globe, or pick one</div>${cov ? `<div class="footnote muted">${esc(cov)}</div>` : ""}<ol class="rank-list index">${rows}</ol>`;
+  const hidden = list.length - ordered.length;
+  const note = hidden ? `<div class="footnote muted">${hidden} ${hidden === 1 ? "country" : "countries"} with no trip that fits your filters hidden</div>` : "";
+  return `<div class="caption">Tap a country on the globe, or pick one</div>${cov ? `<div class="footnote muted">${esc(cov)}</div>` : ""}${note}${
+    ordered.length ? `<ol class="rank-list index">${rows}</ol>` : `<div class="empty fb-empty"><div class="empty-title">No country has a trip that fits your filters</div><button type="button" class="link" data-action="fb-reset">Reset filters</button></div>`
+  }`;
 }
 
-/** US states A–Z under the countries (FLAGS.usStates): each state's real round trip or "No fare". */
-function stateIndex(states: Map<string, Fare | null>): string {
-  const rows = US_STATES.map((st) => {
-    const f = states.get(st.code) ?? null;
-    return `<li><button type="button" class="row row-compact" data-action="state" data-st="${st.code}">
+/** US states under the countries (FLAGS.usStates): each state's real round trip or "No fare", same order and hiding. */
+function stateIndex(states: Map<string, Fare | null>, o?: IndexOptions): string {
+  const list = US_STATES.map((st) => ({ code: st.code, name: st.name, price: states.get(st.code)?.price ?? null }));
+  const ordered = indexOrder(list, o && { ...o, wish: new Set() });
+  const rows = ordered
+    .map((st) => {
+      const f = states.get(st.code) ?? null;
+      return `<li><button type="button" class="row row-compact" data-action="state" data-st="${st.code}">
         <span class="main"><span class="name">${esc(st.name)}</span></span>
-        <span class="right">${dot(f?.price)}<span class="price${f ? "" : " none"}">${f ? esc(formatPrice(f.price)) : "No fare"}</span></span>
+        <span class="right">${dot(f?.price)}${indexPrice(f, o)}</span>
       </button></li>`;
-  }).join("");
+    })
+    .join("");
   const n = [...states.values()].filter(Boolean).length;
-  return `<div class="caption">US states</div><div class="footnote muted">Round-trip fares for ${n} of ${US_STATES.length} states</div><ol class="rank-list index">${rows}</ol>`;
+  return `<div class="caption">US states</div><div class="footnote muted">Round-trip fares for ${n} of ${US_STATES.length} states</div>${ordered.length ? `<ol class="rank-list index">${rows}</ol>` : ""}`;
 }
 
 /**
@@ -329,6 +377,10 @@ export interface CountryModel {
   extraHtml?: string;
 }
 
+/** Starred countries (ui/src/filters/starred.ts), set by main.ts; the card header shows a ☆/★ toggle. */
+let starredNow: Set<string> = new Set();
+export const setStarred = (s: Set<string>) => void (starredNow = s);
+
 export function cardHeader(title: string, sub: string, cc: string | null, closeAction = "close"): string {
   const visitedBtn =
     cc && FLAGS.visited && !NOT_A_DESTINATION.has(cc)
@@ -336,7 +388,13 @@ export function cardHeader(title: string, sub: string, cc: string | null, closeA
           cc,
         )}"><span class="vt-circle"></span>Visited</button>`
       : "";
-  return `<header class="card-head"><div class="titles"><h2>${esc(title)}</h2><div class="sub">${esc(sub)}</div></div>${visitedBtn}<button type="button" class="close" data-action="${closeAction}" aria-label="Close">×</button></header>`;
+  const starBtn =
+    cc && !NOT_A_DESTINATION.has(cc)
+      ? `<button type="button" class="star-toggle${starredNow.has(cc) ? " on" : ""}" data-action="star" data-cc="${esc(cc)}" aria-pressed="${starredNow.has(cc)}" aria-label="Wishlist">${
+          starredNow.has(cc) ? "★" : "☆"
+        }</button>`
+      : "";
+  return `<header class="card-head"><div class="titles"><h2>${esc(title)}</h2><div class="sub">${esc(sub)}</div></div>${starBtn}${visitedBtn}<button type="button" class="close" data-action="${closeAction}" aria-label="Close">×</button></header>`;
 }
 
 function cheapestOf(fares: Fare[]): Fare | null {
