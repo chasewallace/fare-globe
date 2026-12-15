@@ -6,7 +6,9 @@
  *   With FLAGS.offline on, the page also saves the whole snapshot in "offline-snapshot-*" caches
  *   (ui/src/offline/snapshot.ts); the fallback then picks the more recently fetched of the two copies.
  *   Requests carrying the x-antipode-offline header are the page's own snapshot downloads: not touched.
- * - Textures and other static files: cache-first at runtime.
+ * - Hashed /assets/*: cache-first (a new build has new names).
+ * - Other static files (icons, textures, /generated/*.json): the cached copy at once, refreshed from the network
+ *   in the background, so a file that changed on the server is never stuck on an old copy past one launch.
  */
 const VERSION = __VERSION__;
 const PRECACHE = __PRECACHE__;
@@ -83,6 +85,20 @@ async function cacheFirst(request, cacheName) {
   return res;
 }
 
+async function staleWhileRevalidate(event, request) {
+  const cache = await caches.open(RUNTIME);
+  const hit = await cache.match(request);
+  const refresh = fetch(request).then(async (res) => {
+    // same-origin responses are "basic" in a browser ("default" when built by hand, as in the tests)
+    if (res.ok && (res.type === "basic" || res.type === "default")) await cache.put(request, res.clone());
+    return res;
+  });
+  if (!hit) return refresh;
+  const quiet = refresh.catch(() => undefined);
+  if (typeof event.waitUntil === "function") event.waitUntil(quiet);
+  return hit;
+}
+
 async function navigation(request) {
   try {
     return await fetch(request);
@@ -103,6 +119,6 @@ self.addEventListener("fetch", (event) => {
   } else if (request.mode === "navigate") {
     event.respondWith(navigation(request));
   } else {
-    event.respondWith(cacheFirst(request, url.pathname.startsWith("/assets/") ? SHELL : RUNTIME));
+    event.respondWith(url.pathname.startsWith("/assets/") ? cacheFirst(request, SHELL) : staleWhileRevalidate(event, request));
   }
 });

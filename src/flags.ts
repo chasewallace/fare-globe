@@ -1,7 +1,8 @@
 // The one feature-flag list for Antipode, read by the UI (and by the backend where a feature needs it).
 // The v1 entries (visited ... ladder) shipped on and stay on (chains, positioning and stitched went with
 // complete-trip pricing, PR #24, since they only ever showed estimates). Dec 14: leaderboard, twists, dateGrid,
-// monthPicker and liveCheck are finished and work on the current snapshot, so they ship on too; the rest stay off.
+// monthPicker and liveCheck are finished and work on the current snapshot, so they ship on too. Dec 15: usStates,
+// antipodeProgress, priceHistory and offline ship on too (Chase, after his first iPhone look).
 // A URL switches one for a session with ?flags=+name or ?flags=-name (bare name = on).
 // Keep one line per flag with a comment saying where the feature lives.
 export const FLAGS = {
@@ -14,19 +15,22 @@ export const FLAGS = {
   ladder: true,
   // off by default; turn on with ?flags=leaderboard (ui/src/leaderboard/)
   leaderboard: true,
-  // Offline home-screen app: saved snapshot + freshness badge (ui/src/offline/). Off by default;
-  // ?flags=offline turns it on and is remembered on the device, VITE_OFFLINE=1 turns it on for a build.
-  offline: false,
+  // Offline home-screen app: saved snapshot + freshness badge (ui/src/offline/). On since Dec 15;
+  // ?flags=-offline turns it off and is remembered on the device. Fresh data always wins: the service worker
+  // goes to the network first for /api/* and pages, and falls back to the saved copy only when that fails.
+  offline: true,
   // Backlog twists (ui/src/twists): been-there overlay, surprise me, weekend escapes. Off by default; ?flags=twists
   twists: true,
   // Price history per route on the country card: sparkline + "how good is this price" percentile
-  // (ui/src/history/). Off by default; ?flags=priceHistory
-  priceHistory: false,
+  // (ui/src/history/). On since Dec 15; it rates a price only once enough days are stored, and until then
+  // shows only the days actually seen. ?flags=-priceHistory hides it.
+  priceHistory: true,
   // Antipode progress (ui/src/progress/): closest complete round trip, km-to-go meter, best-so-far record.
-  antipodeProgress: false,
-  // US states as tappable regions with domestic DC round-trip fares (ui/src/states.ts). Off by default;
-  // ?flags=usStates
-  usStates: false,
+  // On since Dec 15; ?flags=-antipodeProgress hides it.
+  antipodeProgress: true,
+  // US states as tappable regions with domestic DC round-trip fares (ui/src/states.ts). On since Dec 15;
+  // ?flags=-usStates hides them.
+  usStates: true,
   // Trip builder (docs/trip-builder-spec.md §9): "Plan a trip" and "Trips" on home. On since Dec 14;
   // ?flags=-tripBuilder hides it. Its backend switch is TRIPS.enabled in src/config.ts, also on.
   tripBuilder: true,

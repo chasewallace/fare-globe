@@ -35,8 +35,11 @@ function boot() {
   async function request(path: string, init: { mode?: string; headers?: Record<string, string> } = {}) {
     const request = { method: "GET", url: ORIGIN + path, headers: new Headers(init.headers), mode: init.mode ?? "cors" };
     let responded: Promise<Response> | undefined;
-    handlers.fetch({ request, respondWith: (p: Promise<Response>) => (responded = p) });
-    return responded ? await responded : "passthrough";
+    const later: Promise<unknown>[] = [];
+    handlers.fetch({ request, respondWith: (p: Promise<Response>) => (responded = p), waitUntil: (p: Promise<unknown>) => later.push(p) });
+    const out = responded ? await responded : "passthrough";
+    await Promise.all(later);
+    return out;
   }
   async function install() {
     let done: Promise<unknown> | undefined;
@@ -110,5 +113,18 @@ describe("service worker, offline", () => {
     const sw = boot();
     expect(await sw.request("/offline-snapshot.json", { headers: { [BYPASS_HEADER]: "1" } })).toBe("passthrough");
     expect(await sw.request("/api/globe.json", { headers: { [BYPASS_HEADER]: "1" } })).toBe("passthrough");
+  });
+
+  it("never keeps an old static file: the cached copy shows at once and the next launch gets the new one", async () => {
+    const sw = boot();
+    sw.net.served.set("/generated/places.json", { body: { v: 1 }, date: "Sun, 13 Dec 2026 14:00:00 GMT" });
+    expect(await ((await sw.request("/generated/places.json")) as Response).json()).toEqual({ v: 1 });
+    sw.net.served.set("/generated/places.json", { body: { v: 2 }, date: "Mon, 14 Dec 2026 14:00:00 GMT" });
+    // Served from the cache right away, refreshed behind it.
+    expect(await ((await sw.request("/generated/places.json")) as Response).json()).toEqual({ v: 1 });
+    expect(await ((await sw.request("/generated/places.json")) as Response).json()).toEqual({ v: 2 });
+    // Offline: still the last good copy.
+    sw.net.online = false;
+    expect(await ((await sw.request("/generated/places.json")) as Response).json()).toEqual({ v: 2 });
   });
 });
