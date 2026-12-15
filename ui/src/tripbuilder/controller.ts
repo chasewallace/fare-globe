@@ -1,12 +1,16 @@
 // Trip builder screens and their events. main.ts owns the sheet and the globe; this module owns what the
 // sheet shows while the trip builder is open and hands the host route drawings. Everything here is
-// reachable only when FLAGS.tripBuilder is on (views.ts), and the flag is off by default.
+// reachable only when FLAGS.tripBuilder is on (views.ts), which is on by default.
+import { keepFieldVisible } from "./keyboard";
 import type { RouteDraw } from "../globe";
 import type { TripFile, TripResult, TripSpec } from "../../../src/tripbuilder/types";
-import { applyEdit, builderHtml, carryTokens, checkOrder, chipHtml, editSheetHtml, toggleCode, toggleHome, type EditField } from "./chips";
-import { activePlaces, countryOf, loadTripFile, nameOf, NoPricerError, priceTrip } from "./engine";
-import { blocking, parseSentence, statusText, toSpec, tripLabel, writeSentence, type Parsed } from "./parse";
-import { alertLine, detailHtml, forgetTrip, rememberTrip, saveUrl, savedRefs, stepAlert, tripJson, tripsListHtml, withAlert, type ListItem, type SavedRef } from "./saved";
+import { applyEdit, builderHtml, tipsHtml, carryTokens, checkOrder, chipHtml, editSheetHtml, toggleCode, toggleHome, type EditField } from "./chips";
+import { activePlaces, countryOf, loadTripFile, nameOf, NoPricerError, priceTrip, tripVerifier } from "./engine";
+import { parseTripAttr } from "../verify-live";
+import { FLAGS } from "../../../src/flags";
+import { blocking, monthWindow, parseSentence, statusText, toSpec, tripLabel, writeSentence, type Parsed } from "./parse";
+import { alertLine, detailHtml, forgetTrip, mergeRefs, rememberTrip, repoRefs, saveUrl, savedRefs, stepAlert, tripJson, tripsListHtml, withAlert, type ListItem, type SavedRef } from "./saved";
+import { addWish, comboPlans, loadWishes, planWish, removeWish, watchSpec, wishesHtml, type WishesModel } from "./wishlist";
 import { chosen, gridHtml, resultsHtml, routeCities, allItineraries, type ResultsModel } from "./view";
 
 export interface TripHost {
@@ -28,7 +32,8 @@ type Screen =
   | { kind: "builder" }
   | { kind: "results"; m: ResultsModel; grid: { preview: { out: string; nights: number } | null } | null }
   | { kind: "trips"; items: ListItem[]; loading: boolean }
-  | { kind: "detail"; ref: SavedRef; file: TripFile | null; draftAlert: number | null; copied: boolean };
+  | { kind: "detail"; ref: SavedRef; file: TripFile | null; draftAlert: number | null; copied: boolean }
+  | { kind: "wishes"; m: WishesModel };
 
 export class TripBuilder {
   private screen: Screen = { kind: "builder" };
@@ -42,6 +47,7 @@ export class TripBuilder {
 
   constructor(private host: TripHost) {
     this.parsed = parseSentence("", activePlaces(), host.today());
+    keepFieldVisible(host.body);
   }
 
   // ---- entry points --------------------------------------------------------------------------------
@@ -55,12 +61,64 @@ export class TripBuilder {
     requestAnimationFrame(() => this.host.body.querySelector<HTMLTextAreaElement>("[data-tb=field]")?.focus());
   }
 
+  /** Real places finished loading: read the sentence again, so "Lisbon" stops being an unknown place. */
+  placesChanged() {
+    this.setSentence(this.sentence);
+    if (this.screen.kind === "builder") this.refreshChips();
+  }
+
+  /** Wishlist: places and dates; each wish priced, then trips that hit two wishes or a wish plus a stop. */
+  async openWishes(draft = "") {
+    const seq = ++this.seq;
+    const today = this.host.today();
+    const plans = loadWishes().map((w) => planWish(w, activePlaces(), today));
+    const m: WishesModel = {
+      plans,
+      priced: Object.fromEntries(plans.filter((p) => p.spec).map((p) => [p.wish.id, { state: "loading" as const }])),
+      combos: comboPlans(plans, activePlaces(), today).map((plan) => ({ plan, priced: { state: "loading" as const } })),
+      draft,
+      name: nameOf,
+    };
+    this.screen = { kind: "wishes", m };
+    this.host.route(null);
+    this.host.sheet(560, "full");
+    this.render();
+    const live = () => this.seq === seq && this.screen.kind === "wishes" && this.screen.m === m;
+    const one = async (spec: TripSpec, plain: boolean) => {
+      try {
+        return { state: "done" as const, result: await priceTrip(spec, today, { plain }) };
+      } catch {
+        return { state: "error" as const };
+      }
+    };
+    await Promise.all(
+      plans.map(async (p) => {
+        if (!p.spec) return;
+        m.priced[p.wish.id] = await one(p.spec, false);
+        if (live()) this.render();
+      }),
+    );
+    for (const c of m.combos) {
+      c.priced = await one(c.plan.spec, true);
+      if (!live()) return;
+    }
+    if (live()) this.render();
+  }
+
+  /** Open a wish or a combination as a normal trip, so Edit trip, Save trip and the rest work on it. */
+  private openSentence(sentence: string) {
+    this.setSentence(sentence);
+    void this.search();
+  }
+
   async openTrips() {
-    const refs = savedRefs();
+    let refs = savedRefs();
     this.screen = { kind: "trips", items: refs.map((ref) => ({ ref, file: null })), loading: true };
     this.host.route(null);
     this.host.sheet(520, "half");
     this.render();
+    refs = mergeRefs(refs, await repoRefs());
+    if (this.screen.kind !== "trips") return;
     const files = await Promise.all(refs.map((r) => loadTripFile(r.id)));
     if (this.screen.kind !== "trips") return;
     this.screen = { kind: "trips", items: refs.map((ref, i) => ({ ref, file: files[i] })), loading: false };
@@ -91,12 +149,14 @@ export class TripBuilder {
             })
           );
         }
-        return back + resultsHtml(s.m);
+        return back + resultsHtml({ ...s.m, live: FLAGS.verifyLive ? tripVerifier() : null });
       }
       case "trips":
         return tripsListHtml(s.items) + (s.loading && s.items.length ? `<div class="footnote muted">Loading saved trips…</div>` : "");
       case "detail":
         return `<button type="button" class="link small tb-back" data-tb="trips">‹ Trips</button>` + detailHtml(s);
+      case "wishes":
+        return wishesHtml(s.m);
     }
   }
 
@@ -121,7 +181,7 @@ export class TripBuilder {
     const chips = this.parsed.chips;
     const fresh = chips.length
       ? `<ol class="tb-chips"><li class="tb-origin" aria-hidden="true"><span class="tb-node origin"></span></li>${chips.map((c, i) => chipHtml(c, i, this.homeOff, this.editing)).join("")}</ol>`
-      : `<div class="tb-tips">Anchors are fixed dates. Free days explore a region. You always end at home in DC.</div>`;
+      : tipsHtml();
     if (list) list.outerHTML = fresh;
     const status = root.querySelector(".tb-crow .tb-status");
     if (status) status.textContent = this.host.online() ? statusText(this.parsed) : "Offline · searches when you're back";
@@ -356,9 +416,71 @@ export class TripBuilder {
       case "save":
         if (s.kind === "results") this.save(s.m);
         return true;
+      case "verify": {
+        // Verify live (FLAGS.verifyLive): one live search for the whole trip on show.
+        const v = tripVerifier();
+        const trip = parseTripAttr(t.dataset.trip);
+        if (!FLAGS.verifyLive || !v || !trip) return true;
+        void v.verify(trip, () => {
+          if (this.screen.kind === "results") this.render();
+        });
+        return true;
+      }
       case "retry":
         if (s.kind === "results") void this.price(s.m.spec, s.m.saved, s.m.result);
         return true;
+      case "wishes":
+        void this.openWishes();
+        return true;
+      case "example":
+        if (t.dataset.s) {
+          this.openBuilder(t.dataset.s);
+          void this.search();
+        }
+        return true;
+      case "wish-del":
+        if (s.kind === "wishes" && t.dataset.id) {
+          removeWish(t.dataset.id);
+          void this.openWishes(s.m.draft);
+        }
+        return true;
+      case "wish-open": {
+        if (s.kind !== "wishes") return true;
+        const p = s.m.plans.find((x) => x.wish.id === t.dataset.id);
+        if (p?.spec) this.openSentence(p.wish.sentence);
+        return true;
+      }
+      case "combo-open": {
+        if (s.kind !== "wishes") return true;
+        const c = s.m.combos[i];
+        if (c) this.openSentence(c.plan.sentence);
+        return true;
+      }
+      case "wish-watch": {
+        if (s.kind !== "wishes") return true;
+        const p = s.m.plans.find((x) => x.wish.id === t.dataset.id);
+        const spec = p ? watchSpec(p, activePlaces(), this.host.today()) : null;
+        if (!spec) return true;
+        rememberTrip({ id: spec.id, savedOn: this.host.today(), label: spec.label });
+        this.host.openUrl(saveUrl(spec));
+        this.host.toast("Commit the file on GitHub to start watching");
+        return true;
+      }
+      case "month": {
+        // A month in the cheapest-by-month row: search the same trip in that month.
+        const mo = t.dataset.month ?? "";
+        const first = this.parsed.chips.find((c) => c.kind === "anchor");
+        const w = /^\d{4}-\d{2}$/.test(mo) ? monthWindow(+mo.slice(5, 7), +mo.slice(0, 4), null, this.host.today()) : null;
+        if (s.kind === "results" && first && w) {
+          first.window = w;
+          first.date = undefined;
+          first.flex = 0;
+          checkOrder(this.parsed);
+          this.sentence = writeSentence(this.parsed, this.host.today());
+          void this.search();
+        }
+        return true;
+      }
       case "open-trip": {
         if (s.kind !== "trips") return true;
         const item = s.items.find((x) => x.ref.id === t.dataset.id);
@@ -440,6 +562,20 @@ export class TripBuilder {
 
   onSubmit(e: Event): boolean {
     const t = e.target as HTMLElement;
+    if (t.dataset?.tb === "wish-form") {
+      e.preventDefault();
+      const v = t.querySelector<HTMLInputElement>("[data-tb=wish-field]")?.value.trim() ?? "";
+      if (!v) return true;
+      const plan = planWish({ id: "draft", sentence: v, addedOn: "" }, activePlaces(), this.host.today());
+      if (!plan.spec) {
+        this.host.toast(plan.problem ?? "Couldn't read that");
+        if (this.screen.kind === "wishes") this.screen.m.draft = v;
+        return true;
+      }
+      addWish(v, this.host.today());
+      void this.openWishes();
+      return true;
+    }
     if (t.dataset?.tb !== "form") return false;
     e.preventDefault();
     window.clearTimeout(this.timer);

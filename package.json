@@ -18,7 +18,10 @@
     "surface:build": "tsx scripts/build-surface.ts",
     "typecheck": "tsc --noEmit && tsc --noEmit -p ui/tsconfig.json",
     "fixtures": "node ui/scripts/make-fixtures.mjs",
-    "test:e2e": "tsc -p tests/e2e/tsconfig.json && playwright test -c tests/e2e"
+    "test:e2e": "tsc -p tests/e2e/tsconfig.json && playwright test -c tests/e2e",
+    "export:legs": "tsx scripts/export-legs.ts",
+    "build:edge": "tsx scripts/build-edge.ts",
+    "edge:dry-run": "tsx scripts/edge-dry-run.ts"
   },
   "engines": {
     "node": ">=22.13"

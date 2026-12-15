@@ -1,20 +1,34 @@
-// Cloudflare Worker entry. Not deployed. Cron "pull" crons drain today's queue <=40 requests at a time.
-// The old nightly cron (half round-trip estimate combos and a globe layer with bare one-way prices) is gone:
-// prices come only from the static export (src/export.ts), as complete trips from real fares.
-import { createGeo } from "./geo";
-import { runPullInvocation, workerClient } from "./pipeline";
+// Cloudflare Worker entry (docs/edge-pulls.md). Not deployed until Chase sets it up; does nothing unless the
+// EDGE_ENABLED var is "true". Two crons (wrangler.toml):
+//   every 10 minutes  claim a few queued Travelpayouts URLs, store the answers, maybe ask Vercel to rebuild
+//   once a day        the backstop: rebuild so a new UTC day gets its plan, or answers that waited get filed
+// The Worker never plans and never parses fares; the Vercel build does (scripts/build-edge.ts).
+import { maybeRebuild, runEdgeBatch, type EdgeEnv } from "./edge/pull";
 
-export interface Env {
+export interface Env extends EdgeEnv {
   DB: D1Database;
-  TRAVELPAYOUTS_TOKEN: string; // wrangler secret, never in wrangler.toml
+  EDGE_ENABLED?: string; // "true" to run; set in wrangler.toml [vars]
+  TRAVELPAYOUTS_TOKEN?: string; // wrangler secret, never in wrangler.toml
+  DEPLOY_HOOK_URL?: string; // wrangler secret
+}
+
+export const BACKSTOP_CRON = "20 0 * * *";
+
+export async function onCron(cron: string, env: Env, now: number, fetchImpl: typeof fetch = fetch) {
+  if (env.EDGE_ENABLED !== "true") return { off: true };
+  const db = env.DB as any;
+  if (cron === BACKSTOP_CRON) return { hook: await maybeRebuild(db, env, now, fetchImpl, true) };
+  const batch = await runEdgeBatch(db, env, now, fetchImpl);
+  const hook = await maybeRebuild(db, env, now, fetchImpl);
+  return { batch, hook };
 }
 
 export default {
-  async fetch(_req: Request, _env: Env): Promise<Response> {
-    return new Response("ok");
+  async fetch(): Promise<Response> {
+    return new Response("not found", { status: 404 });
   },
   async scheduled(event: ScheduledController, env: Env): Promise<void> {
-    const geo = createGeo();
-    await runPullInvocation(env.DB as any, geo, event.scheduledTime, workerClient(env.TRAVELPAYOUTS_TOKEN));
+    const out = await onCron(event.cron, env, event.scheduledTime);
+    console.log(JSON.stringify(out));
   },
 } satisfies ExportedHandler<Env>;

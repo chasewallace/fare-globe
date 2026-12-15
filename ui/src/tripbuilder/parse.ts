@@ -69,7 +69,7 @@ export function placeLookup(
         ref: { kind: "region", id },
         label: r.label,
         codes: [],
-        choices: cities.map((c) => ({ code: c.code, label: c.label, group: preferred.has(c.country) ? countryLabel(c.country) : "Nearby" })),
+        choices: cities.map((c) => ({ code: c.code, label: c.label, group: preferred.size === 0 || preferred.has(c.country) ? countryLabel(c.country) : "Nearby" })),
       };
     }
     return null;
@@ -118,6 +118,11 @@ export interface Chip {
   choices?: PlaceMatch[];
   date?: ISODate; // anchor arrival date or event date
   flex?: number;
+  /**
+   * A loose window instead of a date ("in March", "any time", "between Mar 1 and Apr 15", "this weekend").
+   * The anchor arrives between from and the latest arrival that still fits the stay before `to`.
+   */
+  window?: DateWindowText;
   stay?: StayRange;
   arriveDaysBefore?: number;
   leaveDaysAfter?: number;
@@ -208,6 +213,136 @@ export function dayLabel(date: ISODate): string {
   return `${SHORT[+date.slice(5, 7) - 1]} ${+date.slice(8, 10)}`;
 }
 
+// ---- loose windows ("in March", "any time", "between Mar 1 and Apr 15") --------------------------
+
+export interface DateWindowText {
+  from: ISODate;
+  /** last day of the window; for a range the trip ends by then, otherwise it's the last arrival day */
+  to: ISODate;
+  /** true for "between X and Y": the whole stay fits inside, so the last arrival is to minus the stay */
+  range?: boolean;
+  /** how the sentence writes it, and how the chip shows it: "in March", "any time" */
+  text: string;
+  /** short chip label: "March", "Any time", "Mar 1 – Apr 15" */
+  label: string;
+}
+
+/** How far ahead "any time" looks (the cache holds fares up to about 11 months out). */
+export const ANY_TIME_DAYS = 330;
+
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const lastDay = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+
+/** The next whole month m (1-12) that hasn't ended yet, optionally in a given year. */
+export function monthWindow(m: number, year: number | null, part: "early" | "mid" | "late" | null, today: ISODate): DateWindowText | null {
+  const ty = Number(today.slice(0, 4));
+  for (const y of year != null ? [year] : [ty, ty + 1]) {
+    const [d1, d2] = part === "early" ? [1, 10] : part === "mid" ? [11, 20] : part === "late" ? [21, lastDay(y, m)] : [1, lastDay(y, m)];
+    const to = iso(y, m, d2);
+    if (to <= today) continue;
+    const from = maxIso(iso(y, m, d1), addDays(today, 1));
+    const name = MONTH_NAMES[m - 1];
+    const yr = year != null && y !== ty ? ` ${y}` : "";
+    const text = part ? `${part} ${name}${yr}` : `in ${name}${yr}`;
+    return { from, to, text, label: `${part ? part[0].toUpperCase() + part.slice(1) + " " : ""}${name}${yr}` };
+  }
+  return null;
+}
+
+const maxIso = (a: ISODate, b: ISODate) => (a > b ? a : b);
+
+/** Spring Mar 20–Jun 20, summer Jun 21–Sep 22, fall Sep 23–Dec 20, winter Dec 21–Mar 19: the next one not over. */
+function seasonWindow(season: string, today: ISODate): DateWindowText | null {
+  const ty = Number(today.slice(0, 4));
+  const k = season === "autumn" ? "fall" : season;
+  const span: Record<string, [number, number, number, number, number]> = {
+    spring: [3, 20, 6, 20, 0],
+    summer: [6, 21, 9, 22, 0],
+    fall: [9, 23, 12, 20, 0],
+    winter: [12, 21, 3, 19, 1],
+  };
+  const s = span[k];
+  if (!s) return null;
+  for (const y of [ty - 1, ty, ty + 1]) {
+    const from = iso(y, s[0], s[1]);
+    const to = iso(y + s[4], s[2], s[3]);
+    if (to <= today) continue;
+    return { from: maxIso(from, addDays(today, 1)), to, text: `in the ${k}`, label: k[0].toUpperCase() + k.slice(1) };
+  }
+  return null;
+}
+
+/** Friday to Sunday of this weekend (or next weekend). */
+function weekendWindow(next: boolean, today: ISODate): DateWindowText {
+  const dow = new Date(`${today}T12:00:00Z`).getUTCDay(); // 0 Sun .. 6 Sat
+  let fri = addDays(today, (5 - dow + 7) % 7);
+  if (dow === 6) fri = addDays(today, -1);
+  if (dow === 0) fri = addDays(today, -2);
+  if (next || fri < addDays(today, 1)) fri = addDays(fri, 7);
+  if (!next && fri <= today) fri = addDays(fri, 7);
+  return { from: fri, to: addDays(fri, 1), text: next ? "next weekend" : "this weekend", label: `Weekend of ${dayLabel(fri)}` };
+}
+
+/** Finds one loose window in the text. Exact dates are takeDate's; this runs after it found none. */
+export function takeWindow(text: string, today: ISODate): { window: DateWindowText | null; rest: string; found: boolean } {
+  // "between Mar 1 and Apr 15", "from Mar 1 to Apr 15", "Mar 1 - Apr 15": try every separator, so
+  // "Trinidad and Tobago Mar 1 - Mar 9" still finds the range after the place's own "and".
+  for (const sep of text.matchAll(/\s*(?:\band\b|\bto\b|\buntil\b|\bthrough\b|–|—|-)\s*/gi)) {
+    const left = text.slice(0, sep.index);
+    const right = text.slice(sep.index + sep[0].length);
+    const a = takeDate(left, today);
+    if (!a.found || !a.date || a.rest.trim() && /\d\s*$/.test(a.rest)) continue;
+    const b = takeDate(right, a.date);
+    if (!b.found || !b.date || b.date <= a.date) continue;
+    const lead = a.rest.replace(/\b(?:between|from)\s*$/i, "").trim();
+    const rest = `${lead} ${b.rest}`.replace(/\s+/g, " ").trim();
+    return {
+      window: { from: maxIso(a.date, addDays(today, 1)), to: b.date, range: true, text: `between ${dayLabel(a.date)} and ${dayLabel(b.date)}`, label: `${dayLabel(a.date)} – ${dayLabel(b.date)}` },
+      rest,
+      found: true,
+    };
+  }
+  const cutAt = (m: RegExpExecArray) => (text.slice(0, m.index) + " " + text.slice(m.index + m[0].length)).replace(/\s+/g, " ").trim();
+  const any = /\b(?:any\s*time|anytime|whenever|sometime|some time|any dates?|flexible dates?|cheapest (?:time|dates?|week))(?![\w-])/i.exec(text);
+  if (any) {
+    const from = addDays(today, 1);
+    return { window: { from, to: addDays(today, ANY_TIME_DAYS), text: "any time", label: "Any time" }, rest: cutAt(any), found: true };
+  }
+  const wk = /\b(this|next)\s+weekend\b/i.exec(text);
+  if (wk) return { window: weekendWindow(wk[1].toLowerCase() === "next", today), rest: cutAt(wk), found: true };
+  const se = /\b(?:in\s+(?:the\s+)?|this\s+|next\s+)?(spring|summer|fall|autumn|winter)\b/i.exec(text);
+  if (se) {
+    const w = seasonWindow(se[1].toLowerCase(), today);
+    if (w) return { window: w, rest: cutAt(se), found: true };
+  }
+  const nm = /\b(?:in\s+)?next\s+month\b/i.exec(text);
+  if (nm) {
+    const [y, mo] = today.split("-").map(Number);
+    const w = monthWindow(mo === 12 ? 1 : mo + 1, mo === 12 ? y + 1 : y, null, today);
+    if (w) return { window: w, rest: cutAt(nm), found: true };
+  }
+  // "in March", "early April", "mid-may 2027", "late Sept". Bare "may" needs "in"/"early"/"mid"/"late" or a year.
+  const mo = new RegExp(`\\b(?:(in|during)\\s+)?(?:(early|mid|late)[\\s-]+)?${MONTH_RE}\\.?(?:\\s+(20\\d\\d))?\\b(?!\\s*\\d)`, "i").exec(text);
+  if (mo && !(mo[3].toLowerCase() === "may" && !mo[1] && !mo[2] && !mo[4])) {
+    const m = MONTHS.indexOf(mo[3].slice(0, 3).toLowerCase()) + 1;
+    const w = monthWindow(m, mo[4] ? +mo[4] : null, (mo[2]?.toLowerCase() as "early" | "mid" | "late" | undefined) ?? null, today);
+    if (w) return { window: w, rest: cutAt(mo), found: true };
+  }
+  return { window: null, rest: text, found: false };
+}
+
+/**
+ * The anchor's arrival date ± flex for a window: the middle of the arrival days, half the width each side.
+ * For a range the last arrival leaves room for the shortest stay.
+ */
+export function windowToArrive(w: DateWindowText, stay: StayRange): { date: ISODate; flexDays: number } {
+  let last = w.range ? addDays(w.to, -stay.min) : w.to;
+  if (last < w.from) last = w.from;
+  const span = Math.round((Date.parse(`${last}T00:00:00Z`) - Date.parse(`${w.from}T00:00:00Z`)) / 86_400_000);
+  const flexDays = Math.ceil(span / 2);
+  return { date: addDays(w.from, Math.floor(span / 2)), flexDays };
+}
+
 // ---- pieces --------------------------------------------------------------------------------------
 
 const WORD_NUM: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
@@ -224,6 +359,15 @@ function takeFlex(text: string): { flex: number | null; rest: string } {
 function parseStay(s: string): StayRange | null {
   const t = s.trim().toLowerCase();
   if (/^(?:a|one) week$/.test(t)) return { ...A_WEEK };
+  if (/^(?:a\s+)?long weekend$/.test(t)) return { min: 3, max: 4 };
+  if (/^(?:a|the)\s+weekend$/.test(t)) return { min: 2, max: 3 };
+  if (/^(?:a\s+)?few days$/.test(t)) return { min: 3, max: 5 };
+  if (/^(?:a\s+)?couple (?:of\s+)?weeks$/.test(t)) return { min: 12, max: 16 };
+  const weeks = new RegExp(`^${NUM}\\s*weeks?$`, "i").exec(t);
+  if (weeks) {
+    const n = num(weeks[1]);
+    return n >= 1 && n <= 8 ? { min: n * 7 - 1, max: n * 7 + 1 } : null;
+  }
   const range = new RegExp(`^${NUM}\\s*(?:-|–|to)\\s*${NUM}\\s*(?:days?|nights?)$`, "i").exec(t);
   if (range) {
     const a = num(range[1]);
@@ -238,7 +382,7 @@ function parseStay(s: string): StayRange | null {
   return null;
 }
 
-const STAY_PHRASE = `((?:a|one) week|${NUM}\\s*(?:(?:-|–|to)\\s*${NUM}\\s*)?(?:days?|nights?))`;
+const STAY_PHRASE = `((?:a|one) week|(?:a\\s+)?long weekend|(?:a|the)\\s+weekend|(?:a\\s+)?few days|(?:a\\s+)?couple (?:of\\s+)?weeks|${NUM}\\s*weeks?|${NUM}\\s*(?:(?:-|–|to)\\s*${NUM}\\s*)?(?:days?|nights?))`;
 
 function takeStay(text: string): { stay: StayRange | null; rest: string } {
   const m = new RegExp(`\\bfor\\s+${STAY_PHRASE}`, "i").exec(text);
@@ -268,7 +412,7 @@ function resolve(text: string, places: PlaceLookup): Pick<Chip, "place" | "choic
 
 const blank = (kind: ChipKind, raw: string): Chip => ({ kind, raw, state: "ok", off: [], on: [] });
 
-function parsePiece(raw: string, places: PlaceLookup, today: ISODate): Chip {
+function parsePiece(raw: string, places: PlaceLookup, today: ISODate, first = true): Chip {
   const piece = raw.trim();
   const low = piece.toLowerCase();
   if (/^(?:and\s+)?(?:(?:fly|go|come|head)\s+)?(?:back\s+)?(?:home|to dc|dc)(?:\s+to\s+dc)?$/.test(low)) return blank("home", piece);
@@ -318,23 +462,36 @@ function parsePiece(raw: string, places: PlaceLookup, today: ISODate): Chip {
     return chip;
   }
 
-  // anchor: "<place> ~<date> ±<n> for <stay>"
+  // anchor: "<place> ~<date> ±<n> for <stay>", or a loose window: "<place> in March", "<place> any time",
+  // "<place> between Mar 1 and Apr 15". No stay given means a week (the chip shows it, one tap to change).
   const f = takeFlex(piece);
   const s = takeStay(f.rest);
-  const d = takeDate(s.rest, today);
+  const w = takeWindow(s.rest, today);
+  const d = w.found ? { found: false, date: null, rest: w.rest } : takeDate(s.rest, today);
   if (d.found) {
     const chip: Chip = { ...blank("anchor", piece), ...resolve(d.rest, places), flex: f.flex ?? 0 };
     if (!d.date) return { ...chip, state: "error", problem: "Couldn't read that date. Pick a date", fix: "date" };
     chip.date = d.date;
-    if (chip.state !== "ok") return chip;
-    if (!s.stay) {
-      return { ...chip, state: "error", problem: `How long in ${chip.place!.label}? Add “for a week”`, fix: "stay" };
-    }
-    chip.stay = s.stay;
+    chip.stay = s.stay ?? { ...A_WEEK };
     return chip;
   }
-  // A place with a word we can't read as a date ("Hawaii next fall").
+  if (w.window) {
+    const chip: Chip = { ...blank("anchor", piece), ...resolve(w.rest, places), flex: 0 };
+    // "this weekend" with no stay means a weekend, not a week.
+    chip.stay = s.stay ?? (/weekend/i.test(w.window.text) ? { min: 2, max: 3 } : { ...A_WEEK });
+    chip.window = w.window;
+    return chip;
+  }
+  // No date at all: the first stop means "any time" (the cheapest real dates in the next 11 months); a later
+  // stop is free days after the one before ("then Morocco for a week").
   const whole = placeText(s.rest);
+  const only = whole ? places.match(whole) : [];
+  if (only.length) {
+    const placed = only.length === 1 ? { place: only[0], state: "ok" as const } : { choices: only, state: "ambiguous" as const, problem: "Which one? Tap to choose" };
+    if (!first) return { ...blank("explore", piece), ...placed, stay: s.stay ?? { ...A_WEEK } };
+    return { ...blank("anchor", piece), ...placed, flex: 0, stay: s.stay ?? { ...A_WEEK }, window: { ...anyTime(today) } };
+  }
+  // A place with a word we can't read as a date ("Hawaii next blursday").
   const words = whole.split(" ");
   for (let i = words.length - 1; i > 0; i--) {
     const hit = places.match(words.slice(0, i).join(" "));
@@ -351,23 +508,17 @@ function parsePiece(raw: string, places: PlaceLookup, today: ISODate): Chip {
       };
     }
   }
-  const only = places.match(whole);
-  if (only.length) {
-    return {
-      ...blank("anchor", piece),
-      ...(only.length === 1 ? { place: only[0] } : { choices: only }),
-      flex: f.flex ?? 0,
-      stay: s.stay ?? undefined,
-      state: "error",
-      problem: "When? Pick a date",
-      fix: "date",
-    };
-  }
   return { ...blank("unparsed", piece), state: "error", problem: `Couldn't read “${piece}”` };
+}
+
+export function anyTime(today: ISODate): DateWindowText {
+  return { from: addDays(today, 1), to: addDays(today, ANY_TIME_DAYS), text: "any time", label: "Any time" };
 }
 
 const SPLIT = /\s*(?:→|->|=>|⇒|;|,?\s*\band then\b|,?\s*\bthen\b)\s*/i;
 const TRAVELERS = new RegExp(`(?:\\bfor\\s+)?\\b${NUM}\\s+(?:people|persons|travell?ers|adults|of us)\\b|\\bjust me\\b|\\bsolo\\b`, "i");
+// "for two" means two travelers, except "for two weeks" / "for two-three days", which is a stay.
+const TWO_OF_US = /\b(?:with\s+(?:my\s+)?(?:girlfriend|gf|boyfriend|bf|partner|wife|husband|fiancee?)|the\s+two\s+of\s+us|us\s+two|for\s+two(?!\s*(?:(?:-|–|to)\s*\w+\s*)?(?:weeks?|days?|nights?)\b)|as\s+a\s+couple)\b/i;
 
 /** Sentence -> chips. A trailing Home chip is always present (home is implicit at both ends). */
 export function parseSentence(text: string, places: PlaceLookup, today: ISODate): Parsed {
@@ -377,18 +528,45 @@ export function parseSentence(text: string, places: PlaceLookup, today: ISODate)
   if (tm) {
     travelers = tm[1] ? Math.max(1, Math.min(9, num(tm[1]))) : 1;
     t = cut(t, tm);
+  } else {
+    const two = TWO_OF_US.exec(t);
+    if (two) {
+      travelers = 2;
+      t = cut(t, two);
+    }
   }
   const pieces = t
     .split(SPLIT)
     .map((p) => p.replace(/^[\s,.:;·]+|[\s,.:;·]+$/g, ""))
     .filter(Boolean);
-  const chips = pieces.map((p) => parsePiece(p, places, today));
+  const chips = pieces.map((p, i) => parsePiece(p, places, today, i === 0));
   // Home only at the end: drop any early "home" pieces, then make sure one closes the trip.
   const body = chips.filter((c, i) => c.kind !== "home" || i === chips.length - 1).filter((c) => c.kind !== "home");
+  // "Paris then Rome in May": a time written once, on the last stop, is when the whole trip happens. The first
+  // stop takes that window and the last stop follows on from it, for its own stay.
+  const first = body[0];
+  const placed = body.filter((c) => c.kind === "anchor" || c.kind === "event" || c.kind === "explore");
+  const lastStop = placed[placed.length - 1];
+  if (
+    placed.length >= 2 && first === placed[0] && first.kind === "anchor" && first.window?.text === "any time" && !first.date &&
+    lastStop.kind === "anchor" && lastStop.window && lastStop.window.text !== "any time" && !lastStop.date &&
+    placed.slice(1, -1).every((c) => c.kind === "explore")
+  ) {
+    first.window = lastStop.window;
+    const i = body.indexOf(lastStop);
+    body[i] = { ...lastStop, kind: "explore", window: undefined, flex: undefined };
+  }
   // Fixed dates must run in order (Design §19.1.4 "Dates out of order").
   let last: ISODate | null = null;
   for (const c of body) {
-    if ((c.kind === "anchor" || c.kind === "event") && c.date && c.state === "ok") {
+    if (c.kind === "anchor" && c.window && c.state === "ok") {
+      // A loose window only has to overlap what comes after the last fixed date.
+      if (last && c.window.to < last) {
+        c.state = "error";
+        c.problem = "That's before the last stop";
+        c.fix = "date";
+      } else if (!last || c.window.from > last) last = c.window.from;
+    } else if ((c.kind === "anchor" || c.kind === "event") && c.date && c.state === "ok") {
       if (last && c.date < last) {
         c.state = "error";
         c.problem = "That's before the last stop";
@@ -419,7 +597,11 @@ export function writeSentence(p: Parsed, today: ISODate): string {
   for (const c of p.chips) {
     const name = c.place?.label ?? placeText(c.raw);
     if (c.kind === "home") parts.push("home");
-    else if (c.kind === "unparsed" || c.state === "ambiguous" || !c.date && c.kind !== "explore") parts.push(c.raw);
+    else if (c.kind === "anchor" && c.window && c.state !== "ambiguous") {
+      let t = `${name} ${c.window.text}`;
+      if (c.stay) t += ` for ${stayText(c.stay)}`;
+      parts.push(t);
+    } else if (c.kind === "unparsed" || c.state === "ambiguous" || !c.date && c.kind !== "explore") parts.push(c.raw);
     else if (c.kind === "explore") parts.push(c.stay ? `${stayText(c.stay)} exploring ${name}` : c.raw);
     else if (c.kind === "anchor") {
       let s = `${name} ~${dateText(c.date!, today)}`;
@@ -451,6 +633,7 @@ export function statusText(p: Parsed): string {
 
 function segmentOf(c: Chip): Segment | null {
   if (c.state !== "ok" || !c.place) return null;
+  if (c.kind === "anchor" && c.window && c.stay) return { kind: "anchor", place: c.place.ref, arrive: windowToArrive(c.window, c.stay), stay: c.stay };
   if (c.kind === "anchor" && c.date && c.stay) return { kind: "anchor", place: c.place.ref, arrive: { date: c.date, flexDays: c.flex ?? 0 }, stay: c.stay };
   if (c.kind === "event" && c.date)
     return {

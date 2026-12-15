@@ -38,6 +38,27 @@ export const BUDGET = {
 } as const;
 
 /**
+ * Edge pulls (docs/edge-pulls.md): a Cloudflare Worker cron drains a queue the Vercel build planned, a few calls
+ * every 10 minutes, and asks Vercel for a rebuild when enough new answers are waiting. Off unless the Worker's
+ * EDGE_ENABLED var is "true" and Vercel's DATA_SOURCE is "d1". The daily budget is BUDGET's, unchanged.
+ * - perInvocation: most calls one cron run sends. 12 every 10 minutes = 72 an hour, under the 200 an hour per IP
+ *   that Travelpayouts' FAQ asks for. The Worker spreads what is left of today's budget over the rest of the day,
+ *   so most runs send fewer.
+ * - backoffMinutes: after a 429 the Worker sends nothing for this long.
+ * - hook: rebuild when at least minPulls answers wait (or the queue is empty) and minHours have passed since the
+ *   last rebuild, at most maxPerDay a UTC day (Vercel Hobby: 100 deployments a day, 60 hook calls an hour).
+ */
+export const EDGE = {
+  perInvocation: 12,
+  cronMinutes: 10,
+  backoffMinutes: 30,
+  hook: { minPulls: 24, minHours: 3, maxPerDay: 6 },
+  /** daytime re-checks of the cheapest trips (the dates phase in refresh mode), on when DATES_REFRESH is "true"
+   *  in the build's environment: at most 60 a build and 180 a UTC day, as the three GitHub refresh runs did */
+  refresh: { perBuild: 60, maxPerDay: 180 },
+} as const;
+
+/**
  * Nightly search plan (docs/search-plan.md). Phase 1 = the planner queue (sweep seeds first by priority,
  * then per-route legs for combos), capped at plannedMax calls. Phase 2 = fill: per-destination calls for
  * countries the sweep missed or marked weak, with whatever budget is left.
@@ -191,7 +212,7 @@ export const NONDC = {
 };
 
 export const TRIPS = {
-  enabled: false,            // backend half of the flag (§9)
+  enabled: true,             // backend half of the flag (§9); on since Dec 14 with the planner
   nightlyMax: 120,           // all saved trips together
   perTripMax: 30,            // one trip per night
   dailyUntilDays: 60,        // trips whose first departure is within 60 days: every night; else every 2nd night

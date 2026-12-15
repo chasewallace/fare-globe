@@ -29,11 +29,13 @@ export function meterPct(kmToGoValue: number, halfEarthKm: number = PROGRESS.hal
 }
 
 /**
- * Complete round trips among UI fares: real observed round-trip fares from a DC airport (DCA/IAD/BWI or the WAS
- * metro code). No estimates anywhere (Chase, Dec 13): an estimated or unpriced fare never counts.
+ * Complete trips among UI fares: a whole trip from a DC airport (DCA/IAD/BWI or the WAS metro code) back to DC,
+ * priced from real observed fares: one round-trip ticket, or "2 tickets" (`trip.kind` two-one-ways, both pieces
+ * real). No estimates anywhere (Chase, Dec 13): a bare one-way or an unpriced trip never counts.
  */
 export const isCompleteRoundTrip = (f: Fare) =>
-  !f.oneWay && !!f.return && HOME_CITIES.has(f.originAirport) && Number.isFinite(f.price) && f.price > 0;
+  !f.oneWay && !!f.return && HOME_CITIES.has(f.originAirport) && Number.isFinite(f.price) && f.price > 0 &&
+  (!f.trip || f.trip.pieces.every((p) => Number.isFinite(p.price) && p.price > 0));
 
 /** Today's closest complete round trip among loaded fares, by the shared rule (fallback when antipode.json is missing). */
 export function closestLoaded(fares: Fare[], place: (code: string) => [number, number] | null): (Fare & { km: number }) | null {

@@ -80,8 +80,8 @@ describe("parseSentence: nothing is guessed silently", () => {
   });
 
   it("an unreadable date names the words and asks for a date", () => {
-    const c = parse("Hawaii next fall for a week").chips[0];
-    expect(c).toMatchObject({ kind: "anchor", state: "error", problem: "Couldn't read “next fall”. Pick a date", fix: "date" });
+    const c = parse("Hawaii blarg for a week").chips[0];
+    expect(c).toMatchObject({ kind: "anchor", state: "error", problem: "Couldn't read “blarg”. Pick a date", fix: "date" });
     expect(c.place?.label).toBe("Hawaii");
   });
 
@@ -89,8 +89,9 @@ describe("parseSentence: nothing is guessed silently", () => {
     expect(parse("Atlantis Jun 14 for a week").chips[0]).toMatchObject({ state: "error", problem: "Couldn't find “Atlantis”. Pick a place", fix: "place" });
   });
 
-  it("an anchor without a stay length asks for one instead of assuming", () => {
-    expect(parse("Hawaii Jun 14").chips[0]).toMatchObject({ state: "error", fix: "stay", problem: "How long in Hawaii? Add “for a week”" });
+  it("an anchor without a stay length defaults to a week, shown on the chip", () => {
+    // A missing stay used to block Search; a week is the common case and the chip shows it, so it's one tap to change.
+    expect(parse("Hawaii Jun 14").chips[0]).toMatchObject({ state: "ok", stay: { min: 6, max: 8 } });
   });
 
   it("a name with two meanings is ambiguous with both choices", () => {
@@ -140,10 +141,27 @@ describe("toSpec", () => {
   });
 
   it("is null while any chip blocks Search", () => {
-    expect(toSpec(parse("Hawaii Jun 14"), "x", [], TODAY)).toBeNull();
+    expect(toSpec(parse("Hawaii blarg for a week"), "x", [], TODAY)).toBeNull();
   });
 
   it("labels multi-stop trips with 'then'", () => {
     expect(tripLabel(parse(CASES.hawaii))).toBe("Hawaii then Japan or nearby");
+  });
+});
+
+describe("travelers vs stay length", () => {
+  it("'for two weeks' is a stay, not two travelers", () => {
+    const p = parse("Hawaii in March for two weeks");
+    expect(p.travelers).toBe(1);
+    expect(p.chips[0]).toMatchObject({ kind: "anchor", state: "ok", stay: { min: 13, max: 15 } });
+  });
+  it("'for two nights' and 'for two to three days' are stays too", () => {
+    expect(parse("Hawaii in March for two nights")).toMatchObject({ travelers: 1, chips: [{ state: "ok", stay: { min: 2, max: 2 } }, { kind: "home" }] });
+    expect(parse("Hawaii in March for two to three days")).toMatchObject({ travelers: 1, chips: [{ state: "ok", stay: { min: 2, max: 3 } }, { kind: "home" }] });
+  });
+  it("'for two' on its own still means two travelers", () => {
+    const p = parse("Hawaii in March for two");
+    expect(p.travelers).toBe(2);
+    expect(p.chips[0]).toMatchObject({ kind: "anchor", state: "ok" });
   });
 });

@@ -1,0 +1,276 @@
+/* Landfall, the daily geography game (FLAGS.landfall). Sized for a 375-440 px wide iPhone sheet. */
+.lf {
+  padding-bottom: 12px;
+}
+.lf-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 4px;
+}
+.lf-title {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+.lf-num {
+  color: var(--l2);
+  font-weight: 500;
+}
+.lf-date {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--l2);
+}
+.lf-x {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--control);
+  color: var(--l2);
+  font-size: 20px;
+  line-height: 30px;
+  text-align: center;
+}
+.lf-dots {
+  display: flex;
+  gap: 6px;
+  margin: 12px 0 14px;
+}
+.lf-dot {
+  flex: 1;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.14);
+}
+.lf-dot.cur {
+  background: rgba(255, 255, 255, 0.55);
+}
+.lf-dot.done.t0 {
+  background: #30d158;
+}
+.lf-dot.done.t1 {
+  background: #ffd60a;
+}
+.lf-dot.done.t2 {
+  background: #ff9f0a;
+}
+.lf-dot.done.t3 {
+  background: #ff453a;
+}
+.lf-dot.anti {
+  flex: 1.4;
+}
+.lf-kicker {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--l2);
+}
+.lf-prompt {
+  margin-top: 2px;
+  font-size: 20px;
+  line-height: 26px;
+}
+.lf-prompt b {
+  font-weight: 700;
+}
+.lf-sub,
+.lf-hint {
+  font-size: 14px;
+  line-height: 19px;
+  color: var(--l2);
+}
+.lf-hint {
+  margin: 10px 0 12px;
+  color: var(--hint);
+}
+.lf-btn {
+  display: block;
+  width: 100%;
+  height: 48px;
+  margin-top: 12px;
+  border-radius: 14px;
+  background: var(--control);
+  font-size: 17px;
+  font-weight: 600;
+  text-align: center;
+}
+.lf-btn.primary {
+  background: var(--blue-fill);
+}
+.lf-btn:disabled {
+  background: var(--control);
+  color: var(--l3);
+  cursor: default;
+}
+.lf-result {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 0 6px;
+}
+.lf-result .lf-tile {
+  font-size: 30px;
+  line-height: 34px;
+}
+.lf-km {
+  font-size: 20px;
+  line-height: 24px;
+  font-weight: 700;
+}
+.lf-pts {
+  font-size: 14px;
+  color: var(--l2);
+}
+.lf-fact {
+  font-size: 15px;
+  line-height: 20px;
+  margin-bottom: 10px;
+}
+.lf-fly {
+  position: relative;
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 10px 32px 10px 12px;
+  border-radius: 12px;
+  background: rgba(127, 127, 127, 0.12);
+  text-align: left;
+}
+.lf-fly.muted {
+  color: var(--l2);
+  font-size: 14px;
+  padding-right: 12px;
+}
+.lf-fly-main,
+.lf-fly-sub {
+  display: block;
+}
+.lf-fly-sub {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--l2);
+}
+.lf-chev {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--l3);
+  font-size: 20px;
+}
+.lf-total {
+  font-size: 44px;
+  line-height: 50px;
+  font-weight: 800;
+  letter-spacing: -1px;
+}
+.lf-total span {
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--l2);
+  letter-spacing: 0;
+}
+.lf-sum {
+  list-style: none;
+  margin: 8px 0 12px;
+  padding: 0;
+}
+.lf-sum li {
+  display: grid;
+  grid-template-columns: 26px 1fr auto 52px;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 0;
+  border-top: 0.5px solid var(--sep);
+  font-size: 15px;
+}
+.lf-sum-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lf-sum-km {
+  color: var(--l2);
+  font-size: 13px;
+}
+.lf-sum-pts {
+  text-align: right;
+  font-weight: 600;
+}
+.lf-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  text-align: center;
+}
+.lf-stats b {
+  display: block;
+  font-size: 22px;
+  line-height: 28px;
+}
+.lf-stats span {
+  font-size: 12px;
+  color: var(--l2);
+}
+.lf-next-in {
+  margin: 10px 0 14px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--l2);
+}
+.lf-cap {
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--l2);
+}
+/* globe markers */
+.node.node-you {
+  background: var(--blue);
+  box-shadow: 0 0 0 2px #fff, 0 0 0 8px rgba(10, 132, 255, 0.3);
+}
+.node.node-answer {
+  background: #30d158;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 8px rgba(48, 209, 88, 0.3);
+}
+
+/* Home: the row of entry chips (Landfall, Days off, Countries per dollar) */
+.explore {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  margin: 8px -16px 2px;
+  padding: 2px 16px 6px;
+  scrollbar-width: none;
+}
+.explore::-webkit-scrollbar {
+  display: none;
+}
+.ex-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 17px;
+  background: rgba(127, 127, 127, 0.16);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ex-chip .ex-new {
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: var(--blue-fill);
+  font-size: 11px;
+  line-height: 15px;
+  font-weight: 700;
+}

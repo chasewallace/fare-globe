@@ -1,0 +1,7 @@
+{
+  "enabled": true,
+  "note": "Wishlist hop fares (src/extra-pairs.ts): every city in a group is pulled to every other city in it, as one-way route cells in the non-DC pull, inside its nightly cap. Turned on Dec 14; set enabled to false to stop. Codes are IATA city or airport codes.",
+  "groups": [
+    { "label": "Madrid, Morocco and Namibia (Chase's Dec 13 idea)", "cities": ["MAD", "CMN", "RAK", "WDH"] }
+  ]
+}

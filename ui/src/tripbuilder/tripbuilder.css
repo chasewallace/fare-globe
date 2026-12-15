@@ -13,10 +13,13 @@
   --tb-hair: rgba(255, 255, 255, 0.12);
   font-variant-numeric: tabular-nums;
   position: relative;
+  /* a long place name breaks inside the word rather than pushing the screen sideways */
+  overflow-wrap: break-word;
 }
 .tb-entry {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 12px;
   margin: 8px 0 4px;
 }
@@ -26,7 +29,11 @@
   border-radius: 16px;
   background: var(--blue-fill);
   color: #fff;
-  font: 600 15px/20px inherit;
+  /* longhands: "font: 600 15px/20px inherit" is invalid CSS, so the whole line was dropped */
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -315,7 +322,12 @@
   background: var(--tb-anchor);
   color: #fff;
   caret-color: var(--blue);
-  font: 400 17px/22px inherit;
+  /* longhands: the shorthand with "inherit" was invalid and dropped, leaving the browser's small default,
+     and iOS zooms the page into any field under 16px when it gets focus */
+  font-family: inherit;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 400;
   letter-spacing: -0.01em;
   resize: none;
 }
@@ -559,6 +571,7 @@
 }
 .tb-place {
   flex: 1;
+  min-width: 0;
   font-size: 15px;
   line-height: 20px;
   font-weight: 600;
@@ -904,4 +917,178 @@
   flex-wrap: wrap;
   gap: 16px;
   margin: 10px 0;
+}
+
+/* Closest real trip outside the dates asked (real.ts fallback). */
+.tb-shifted {
+  margin: 8px 0 4px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(255, 159, 10, 0.14);
+  color: var(--tb-warn);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* Cheapest real whole trip per month: one row that scrolls sideways on a phone. */
+.tb-months {
+  list-style: none;
+  display: flex;
+  gap: 6px;
+  margin: 4px -16px 8px;
+  padding: 0 16px 4px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.tb-months::-webkit-scrollbar {
+  display: none;
+}
+.tb-months li {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+}
+.tb-mo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 58px;
+  min-height: 52px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: rgba(118, 118, 128, 0.18);
+  color: #fff;
+  font-size: 12px;
+}
+.tb-mo b {
+  font-size: 14px;
+  font-weight: 600;
+}
+.tb-mo.none {
+  color: var(--l2);
+  background: rgba(118, 118, 128, 0.08);
+}
+.tb-mo.low b {
+  color: var(--tb-down);
+}
+.tb-mo.on {
+  outline: 1.5px solid var(--blue);
+}
+.tb-sub {
+  display: block;
+  font-size: 12px;
+  color: var(--l2);
+}
+.tb-wlabel {
+  font-size: 15px;
+}
+
+/* Wishlist (wishlist.ts) */
+.tb-wishform {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.tb-wishform .tb-field {
+  flex: 1;
+  /* a one-line field: drop the composer's tall box and the bottom room kept for its Search button */
+  min-height: 44px;
+  height: 44px;
+  padding: 0 12px;
+  line-height: 44px;
+}
+.tb-wish {
+  display: flex;
+  align-items: center;
+  border-top: 0.5px solid var(--tb-hair);
+}
+.tb-wopen {
+  flex: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  color: #fff;
+  text-align: left;
+}
+.tb-wopen[aria-disabled="true"] {
+  opacity: 0.6;
+}
+.tb-wdel {
+  width: 44px;
+  min-height: 44px;
+  color: var(--l2);
+  font-size: 20px;
+}
+.tb-wishes .tb-rr {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0;
+  font-size: 13px;
+}
+.tb-wishes .tb-rr b {
+  font-size: 15px;
+}
+
+/* Example trips on an empty builder: one tap searches. */
+.tb-examples {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+  padding: 0;
+}
+.tb-ex {
+  min-height: 32px;
+  padding: 4px 12px;
+  border-radius: 16px;
+  background: rgba(118, 118, 128, 0.18);
+  color: #fff;
+  font-size: 13px;
+}
+
+/* ---- iPhone tap targets ----
+   Apple's minimum is 44 x 44 pt. These controls look smaller on purpose, so an invisible layer grows the area
+   that takes the tap without changing the look. */
+.tb .tb-plan,
+.tb .tb-save,
+.tb .tb-ex,
+.tb .tb-alt,
+.tb .tb-choice,
+.tb .close,
+.tb .link.small {
+  position: relative;
+}
+.tb .tb-plan::after,
+.tb .tb-save::after,
+.tb .tb-ex::after {
+  content: "";
+  position: absolute;
+  inset: -6px -2px;
+}
+.tb .tb-alt::after {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
+}
+.tb .tb-choice::after {
+  content: "";
+  position: absolute;
+  inset: -8px -3px;
+}
+.tb .close::after {
+  content: "";
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+}
+.tb .link.small::after {
+  content: "";
+  position: absolute;
+  inset: -10px -6px;
 }

@@ -35,5 +35,7 @@ export function buildLegFiles(fares: Fare[], geo: Geo, now: number): Map<string,
     files.set(`legs/${origin}.json`, { origin, months: keys });
     for (const m of keys) files.set(`legs/${origin}/${m}.json`, months.get(m));
   }
+  // The browser fetches only origins listed here, so a region of 200 cities doesn't fire 200 requests for missing files.
+  files.set("legs/index.json", { origins: [...byOrigin.keys()].sort() });
   return files;
 }

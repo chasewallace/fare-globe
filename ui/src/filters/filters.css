@@ -1,0 +1,124 @@
+/* Shared filter bar (ui/src/filters). Closed: one line. Open: rows of chips that scroll sideways on a phone. */
+.fb {
+  margin: 8px 0 6px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: rgba(127, 127, 127, 0.1);
+}
+.fb-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+}
+.fb-toggle {
+  flex: none;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--control);
+  color: var(--l1);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+}
+.fb-toggle.active {
+  background: var(--blue-fill);
+}
+.fb-count {
+  display: inline-block;
+  min-width: 18px;
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.25);
+  font-size: 12px;
+  text-align: center;
+}
+.fb-summary {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--l2);
+  font-size: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.fb-reset {
+  flex: none;
+}
+.fb-panel {
+  margin-top: 8px;
+}
+.fb-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+}
+.fb-label {
+  flex: none;
+  width: 64px;
+  color: var(--l2);
+  font-size: 13px;
+}
+.fb-chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.fb-chips::-webkit-scrollbar {
+  display: none;
+}
+.fb-chip {
+  flex: none;
+  min-height: 32px;
+  padding: 5px 11px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--control);
+  color: var(--l1);
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.fb-chip.on {
+  background: var(--blue-fill);
+  font-weight: 600;
+}
+.fb-foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  font-size: 12px;
+}
+.fb-foot .muted {
+  flex: 1;
+}
+.fb-empty .link {
+  margin-top: 6px;
+}
+.row .price.over {
+  opacity: 0.45;
+}
+.star-toggle {
+  flex: none;
+  margin-right: 6px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--control);
+  color: var(--l1);
+  font: inherit;
+  font-size: 13px;
+}
+.star-toggle.on {
+  background: #8a6d00;
+}
+.star-dot {
+  margin-left: 4px;
+  color: #ffd60a;
+}

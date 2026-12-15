@@ -9,6 +9,11 @@ card shows what came back:
 - **Gone:** "Gone: no flights for these dates now · checked 2:14 PM"
 - **Used up:** "This month's live checks are used up. Check live still works."
 
+Since Dec 14 it can also use **Ignav** as a second source (key `IGNAV_KEY`), tried when SerpApi is out of
+searches, fails or finds nothing: see [live-sources.md](live-sources.md) for the ranking and setup. With SerpApi
+the card adds "return flight not picked yet" (its round-trip price is Google's figure for the outbound shown);
+an Ignav answer matches both flights. Every answer names its source.
+
 It is off by default (`FLAGS.verifyLive`), and it stays hidden until it is set up: without the key, the passcode
 in Vercel, or the passcode on the device, the card shows only "Check live" (the Google Flights hand-off from
 PR #34). Research and the comparison of free live sources are in [dates-anywhere.md §7](dates-anywhere.md#7-a-live-check-when-you-tap-a-trip-deeper-pass-dec-13).
@@ -45,7 +50,7 @@ To turn it off again, delete `SERPAPI_KEY` in Vercel and redeploy: the button di
   one-ways), shows the button, and `POST`s `{ passcode, trip }` to `/api/verify`. It uses POST because the
   offline service worker caches `GET /api/*`.
 - `api/verify.ts` is a Vercel function. It holds the key; the browser never sees it. In order:
-  1. No `SERPAPI_KEY` or no `VERIFY_PASSCODE` set → `off` (the page then hides the button).
+  1. No `VERIFY_PASSCODE`, or neither `SERPAPI_KEY` nor `IGNAV_KEY` set → `off` (the page then hides the button).
   2. Wrong passcode → `denied`, and the page forgets the passcode on that device.
   3. Checks the trip: three-letter airport codes, real days, not in the past, home on or after the day out, and
      a "2 tickets" trip's second ticket leaves from where the first lands.

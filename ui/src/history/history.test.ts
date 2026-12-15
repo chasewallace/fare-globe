@@ -128,8 +128,8 @@ describe("price history on the card (ui/src/history)", () => {
     expect(historyModel(file, { ...base, trip: { kind: "two-one-ways", pieces: [], googleFlightsUrl: "" } })).toBeNull();
   });
 
-  it("the flag is off by default and ?flags=+priceHistory turns it on", () => {
-    expect(FLAGS.priceHistory).toBe(false);
+  it("the flag is on by default and ?flags=+priceHistory turns it on", () => {
+    expect(FLAGS.priceHistory).toBe(true);
     const f = { priceHistory: false, other: true };
     applyFlagParam("+priceHistory,-other,nope", f);
     expect(f).toEqual({ priceHistory: true, other: false });

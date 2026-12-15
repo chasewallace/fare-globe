@@ -135,7 +135,7 @@ describe("export with fill (synthetic API)", () => {
     const db = join(dir, "a.sqlite");
     const out = join(dir, "api");
     const api = syntheticApi();
-    const r = await runExport({ dbPath: db, outDir: out, maxCalls: 850, pull: true, token: TOKEN, fetchImpl: api.fetchImpl, clientClock: api.clientClock, now: () => NOW, log: () => {} });
+    const r = await runExport({ dbPath: db, outDir: out, maxCalls: 850, pull: true, token: TOKEN, fetchImpl: api.fetchImpl, clientClock: api.clientClock, now: () => NOW, log: () => {}, extraPairsPath: null });
     expect(r.calls).toBe(api.urls.length);
     expect(r.calls).toBeLessThanOrEqual(850);
     expect(r.callsByPhase.sweep).toBe(48 + 24 + 6); // out seeds + in seeds + catch-alls (OW out, RT out, OW in) x {WAS, BWI}
@@ -177,7 +177,7 @@ describe("export with fill (synthetic API)", () => {
 
     // Next night: PT is complete, so it is not a target; cells checked yesterday are not repeated.
     const api2 = syntheticApi();
-    const r2 = await runExport({ dbPath: db, outDir: out, maxCalls: 850, pull: true, token: TOKEN, fetchImpl: api2.fetchImpl, clientClock: api2.clientClock, now: () => NOW + DAY_MS, log: () => {} });
+    const r2 = await runExport({ dbPath: db, outDir: out, maxCalls: 850, pull: true, token: TOKEN, fetchImpl: api2.fetchImpl, clientClock: api2.clientClock, now: () => NOW + DAY_MS, log: () => {}, extraPairsPath: null });
     expect(r2.calls).toBeLessThanOrEqual(850);
     expect(r2.callsByPhase.fill).toBeGreaterThan(0);
     const raw2 = sqliteD1(db).raw;
@@ -197,7 +197,7 @@ describe("export with fill (synthetic API)", () => {
     raw.prepare("INSERT INTO call_ledger (day, scheduled, reserve) VALUES ('2026-12-13', 800, 0)").run();
     raw.close();
     const api = syntheticApi();
-    const r = await runExport({ dbPath: db, outDir: join(dir, "api"), maxCalls: 2000, pull: true, token: TOKEN, fetchImpl: api.fetchImpl, clientClock: api.clientClock, now: () => NOW, log: () => {} }).catch((e) => e);
+    const r = await runExport({ dbPath: db, outDir: join(dir, "api"), maxCalls: 2000, pull: true, token: TOKEN, fetchImpl: api.fetchImpl, clientClock: api.clientClock, now: () => NOW, log: () => {}, extraPairsPath: null }).catch((e) => e);
     // 50 calls left today: whatever happens, no more than that are sent
     expect(api.urls.length).toBeLessThanOrEqual(BUDGET.dailyScheduled - 800);
     expect(r).toBeDefined();

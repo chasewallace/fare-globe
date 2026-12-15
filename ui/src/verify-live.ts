@@ -16,6 +16,7 @@ import type { Fare } from "./types";
 export const PASS_KEY = "antipode.verify.passcode";
 const CACHE_KEY = "antipode.verify.results";
 export const CACHE_MS = 60 * 60 * 1000;
+const SOURCE_NAMES: Record<string, string> = { serpapi: "Google Flights", ignav: "Ignav" };
 
 export interface Leg {
   from: string;
@@ -29,7 +30,7 @@ export interface LiveLeg extends Leg {
   stops: number;
 }
 export type VerifyResult =
-  | { status: "live"; price: number; checkedAt: string; legs: LiveLeg[]; cached: boolean }
+  | { status: "live"; price: number; checkedAt: string; legs: LiveLeg[]; cached: boolean; sources?: string[]; returnMatched?: boolean }
   | { status: "gone"; checkedAt: string; cached: boolean }
   | { status: "ready" }
   | { status: "off" }
@@ -183,9 +184,18 @@ export function verifyHtml(f: Pick<Fare, "originAirport" | "destAirport" | "depa
   if (!enabled || !v || v.ready !== true) return "";
   const t = tripQueryFor(f);
   if (!t) return "";
+  return verifyRowHtml(t, f.price, v, 'data-action="verify"');
+}
+
+/**
+ * The Verify live block for one trip query and the per-person price shown for it. `attr` is the button's click
+ * hook: the globe card uses data-action="verify", the trip planner data-tb="verify".
+ */
+export function verifyRowHtml(t: TripQuery, price: number, v: Pick<VerifyLive, "state">, attr: string): string {
+  const f = { price };
   const s = v.state(t);
   const btn = (label: string, disabled = false) =>
-    `<button type="button" class="link verify" data-action="verify" data-trip="${esc(JSON.stringify(t))}"${disabled ? " disabled" : ""}>${esc(label)}</button>`;
+    `<button type="button" class="link verify" ${attr} data-trip="${esc(JSON.stringify(t))}"${disabled ? " disabled" : ""}>${esc(label)}</button>`;
   if (!s) return `<div class="verify-row">${btn("Verify live")}</div>`;
   switch (s.status) {
     case "pending":
@@ -193,7 +203,10 @@ export function verifyHtml(f: Pick<Fare, "originAirport" | "destAirport" | "depa
     case "live": {
       const same = Math.round(s.price) === Math.round(f.price);
       const what = same ? `Live ${formatPrice(s.price)}, same as shown` : `Live now ${formatPrice(s.price)}`;
-      return `<div class="verify-row live${same ? "" : " changed"}"><span>${esc(what)} · checked ${esc(clockTime(s.checkedAt))}</span></div>`;
+      // SerpApi's round-trip price is Google's figure for the outbound shown; the return flight isn't picked yet.
+      const ret = s.returnMatched === false ? " · return flight not picked yet" : "";
+      const via = s.sources?.length ? ` · ${s.sources.map((x) => SOURCE_NAMES[x] ?? x).join(" + ")}` : "";
+      return `<div class="verify-row live${same ? "" : " changed"}"><span>${esc(what)}${esc(ret)} · checked ${esc(clockTime(s.checkedAt))}${esc(via)}</span></div>`;
     }
     case "gone":
       return `<div class="verify-row gone"><span>Gone: no flights for these dates now · checked ${esc(clockTime(s.checkedAt))}</span></div>`;

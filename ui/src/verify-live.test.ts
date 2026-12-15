@@ -143,6 +143,23 @@ describe("a check", () => {
     expect(verifyHtml(fare({ depart: "2027-03-01", return: "2027-03-08" }), v, true)).toContain("This month's live checks are used up. Check live still works.");
   });
 
+  it("names the source and says when the return flight wasn't picked", async () => {
+    const store = memStore({ [PASS_KEY]: "p" });
+    const serp: VerifyResult = { ...live(612), sources: ["serpapi"], returnMatched: false } as VerifyResult;
+    const ign: VerifyResult = { ...live(655), sources: ["ignav"], returnMatched: true } as VerifyResult;
+    const v = new VerifyLive(store, fakePost([serp, ign]).post, () => NOW);
+    v.ready = true;
+    await v.verify(RT);
+    const a = verifyHtml(fare(), v, true);
+    expect(a).toContain("Live $612, same as shown · return flight not picked yet · checked ");
+    expect(a).toContain(" · Google Flights</span>");
+    const other = fare({ depart: "2027-03-01", return: "2027-03-08" });
+    await v.verify(tripQueryFor(other)!);
+    const b = verifyHtml(other, v, true);
+    expect(b).not.toContain("return flight not picked");
+    expect(b).toContain(" · Ignav</span>");
+  });
+
   it("an error offers Try again and is not kept", async () => {
     const store = memStore({ [PASS_KEY]: "p" });
     const f = fakePost([{ status: "error" }, live(612)]);

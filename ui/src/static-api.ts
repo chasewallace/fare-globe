@@ -4,6 +4,7 @@
 // files (globe-YYYY-MM), cheapest-in-range comes from that merged globe, country fares are filtered by
 // departure month. Every price is a complete trip from DC back to DC (shown.ts); there are no combos.
 import { countryName } from "./countries";
+import { etDay } from "./et-day";
 import type { DatesFile } from "./dates";
 import { shownFor } from "./shown";
 import type { CheapestResponse, CountryResponse, Fare, GlobeEntry, GlobeResponse, StatesResponse } from "./types";
@@ -29,8 +30,47 @@ export function months(from: string, to: string): string[] {
 const inRange = (date: string, from?: string | null, to?: string | null) =>
   !from || !to || (date.slice(0, 7) >= from && date.slice(0, 7) <= to);
 
-export function createStaticApi(load: Loader, fixAsOf: (asOf: string | undefined) => string = (a) => a ?? "") {
-  const globeAll = async () => (await load<GlobeResponse>("globe")) ?? { asOf: "", countries: {} };
+/** The 12 months from today's: "2026-12" .. "2027-11". */
+export function monthsFrom(today: string, n = 12): string[] {
+  const out: string[] = [];
+  let y = +today.slice(0, 4);
+  let m = +today.slice(5, 7);
+  for (let i = 0; i < n; i++) {
+    out.push(`${y}-${String(m).padStart(2, "0")}`);
+    if (++m > 12) {
+      m = 1;
+      y++;
+    }
+  }
+  return out;
+}
+
+/**
+ * `today` is the DC calendar day. A trip that leaves today or earlier is never shown: the snapshot can be days
+ * old (prices are frozen while the nightly is paused), and a fare for a flight that has gone is not a price.
+ */
+export function createStaticApi(load: Loader, fixAsOf: (asOf: string | undefined) => string = (a) => a ?? "", today: () => string = () => etDay()) {
+  const upcoming = (f: Fare | null | undefined): f is Fare => !!f && f.depart > today();
+  /** A city row's other ticket options lose any whose first flight has left (the row itself is upcoming). */
+  const freshOptions = (f: Fare): Fare => {
+    if (!f.options?.length) return f;
+    const options = f.options.filter((o) => o.legs.length > 0 && o.legs.every((l) => l.depart > today()));
+    return options.length === f.options.length ? f : { ...f, options };
+  };
+
+  /** The all-dates globe. A country whose cheapest trip has left takes its cheapest upcoming one from the month files. */
+  const globeAll = async (): Promise<GlobeResponse> => {
+    const g = (await load<GlobeResponse>("globe")) ?? { asOf: "", countries: {} };
+    const gone = Object.entries(g.countries).filter(([, e]) => {
+      const f = shownFor(e).fare;
+      return f && !upcoming(f);
+    });
+    if (!gone.length) return g;
+    const later = await globeMonths(monthsFrom(today()));
+    const countries = { ...g.countries };
+    for (const [cc] of gone) countries[cc] = later?.countries[cc] ?? { cheapestTrip: null };
+    return { ...g, countries };
+  };
 
   /** A globe entry as { cheapestTrip, noWayHome } (older snapshots: round trips only). */
   const norm = (e: GlobeEntry): GlobeEntry => {
@@ -40,7 +80,12 @@ export function createStaticApi(load: Loader, fixAsOf: (asOf: string | undefined
 
   async function globeFor(from: string | null, to: string | null): Promise<GlobeResponse> {
     if (!from || !to) return globeAll();
-    const parts = await Promise.all(months(from, to).map((ym) => load<GlobeResponse>(`globe-${ym}`)));
+    return (await globeMonths(months(from, to))) ?? globeAll();
+  }
+
+  /** The month files merged, cheapest upcoming trip per country; null when none of the files exist. */
+  async function globeMonths(list: string[]): Promise<GlobeResponse | null> {
+    const parts = await Promise.all(list.map((ym) => load<GlobeResponse>(`globe-${ym}`)));
     const merged: GlobeResponse = { asOf: "", countries: {} };
     let found = false;
     const cheaper = (a: Fare | null | undefined, b: Fare | null | undefined) => (a && (!b || a.price < b.price) ? a : b ?? null);
@@ -51,6 +96,7 @@ export function createStaticApi(load: Loader, fixAsOf: (asOf: string | undefined
       for (const [cc, v] of Object.entries(g.countries)) {
         const cur = merged.countries[cc];
         const next = norm(v);
+        if (next.cheapestTrip && !upcoming(next.cheapestTrip)) next.cheapestTrip = null;
         if (!cur) {
           merged.countries[cc] = next;
           continue;
@@ -59,8 +105,7 @@ export function createStaticApi(load: Loader, fixAsOf: (asOf: string | undefined
         cur.noWayHome = !cur.cheapestTrip && (!!cur.noWayHome || !!next.noWayHome);
       }
     }
-    if (!found) return globeAll();
-    return merged;
+    return found ? merged : null;
   }
 
   return async function handle(path: string): Promise<unknown> {
@@ -82,13 +127,13 @@ export function createStaticApi(load: Loader, fixAsOf: (asOf: string | undefined
         asOf = g.asOf;
         fares = Object.values(g.countries)
           .map((v) => shownFor(v).fare)
-          .filter((f): f is Fare => !!f)
+          .filter(upcoming)
           .sort((a, b) => a.price - b.price);
       } else {
         const c = await load<CheapestResponse>("cheapest");
         asOf = c?.asOf;
         // older snapshots listed one-ways in `fares` too: keep complete trips only
-        fares = (c?.fares ?? []).filter((f) => !f.oneWay);
+        fares = (c?.fares ?? []).filter((f) => !f.oneWay && upcoming(f));
       }
       return { asOf: fixAsOf(asOf), fares: fares.slice(0, limit) } satisfies CheapestResponse;
     }
@@ -99,7 +144,7 @@ export function createStaticApi(load: Loader, fixAsOf: (asOf: string | undefined
       const shown = shownFor(g.countries[cc]);
       const cheapest = shown.fare;
       if (file) {
-        let fares = file.fares.filter((f) => !f.oneWay && inRange(f.depart, from, to));
+        let fares = file.fares.filter((f) => !f.oneWay && upcoming(f) && inRange(f.depart, from, to)).map(freshOptions);
         if (!fares.length && cheapest) fares = [cheapest];
         return { ...file, fares, cheapestTrip: cheapest, noWayHome: shown.noWayHome, asOf: fixAsOf(file.asOf) } satisfies CountryResponse;
       }

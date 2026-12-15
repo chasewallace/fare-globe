@@ -1,18 +1,22 @@
-name = "fare-globe"
+name = "fare-globe-pulls"
 main = "src/worker.ts"
 compatibility_date = "2026-12-01"
+# The Worker only runs crons; it serves nothing (the site is on Vercel), so no public workers.dev address.
+workers_dev = false
 
-# Static frontend (Vite build output). Not built yet in the spike.
-[assets]
-directory = "./dist"
+# Edge pulls (docs/edge-pulls.md). Set to "true" once D1 is seeded and the secrets are in:
+#   npx wrangler secret put TRAVELPAYOUTS_TOKEN
+#   npx wrangler secret put DEPLOY_HOOK_URL
+[vars]
+EDGE_ENABLED = "true"
 
-# D1 placeholder. Create with `wrangler d1 create fare-globe` later and paste the id.
+# Create with `npx wrangler d1 create fare-globe` and paste the id it prints.
 [[d1_databases]]
 binding = "DB"
 database_name = "fare-globe"
-database_id = "REPLACE_ME"
+database_id = "ec131a87-7380-441c-acd3-0929adda3372"
 
-# Crons (UTC). Pulls: every 15 min 06:00-11:45 = 24 invocations x <=40 requests >= the 900/day cap.
-# Nightly join: 12:30 (must match NIGHTLY_CRON in src/worker.ts). Token: `wrangler secret put TRAVELPAYOUTS_TOKEN`.
+# Crons (UTC). Every 10 minutes: pull a few queued calls (src/edge/pull.ts spreads the day's budget).
+# 00:20: the daily backstop rebuild (must match BACKSTOP_CRON in src/worker.ts). Free plan allows 5 crons.
 [triggers]
-crons = ["*/15 6-11 * * *"] # pull only; the old nightly estimate join is removed
+crons = ["*/10 * * * *", "20 0 * * *"]

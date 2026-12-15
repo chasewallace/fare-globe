@@ -49,6 +49,16 @@ describe("meter", () => {
 });
 
 describe("closestLoaded (fallback when antipode.json is missing)", () => {
+  it("counts a 2-ticket trip only when every piece has a real price", () => {
+    const out = rt("IAD", "PER", 700, "2027-03-04", null);
+    const home = { ...rt("PER", "IAD", 650, "2027-03-14", null), destCity: "WAS" };
+    const two = { ...rt("IAD", "PER", 1350, "2027-03-04", "2027-03-14"), trip: { kind: "two-one-ways" as const, pieces: [out, home], googleFlightsUrl: "" } };
+    expect(closestLoaded([two, rt("IAD", "MEL", 1144)], place)).toMatchObject({ destAirport: "PER", price: 1350 });
+    const unpriced = { ...two, trip: { ...two.trip, pieces: [out, { ...home, price: NaN }] } };
+    expect(closestLoaded([unpriced, rt("IAD", "MEL", 1144)], place)).toMatchObject({ destAirport: "MEL" });
+    const doc = { closest: { ...unpriced, km: 1408 }, record: null, halfEarthKm: 20015, asOf: "" } as unknown as ProgressDoc;
+    expect(progressView(doc, [], place).closest).toBeNull();
+  });
   it("uses only complete round trips from DC", () => {
     const got = closestLoaded([rt("IAD", "PER", 600, "2027-03-04", null), rt("JFK", "PER", 700), rt("IAD", "MEL", 1144), rt("BWI", "SYD", 900)], place);
     expect(got).toMatchObject({ destAirport: "MEL", price: 1144 });

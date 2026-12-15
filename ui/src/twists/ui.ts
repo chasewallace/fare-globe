@@ -4,13 +4,14 @@
 import "./twists.css";
 import { countryName } from "../countries";
 import { esc, extLink } from "../dom";
+import { etDay } from "../et-day";
 import { formatDateRange, formatPrice } from "../format";
 import type { DatesFile } from "../dates";
 import { pickSurprise, type Candidate } from "./surprise";
 import { KIND_LABEL, weekendEscapes, type WeekendEscape } from "./weekends";
 
 export interface TwistsHost {
-  /** each country's shown fare right now (trip type and date filter applied) */
+  /** each country's shown trip for Surprise me: Anywhere's own dates and the shared filters, never the Dates tab's */
   candidates(): Candidate[];
   /** visited on this device plus the been-there config */
   visited(): Set<string>;
@@ -56,10 +57,6 @@ export function weekendsHtml(list: WeekendEscape[] | null, error = false): strin
 const DICE = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="9" r="1.5" fill="currentColor"/><circle cx="15" cy="15" r="1.5" fill="currentColor"/><circle cx="15" cy="9" r="1.5" fill="currentColor"/><circle cx="9" cy="15" r="1.5" fill="currentColor"/></svg>`;
 const WEEKEND = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M13 13.5h4v3h-4z" fill="currentColor"/></svg>`;
 
-const todayLocal = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
 
 export function mountTwists(host: TwistsHost, root: HTMLElement = document.querySelector<HTMLElement>(".map-buttons")!) {
   const surpriseBtn = document.createElement("button");
@@ -85,7 +82,9 @@ export function mountTwists(host: TwistsHost, root: HTMLElement = document.query
     const pick = pickSurprise(host.candidates(), { exclude: host.visited(), last });
     if (!pick) return host.toast("No complete round trips to pick from yet");
     last = pick.cc;
-    host.openCountry(pick.cc);
+    // Open that exact trip, so the card shows the trip the toast names whatever dates a tab has set.
+    if (pick.fare.return) host.openTrip(pick.cc, pick.fare.depart, pick.fare.return);
+    else host.openCountry(pick.cc);
     host.toast(surpriseText(pick), 3600);
   });
 
@@ -102,7 +101,7 @@ export function mountTwists(host: TwistsHost, root: HTMLElement = document.query
     pop.innerHTML = weekendsHtml(list);
     if (list) return;
     try {
-      const today = todayLocal();
+      const today = etDay();
       list = weekendEscapes(await host.loadMonths(nextMonths(today)), today);
       pop.innerHTML = weekendsHtml(list);
     } catch {

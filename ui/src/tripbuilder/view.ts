@@ -4,8 +4,9 @@
 // from the engine's Itinerary, and a trip that isn't fully priced is never drawn.
 import { esc, extLink } from "../dom";
 import { aviasalesUrl, formatDateRange, formatPrice, seenText } from "../format";
-import type { FlexCell, FlexGrid, Itinerary, RegionRow, TripResult, TripSpec } from "../../../src/tripbuilder/types";
+import type { FlexCell, FlexGrid, Itinerary, MonthCell, RegionRow, TripResult, TripSpec } from "../../../src/tripbuilder/types";
 import { dayLabel } from "./parse";
+import { verifyRowHtml, type TripQuery, type VerifyLive } from "../verify-live";
 
 export type CityName = (code: string) => string;
 
@@ -250,11 +251,19 @@ export function gridHtml(m: GridModel): string {
 
 // ---- region ranking ------------------------------------------------------------------------------
 
+/** Rows shown before "N more" in a long country list (Anywhere covers 200 countries). */
+export const REGION_ROWS = 8;
+
 export function regionHtml(rows: RegionRow[], country: (cc: string) => string): string {
-  if (!rows.length) return "";
+  // One country isn't a ranking, and a list of "No complete trip yet" helps nobody: show the priced ones.
+  if (rows.length < 2) return "";
   const sorted = [...rows].sort((a, b) => a.rankUsd - b.rankUsd);
+  const priced = sorted.filter((r) => r.bestTotalUsd != null);
+  if (priced.length < 2) return "";
+  const shown = priced.slice(0, REGION_ROWS);
+  const more = sorted.length - shown.length;
   const top = sorted.find((r) => r.bestTotalUsd != null)?.bestTotalUsd ?? null;
-  return `<div class="caption">By country</div><ol class="tb-region">${sorted
+  return `<div class="caption">By country</div><ol class="tb-region">${shown
     .map((r) => {
       const right =
         r.bestTotalUsd == null
@@ -264,7 +273,47 @@ export function regionHtml(rows: RegionRow[], country: (cc: string) => string): 
             : `<b>${esc(formatPrice(r.bestTotalUsd))}</b>`;
       return `<li${r.key ? ` data-tb="use" data-key="${esc(r.key)}"` : ""}><span>${esc(country(r.country))}</span><span class="tb-rr">${right}</span></li>`;
     })
+    .join("")}</ol>${more > 0 ? `<div class="footnote muted">${more} more ${more === 1 ? "country" : "countries"} with no complete trip from real fares yet.</div>` : ""}`;
+}
+
+/** No whole multi-stop trip yet: each stop on its own, as a whole DC round trip from real fares. */
+export function stopsAloneHtml(rows: NonNullable<TripResult["stopsAlone"]>, name: CityName): string {
+  return `<div class="tb-altcap"><span class="caption">Each stop on its own, from DC and back</span></div><ol class="tb-region">${rows
+    .map((r) => {
+      const it = r.best;
+      const right = it
+        ? `<span class="muted">${esc(name(it.legs[0].to))} · ${esc(dayLabel(it.legs[0].depart))}</span><b>${esc(formatPrice(it.totalUsd))}</b>`
+        : `<span class="muted">No complete trip yet</span>`;
+      return `<li><span>${esc(r.label)}</span><span class="tb-rr">${right}</span></li>`;
+    })
     .join("")}</ol>`;
+}
+
+const MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** Cheapest real whole trip per month, as a row of tappable months; tapping one searches that month. */
+export function monthsHtml(cells: MonthCell[], loose: boolean, current: string | null): string {
+  if (!cells.some((c) => c.bestTotalUsd != null)) return "";
+  const low = Math.min(...cells.filter((c) => c.bestTotalUsd != null).map((c) => c.bestTotalUsd!));
+  return `<div class="tb-altcap"><span class="caption">Cheapest by month${loose ? " · nearest stay length" : ""}</span></div><ol class="tb-months">${cells
+    .map((c) => {
+      const name = MONTH_SHORT[+c.month.slice(5, 7) - 1];
+      const on = c.month === current ? " on" : "";
+      if (c.bestTotalUsd == null) return `<li class="tb-mo none${on}"><span>${name}</span><span>—</span></li>`;
+      return `<li><button type="button" class="tb-mo${c.bestTotalUsd === low ? " low" : ""}${on}" data-tb="month" data-month="${esc(c.month)}" aria-label="${esc(
+        `${name}: whole trip from ${Math.round(c.bestTotalUsd)} dollars. Search ${name}.`,
+      )}"><span>${name}</span><b>${esc(formatPrice(c.bestTotalUsd))}</b></button></li>`;
+    })
+    .join("")}</ol>`;
+}
+
+/** "Nothing real in your dates. The closest real trip leaves 12 days later and is 9 nights." */
+export function shiftedText(sh: NonNullable<TripResult["shifted"]>): string {
+  const parts: string[] = [];
+  if (sh.days !== 0) parts.push(`leaves ${Math.abs(sh.days)} ${Math.abs(sh.days) === 1 ? "day" : "days"} ${sh.days < 0 ? "earlier" : "later"}`);
+  if (sh.nights != null) parts.push(`is ${sh.nights} ${sh.nights === 1 ? "night" : "nights"}`);
+  const head = sh.days !== 0 ? "Nothing real fits your dates." : "Nothing real fits that stay length.";
+  return parts.length ? `${head} The closest real trip ${parts.join(" and ")}.` : head;
 }
 
 // ---- the sheet -----------------------------------------------------------------------------------
@@ -280,11 +329,45 @@ export interface ResultsModel {
   error?: string;
   name: CityName;
   country: (cc: string) => string;
+  /** Verify live (FLAGS.verifyLive): the device's checker once it says it's set up, else null */
+  live?: Pick<VerifyLive, "ready" | "state"> | null;
+}
+
+/**
+ * The live search that checks a whole planner trip: one round-trip ticket, or "2 tickets" (a one-way out and a
+ * one-way home). Null for anything else, and when a fare lacks its airports, because the live check matches
+ * exact airports and a city code would read as "gone".
+ */
+export function itineraryTripQuery(it: Itinerary): TripQuery | null {
+  const ap = (l: Itinerary["legs"][number]) => (l.fare.fromAirport && l.fare.toAirport ? { from: l.fare.fromAirport, to: l.fare.toAirport, date: l.depart } : null);
+  if (it.tickets.length === 1 && it.tickets[0].kind === "round-trip") {
+    const first = it.legs[it.tickets[0].legs[0]];
+    const leg = ap(first);
+    if (!leg || !first.fare.return) return null;
+    return { kind: "rt", legs: [leg], ret: first.fare.return };
+  }
+  if (it.tickets.length === 2 && it.tickets.every((t) => t.kind === "one-way" && t.legs.length === 1)) {
+    const a = ap(it.legs[it.tickets[0].legs[0]]);
+    const b = ap(it.legs[it.tickets[1].legs[0]]);
+    return a && b ? { kind: "ow2", legs: [a, b] } : null;
+  }
+  return null;
+}
+
+/** "Verify live" under the trip, for one traveller (the live price is per person). */
+function verifyBlock(it: Itinerary, m: ResultsModel): string {
+  if (!m.live || m.live.ready !== true || m.spec.travelers !== 1) return "";
+  const t = itineraryTripQuery(it);
+  if (!t) return "";
+  const perPerson = it.tickets.reduce((a, x) => a + x.priceUsd, 0);
+  return `<div class="tb-verify">${verifyRowHtml(t, perPerson, m.live, 'data-tb="verify"')}</div>`;
 }
 
 export function allItineraries(r: TripResult | null): Itinerary[] {
   if (!r?.best) return [];
-  return [r.best, ...r.alternatives];
+  const all = [r.best, ...r.alternatives];
+  for (const x of r.countryPicks ?? []) if (!all.some((y) => y.key === x.key)) all.push(x);
+  return all;
 }
 
 export function chosen(m: Pick<ResultsModel, "result" | "chosenKey">): Itinerary | null {
@@ -294,9 +377,10 @@ export function chosen(m: Pick<ResultsModel, "result" | "chosenKey">): Itinerary
 
 /** "Save it and Antipode pulls HNL → Osaka tonight." */
 export function waitingBody(r: TripResult, name: CityName): string {
-  const w = r.waitingFor[0];
-  if (!w) return "Nothing from DC covers those dates with real fares yet. Try widening the flexibility.";
-  return `Save it and Antipode pulls ${w.from} → ${name(w.to)} tonight.`;
+  // A hop between two stops is what's usually missing on a multi-stop trip, so name that one first.
+  const w = r.waitingFor.find((x) => !isHome(x.from) && !isHome(x.to)) ?? r.waitingFor[0];
+  if (!w) return "Antipode hasn't seen real fares that make this whole trip yet. Try other dates or a looser stay.";
+  return `Antipode hasn't seen a real fare for ${name(w.from)} → ${name(w.to)} yet. Save it and it's priced as soon as one shows up.`;
 }
 
 /** Saved trip without a complete price: "Waiting for a real fare on HNL → OSA". */
@@ -315,7 +399,11 @@ function saveBar(m: ResultsModel, total: number | null): string {
   }${esc(label)}</button></div>`;
 }
 
-const FOOTER = "Fares seen in last night's pull. Check live before you book.";
+/** "Fares seen Dec 13. Check live before you book." */
+export function footerText(r: TripResult | null): string {
+  const d = r?.dataAsOf?.slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(d ?? "") ? `Fares seen ${dayLabel(d!)}. Check live before you book.` : "Fares Antipode saw recently. Check live before you book.";
+}
 
 export function resultsHtml(m: ResultsModel): string {
   const close = `<button type="button" class="close" data-tb="close" aria-label="Close">×</button>`;
@@ -335,7 +423,9 @@ export function resultsHtml(m: ResultsModel): string {
       r ? waitingBody(r, m.name) : "",
     )}</div></div>${close}</div>
       <button type="button" class="link small" data-tb="edit-trip">Edit trip</button>
-      ${saveBar(m, null)}</div>`;
+      ${r?.stopsAlone?.length ? stopsAloneHtml(r.stopsAlone, m.name) : ""}
+    ${r?.months ? monthsHtml(r.months, !!r.monthsLoose, null) : ""}
+    ${saveBar(m, null)}</div>`;
   }
   const total = it.totalUsd;
   const best = r.best!;
@@ -364,12 +454,15 @@ export function resultsHtml(m: ResultsModel): string {
       <span class="tb-hero" aria-label="${esc(`Total ${Math.round(total).toLocaleString("en-US")} dollars, ${ticketsText(it.ticketCount)}. Check live before booking.`)}">${esc(formatPrice(total))}</span>${close}</div>
     ${why ? `<button type="button" class="tb-why${m.whyOpen ? " open" : ""}" data-tb="why"><b>Why this pick</b><span>${esc(why)}</span></button>` : ""}
     ${it.savingsNote ? `<button type="button" class="tb-savings" data-tb="savings"><span class="tb-car" aria-hidden="true"></span><span>${esc(it.savingsNote)}</span></button>` : ""}
+    ${r.shifted ? `<div class="tb-shifted" role="note">${esc(shiftedText(r.shifted))}</div>` : ""}
     ${timelineHtml(it, m.spec.travelers, m.name)}
+    ${verifyBlock(it, m)}
     ${separate}
     ${altHtml}
     ${r.region ? regionHtml(r.region, m.country) : ""}
+    ${r.months ? monthsHtml(r.months, !!r.monthsLoose, it.legs[0].depart.slice(0, 7)) : ""}
     ${notes}${stale}
-    <div class="footnote muted">${esc(FOOTER)}</div>
+    <div class="footnote muted">${esc(footerText(r))}</div>
     ${saveBar(m, total)}
   </div>`;
 }

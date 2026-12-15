@@ -41,6 +41,7 @@ import { createClient } from "./lib/tp";
 import { sqliteD1 } from "./lib/sqlite-d1";
 import { NONDC } from "../src/config";
 import { runNonDc, type NonDcResult } from "../src/nondc";
+import { loadExtraPairs } from "../src/extra-pairs";
 import { loadTripModules, tripNeedsTonight, type TripModules, type TripNeedsResult } from "../src/tripbuilder/plan";
 import { etDay } from "../src/tripbuilder/watch";
 import { loadTripSpecs } from "./lib/trip-files";
@@ -74,6 +75,11 @@ export interface ExportOptions {
    * engine loaded by path. keepForLater: calls the non-DC pull leaves for later phases with a floor (default 0).
    */
   trips?: { enabled?: boolean; modules?: TripModules | null; tripsDir?: string; keepForLater?: number };
+  /**
+   * Wishlist hop fares (src/extra-pairs.ts): the file listing city groups whose pairs join the non-DC pull as
+   * route needs, under its cap. Default data/extra-pairs.json, used only when that file says enabled; null = none.
+   */
+  extraPairsPath?: string | null;
   /** Dates pull (src/datespull.ts): dense sweep in phase 1 and per-route calendars before the fill. Default DATES_PULL.enabled. */
   dates?: boolean;
   /** Refresh run: skip phase 1, non-DC and the fill; only the dates phase in refresh mode (implies dates). */
@@ -106,6 +112,8 @@ export interface ExportReport {
   dbBytesBefore?: number;
   /** saved-trip needs sent to the non-DC pull (only when the trip builder is on); their calls are in `nondc` */
   trips?: TripNeedsResult;
+  /** wishlist hop pairs (data/extra-pairs.json) sent to the non-DC pull; their calls are in `nondc` */
+  extraPairs?: number;
 }
 
 export class ExportError extends Error {}
@@ -194,7 +202,20 @@ export async function runExport(o: ExportOptions): Promise<ExportReport> {
         // trips. Capped at NONDC.nightlyMax, or TRIPS.nightlyMax while saved trips add needs; what it spends
         // comes out of the fill below (ledger + report.calls). `trips.keepForLater` holds calls back for the
         // phases after this one that have a floor of their own (PR #20's return legs and fill).
-        const extra = tripNeeds?.needs ?? [];
+        const extra = [...(tripNeeds?.needs ?? [])];
+        // Wishlist hop fares (data/extra-pairs.json, off unless it says enabled): pairs like MAD -> RAK that a
+        // multi-stop wishlist trip needs, pulled as route cells under the same cap as saved trips.
+        {
+          const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+          const path = o.extraPairsPath === undefined ? resolve(root, "data/extra-pairs.json") : o.extraPairsPath;
+          const pairs = path ? loadExtraPairs(path, log) : [];
+          if (pairs.length) {
+            const have = new Set(extra.map((n) => `${n.from}-${n.to ?? ""}`));
+            for (const p of pairs) if (!have.has(`${p.from}-${p.to}`)) extra.push(p);
+            report.extraPairs = pairs.length;
+            log(`extra pairs: ${pairs.length} wishlist hop routes join the non-DC pull`);
+          }
+        }
         if (o.nondc || extra.length) {
           const tn = now();
           const cap = extra.length ? Math.max(NONDC.nightlyMax, TRIPS.nightlyMax) : NONDC.nightlyMax;

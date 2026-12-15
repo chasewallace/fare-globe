@@ -30,7 +30,7 @@ describe("month chips", () => {
     expect(m[0]).toBe("2026-12");
     expect(m[1]).toBe("2027-01");
     expect(m[11]).toBe("2027-11");
-    expect(monthLabel("2027-01")).toBe("Jan 27");
+    expect(monthLabel("2027-01")).toBe("Jan ’27");
   });
 
   it("a chip sets the whole month; only a whole-month filter lights a chip", () => {
@@ -57,7 +57,7 @@ describe("month chips", () => {
     const html = monthChipsHtml([{ ym: "2027-01", count: 59 }, { ym: "2027-02", count: 0 }, { ym: "2027-03", count: null }], "2027-01");
     expect(html).toContain('data-ym=""');
     expect(html).toContain("Any time");
-    expect(html).toMatch(/class="mchip on"[^>]*data-ym="2027-01"[^>]*aria-pressed="true">Jan 27<span class="mc-n">59<\/span>/);
+    expect(html).toMatch(/class="mchip on"[^>]*data-ym="2027-01"[^>]*aria-pressed="true">Jan ’27<span class="mc-n">59<\/span>/);
     expect(html).toContain('class="mchip empty" data-action="when-month" data-ym="2027-02"');
     expect(html).not.toMatch(/data-ym="2027-03"[^>]*>Mar 27<span/);
     expect(monthChipsHtml([], null)).toContain('class="mchip on" data-action="when-month" data-ym=""');
@@ -96,9 +96,10 @@ describe("flags", () => {
   const saved = { monthPicker: FLAGS.monthPicker, liveCheck: FLAGS.liveCheck };
   afterEach(() => Object.assign(FLAGS, saved));
 
-  it("both are off by default, and the row is unchanged while they are", () => {
-    expect(FLAGS.monthPicker).toBe(false);
-    expect(FLAGS.liveCheck).toBe(false);
+  it("both ship on (Dec 14), and with liveCheck off the row is unchanged", () => {
+    expect(FLAGS.monthPicker).toBe(true);
+    expect(FLAGS.liveCheck).toBe(true);
+    FLAGS.liveCheck = false;
     const html = rowHtml(fare(), 1);
     expect(html).not.toContain("row-live");
     expect(html).not.toContain("row-age");
@@ -116,6 +117,7 @@ describe("flags", () => {
 
   it("monthPicker adds the chips to the Anywhere list only", () => {
     const base = { view: "anywhere", trip: "rt", shown: new Map(), dates: null, flex: 0, globe: null, fares: [], otherFares: [], loading: false, error: null, cached: false, fixtures: false, months: [{ ym: "2027-01", count: 59 }] } as any;
+    FLAGS.monthPicker = false;
     expect(homeHtml(base)).not.toContain("mchips");
     FLAGS.monthPicker = true;
     expect(homeHtml(base)).toContain("mchips");

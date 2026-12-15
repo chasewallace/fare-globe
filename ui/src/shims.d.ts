@@ -46,12 +46,16 @@ declare module "d3-geo" {
     scale(k: number): GeoProjection;
     translate(t: [number, number]): GeoProjection;
     precision(p: number): GeoProjection;
+    rotate(r: [number, number] | [number, number, number]): GeoProjection;
+    clipAngle(a: number): GeoProjection;
   }
   export interface GeoPath {
     (object: GeoObject): string | null;
     context(ctx: CanvasRenderingContext2D | null): GeoPath;
   }
   export function geoEquirectangular(): GeoProjection;
+  export function geoOrthographic(): GeoProjection;
+  export function geoGraticule10(): Geometry;
   export function geoPath(projection?: GeoProjection, context?: CanvasRenderingContext2D | null): GeoPath;
   export function geoContains(object: GeoObject, point: [number, number]): boolean;
   export function geoBounds(object: GeoObject): [[number, number], [number, number]];
