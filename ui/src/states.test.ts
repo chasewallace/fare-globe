@@ -105,8 +105,8 @@ describe.skipIf(!snapshot)("[snapshot] state card and list", () => {
     expect(rowHtml(fl, 1)).toContain("Florida");
   });
 
-  it("the flag is off by default and the home list has no states unless given them", () => {
-    expect(FLAGS.usStates).toBe(false);
+  it("the flag is on by default and the home list has no states unless given them", () => {
+    expect(FLAGS.usStates).toBe(true);
     const base = { view: "anywhere", trip: "rt", shown: new Map(), dates: null, flex: 0, globe: null, fares: [], otherFares: [], loading: false, error: null, cached: false, fixtures: false } as any;
     expect(homeHtml(base)).not.toContain("US states");
   });

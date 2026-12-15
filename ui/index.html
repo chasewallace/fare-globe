@@ -12,7 +12,8 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Antipode" />
     <meta name="format-detection" content="telephone=no" />
-    <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- use-credentials: the manifest request carries the sign-in cookie (the site is behind Vercel Authentication) -->
+    <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials" />
     <!-- Icons and splash: design spec 17.2 / 17.3 (files in ui/public/brand) -->
     <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
     <link rel="apple-touch-icon" sizes="167x167" href="/brand/apple-touch-icon-167.png" />
