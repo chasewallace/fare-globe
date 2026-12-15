@@ -58,7 +58,7 @@ test.describe("bottom sheet", () => {
 
   test("a country card leaves the country visible on the globe", async ({ page }) => {
     await openApp(page);
-    const row = page.locator("#sheet-body .rank-list .row").first();
+    const row = page.locator("#sheet-body .rank-list .row[data-cc]").first(); // a country row (a US state row opens a state card)
     const cc = await row.getAttribute("data-cc");
     await row.click();
     await expect(page.locator("body")).toHaveClass(/card-open/);

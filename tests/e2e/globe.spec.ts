@@ -106,7 +106,7 @@ test.describe("globe", () => {
       }, { message: "new globe draws the map", timeout: 20_000 })
       .toBe(true);
     // Still interactive: opening a country works on the new globe.
-    await page.locator("#sheet-body .rank-list .row").first().click();
+    await page.locator("#sheet-body .rank-list .row[data-cc]").first().click();
     await expect(page.locator("body")).toHaveClass(/card-open/);
   });
 });
