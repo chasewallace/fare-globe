@@ -3,7 +3,7 @@ import { api, usingFixtures } from "../api";
 import { loadPlaces, placeSync } from "../geo";
 import type { GlobeResponse } from "../types";
 import { collectSnapshot, fetchJson, snapshotReaders, type Readers } from "./load";
-import { rankTrips, type PlaceLookup } from "./rank";
+import { rankTrips, type Entry, type PlaceLookup } from "./rank";
 import { boardEntryHtml, boardHtml, emptyBoard } from "./view";
 
 const place: PlaceLookup = (code) => {
@@ -44,7 +44,7 @@ export function createLeaderboard(render: () => void) {
       return m.open;
     },
     entryHtml: boardEntryHtml,
-    html: () => boardHtml(m),
+    html: (keep?: (e: Entry) => boolean, nothingFits?: string) => boardHtml(m, keep, nothingFits),
     /** Opens the board; loads the snapshot the first time (or after an error). */
     show(globe: GlobeResponse | null) {
       m.open = true;

@@ -75,7 +75,8 @@ export function daysOffHtml(m: OffModel): string {
   }
   html += `<div class="do-h">${esc(listTitle(m.cap))}</div>`;
   if (!m.list.length) {
-    html += `<div class="empty"><div class="empty-title">${m.cap === 0 ? "No stored trip fits in a weekend or holiday" : `No stored trip fits in ${m.cap} days off`}</div><div class="muted">Try allowing more days off.</div></div>`;
+    const what = m.cap == null ? "No stored trip fits your filters" : m.cap === 0 ? "No stored trip fits in a weekend or holiday" : `No stored trip fits in ${offText(m.cap)}`;
+    html += `<div class="empty"><div class="empty-title">${what}</div><div class="muted">Try allowing more days off, or loosen the filters above.</div></div>`;
   } else {
     const shown = m.showAll ? m.list : m.list.slice(0, TOP_N);
     html += `<ol class="rank-list do-list">${shown.map((t) => tripRowHtml(t)).join("")}</ol>`;

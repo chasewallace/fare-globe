@@ -42,7 +42,11 @@ export function boardRowHtml(e: Entry, rank: number): string {
   </button></li>`;
 }
 
-export function boardHtml(m: BoardModel): string {
+/**
+ * `keep` is the shared filters (ui/src/filters): trip length, price and countries per trip. `nothingFits`
+ * is the line for a filtered-out board (it says why and offers Reset).
+ */
+export function boardHtml(m: BoardModel, keep: (e: Entry) => boolean = () => true, nothingFits = ""): string {
   let html = `<header class="card-head"><div class="titles"><h2>Countries per dollar</h2><div class="sub">Complete trips from DC, real fares only</div></div><button type="button" class="close" data-action="leaderboard-close" aria-label="Close">×</button></header>`;
   if (m.status === "loading" || m.status === "idle") {
     html += `<div class="footnote">Loading every country's fares…</div>`;
@@ -51,10 +55,12 @@ export function boardHtml(m: BoardModel): string {
   } else if (!m.entries.length) {
     html += `<div class="empty"><div class="empty-title">No complete trip with real fares yet</div></div>`;
   } else {
-    const shown = m.showAll ? m.entries : m.entries.slice(0, TOP_N);
-    html += `<ol class="rank-list lb-list">${shown.map((e, i) => boardRowHtml(e, i + 1)).join("")}</ol>`;
-    if (!m.showAll && m.entries.length > TOP_N) {
-      html += `<button type="button" class="link lb-more" data-action="leaderboard-all">Show all ${m.entries.length}</button>`;
+    const entries = m.entries.filter(keep);
+    if (!entries.length) html += nothingFits;
+    const shown = m.showAll ? entries : entries.slice(0, TOP_N);
+    if (entries.length) html += `<ol class="rank-list lb-list">${shown.map((e, i) => boardRowHtml(e, i + 1)).join("")}</ol>`;
+    if (!m.showAll && entries.length > TOP_N) {
+      html += `<button type="button" class="link lb-more" data-action="leaderboard-all">Show all ${entries.length}</button>`;
     }
   }
   if (m.failed) html += `<div class="footnote muted">${m.failed} file${m.failed === 1 ? "" : "s"} didn't load; those trips are missing.</div>`;

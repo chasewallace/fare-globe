@@ -11,7 +11,7 @@ import { pickSurprise, type Candidate } from "./surprise";
 import { KIND_LABEL, weekendEscapes, type WeekendEscape } from "./weekends";
 
 export interface TwistsHost {
-  /** each country's shown fare right now (trip type and date filter applied) */
+  /** each country's shown trip for Surprise me: Anywhere's own dates and the shared filters, never the Dates tab's */
   candidates(): Candidate[];
   /** visited on this device plus the been-there config */
   visited(): Set<string>;
@@ -82,7 +82,9 @@ export function mountTwists(host: TwistsHost, root: HTMLElement = document.query
     const pick = pickSurprise(host.candidates(), { exclude: host.visited(), last });
     if (!pick) return host.toast("No complete round trips to pick from yet");
     last = pick.cc;
-    host.openCountry(pick.cc);
+    // Open that exact trip, so the card shows the trip the toast names whatever dates a tab has set.
+    if (pick.fare.return) host.openTrip(pick.cc, pick.fare.depart, pick.fare.return);
+    else host.openCountry(pick.cc);
     host.toast(surpriseText(pick), 3600);
   });
 
