@@ -37,6 +37,7 @@ import { isVisited } from "./visited";
 import { US_STATES, usStateName } from "../../src/us-states";
 import { activeMonth, monthChipsHtml, rowLiveHtml, type MonthChip } from "./when";
 import { verifyHtml, type VerifyLive } from "./verify-live";
+import { fitsPlace, type Filters, type SortPick } from "./filters/model";
 
 // The one flags list lives in src/flags.ts; re-exported here so existing imports keep working.
 export { FLAGS };
@@ -149,13 +150,24 @@ export interface HomeModel {
   filtered?: boolean;
   /** Countries tab options from the shared filters */
   index?: IndexOptions;
+  /** the active sort's number for a row ("3.1¢/mi"); absent = the default sort, no number */
+  metric?: (f: Fare) => string;
+  /** "Sorted by …" line over the list when the order isn't the default */
+  sortLine?: string;
+  /** footnote under the filter bar naming what a filter hides ("10 countries hidden by trip length · Show all") */
+  hiddenNote?: string;
+  /** the empty state when the filters emptied the list (names the cause and offers fixes) */
+  emptyHtml?: string;
 }
 
 /** Countries tab: hide countries with no trip that fits, the order, and the wishlist (starred + planner wishes). */
 export interface IndexOptions {
   hideUnpriced: boolean;
-  sort: "az" | "price" | "wishlist";
+  /** A–Z, price (either way) or wishlist first */
+  sort: SortPick;
   wish: Set<string>;
+  /** Where and Regions (shared filters); absent = everywhere */
+  place?: Pick<Filters, "where" | "regions">;
   /** the most to spend (shared filters); a dearer trip shows dimmed and counts as no fare for hiding */
   maxPrice: number | null;
 }
@@ -206,15 +218,18 @@ export function homeHtml(m: HomeModel): string {
   } else if (m.view === "dates" && !m.dates) {
     body += `<div class="footnote muted">Pick a departure date. Fares are matched on the dates seen in the last snapshot.</div>`;
   } else if (m.fares && !m.fares.length && m.filtered) {
-    body += `<div class="empty fb-empty"><div class="empty-title">Nothing fits your filters${m.dates ? " on these dates" : ""}</div><button type="button" class="link" data-action="fb-reset">Reset filters</button></div>`;
+    body +=
+      m.emptyHtml ??
+      `<div class="empty fb-empty"><div class="empty-title">Nothing fits your filters${m.dates ? " on these dates" : ""}</div><button type="button" class="link" data-action="fb-reset">Reset filters</button></div>`;
   } else if (m.fares && !m.fares.length) {
     body += `<div class="empty"><div class="empty-title">${m.dates ? "Nothing seen for these dates" : "No fares"}</div><div class="empty-sub">${m.dates ? "Try a wider window or another month" : ""}</div></div>`;
   } else if (m.fares) {
     const rare = FLAGS.rareFind ? pinnedRareFind(m.fares) : null;
-    if (rare) body += rareSlotHtml(rare);
-    body += `<ol class="rank-list">${m.fares.map((f, i) => rowHtml(f, i + 1)).join("")}</ol>`;
+    if (rare && !m.sortLine) body += rareSlotHtml(rare);
+    body += (m.sortLine ?? "") + `<ol class="rank-list">${m.fares.map((f, i) => rowHtml(f, i + 1, m.metric?.(f))).join("")}</ol>`;
   }
-  return segmented(m.view) + meta + tripEntry() + (m.filterBar ?? "") + body;
+  const lists = m.view !== "country" && !(m.view === "dates" && !m.dates);
+  return segmented(m.view) + meta + tripEntry() + (m.filterBar ?? "") + (lists ? m.hiddenNote ?? "" : "") + body;
 }
 
 /** "Plan a trip" and "Trips" on home, only with the tripBuilder flag on. */
@@ -227,7 +242,7 @@ function skeletonRows(n: number) {
   return `<div class="skeleton">${Array.from({ length: n }, () => `<div class="sk-row"><i></i><i></i><i></i></div>`).join("")}</div>`;
 }
 
-export function rowHtml(f: Fare, rank: number | null): string {
+export function rowHtml(f: Fare, rank: number | null, metric = ""): string {
   const tags = fareTags(f).slice(0, 2);
   const sub = `${esc(f.originAirport)} · ${esc(formatDateRange(f.depart, f.return))}`;
   // A US state row (FLAGS.usStates) opens the state card; everything else opens a country.
@@ -243,7 +258,7 @@ export function rowHtml(f: Fare, rank: number | null): string {
       .join("")}<span>${sub}</span>${tags
       .filter((t) => t.kind !== "deal")
       .map((t) => `<span class="tag tag-${t.kind}">${esc(t.text)}</span>`)
-      .join("")}${ticketsTag(f)}${weakTag(f)}${live.age}</span></span>
+      .join("")}${ticketsTag(f)}${weakTag(f)}${live.age}${metric ? `<span class="metric">${esc(metric)}</span>` : ""}</span></span>
     <span class="right">${dot(f.price)}<span class="price">${esc(formatPrice(f.price))}</span></span>
   </button>${live.link}</li>`;
 }
@@ -276,8 +291,10 @@ export function indexOrder<T extends { code: string; name: string; price: number
   let out = o.hideUnpriced ? rows.filter(fits) : rows.slice();
   const p = (r: T) => (fits(r) ? r.price : null);
   const az = (a: T, b: T) => a.name.localeCompare(b.name);
-  if (o.sort === "price") out = out.sort((a, b) => priceSort(p(a), p(b)) || az(a, b));
-  else if (o.sort === "wishlist") out = out.sort((a, b) => Number(o.wish.has(b.code)) - Number(o.wish.has(a.code)) || priceSort(p(a), p(b)) || az(a, b));
+  // No price always goes last, whichever way prices run.
+  const byPrice = (a: T, b: T) => (p(a) != null && p(b) != null && o.sort.desc ? p(b)! - p(a)! : priceSort(p(a), p(b)));
+  if (o.sort.key === "price") out = out.sort((a, b) => byPrice(a, b) || az(a, b));
+  else if (o.sort.key === "wishlist") out = out.sort((a, b) => Number(o.wish.has(b.code)) - Number(o.wish.has(a.code)) || priceSort(p(a), p(b)) || az(a, b));
   else out = out.sort(az);
   return out;
 }
@@ -289,8 +306,9 @@ function indexPrice(f: Fare | null, o?: IndexOptions): string {
 }
 
 function countryIndex(shown: Map<string, Shown>, coverage?: Coverage, o?: IndexOptions): string {
+  if (o?.place?.where === "us") return "";
   const list = allCountries()
-    .filter((c) => !NOT_A_DESTINATION.has(c.cc))
+    .filter((c) => !NOT_A_DESTINATION.has(c.cc) && (!o?.place || fitsPlace(o.place, { countries: [c.cc] })))
     .map((c) => ({ code: c.cc, name: c.name, price: shown.get(c.cc)?.fare?.price ?? null }));
   const ordered = indexOrder(list, o);
   const rows = ordered
@@ -308,15 +326,17 @@ function countryIndex(shown: Map<string, Shown>, coverage?: Coverage, o?: IndexO
   const cov = coverageText(coverage);
   const hidden = list.length - ordered.length;
   const note = hidden ? `<div class="footnote muted">${hidden} ${hidden === 1 ? "country" : "countries"} with no trip that fits your filters hidden</div>` : "";
-  return `<div class="caption">Tap a country on the globe, or pick one</div>${cov ? `<div class="footnote muted">${esc(cov)}</div>` : ""}${note}${
+  const regionNote = o?.place?.regions.length ? `<div class="footnote muted">${list.length} ${list.length === 1 ? "country" : "countries"} in your regions</div>` : "";
+  return `<div class="caption">Tap a country on the globe, or pick one</div>${cov && !regionNote ? `<div class="footnote muted">${esc(cov)}</div>` : ""}${regionNote}${note}${
     ordered.length ? `<ol class="rank-list index">${rows}</ol>` : `<div class="empty fb-empty"><div class="empty-title">No country has a trip that fits your filters</div><button type="button" class="link" data-action="fb-reset">Reset filters</button></div>`
   }`;
 }
 
 /** US states under the countries (FLAGS.usStates): each state's real round trip or "No fare", same order and hiding. */
 function stateIndex(states: Map<string, Fare | null>, o?: IndexOptions): string {
+  if (o?.place && !fitsPlace(o.place, { state: "DC", countries: [] })) return "";
   const list = US_STATES.map((st) => ({ code: st.code, name: st.name, price: states.get(st.code)?.price ?? null }));
-  const ordered = indexOrder(list, o && { ...o, wish: new Set() });
+  const ordered = indexOrder(list, o && { ...o, wish: new Set(), sort: o.sort.key === "wishlist" ? { key: "az", desc: false } : o.sort });
   const rows = ordered
     .map((st) => {
       const f = states.get(st.code) ?? null;

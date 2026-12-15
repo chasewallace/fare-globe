@@ -168,7 +168,8 @@ function readPrefs(s: Pick<Storage, "getItem"> | null): { cap: OffCap; sort: Off
     if (!p || typeof p !== "object") return d;
     return {
       cap: p.cap === null || (Number.isInteger(p.cap) && p.cap >= 0 && p.cap <= 30) ? p.cap : d.cap,
-      sort: ["cheapest", "longest", "soonest"].includes(p.sort) ? p.sort : d.sort,
+      // "longest" (before Dec 15) became "value", nights per day off.
+      sort: p.sort === "longest" ? "value" : ["cheapest", "value", "soonest"].includes(p.sort) ? p.sort : d.sort,
       leaveAfterWork: p.leaveAfterWork === true,
     };
   } catch {
