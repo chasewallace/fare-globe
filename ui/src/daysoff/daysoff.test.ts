@@ -6,7 +6,7 @@ import { FLAGS } from "../../../src/flags";
 import type { GridFile } from "../date-grid";
 import { createDaysOff, daysOffFor, federalHolidays, holidayPicks, holidaysBetween, loadGridFiles, pickTrips, tripsFromGrids } from "./index";
 import { daysOffHtml, listTitle, tripRowHtml, type OffModel } from "./view";
-import type { OffTrip } from "./model";
+import { perDayOff, type OffTrip } from "./model";
 
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&#39;/g, "'").replace(/&amp;/g, "&").replace(/\s+/g, " ");
 const noWork = { leaveAfterWork: false };
@@ -88,7 +88,8 @@ describe("ranking", () => {
     expect(pickTrips(trips, 0, "cheapest").map((t) => `${t.cc} ${t.price}`)).toEqual(["MX 240"]);
     expect(pickTrips(trips, 2, "cheapest").map((t) => `${t.cc} ${t.price}`)).toEqual(["MX 240", "PT 499"]);
     expect(pickTrips(trips, null, "cheapest").map((t) => `${t.cc} ${t.price}`)).toEqual(["MX 240", "PT 380"]);
-    expect(pickTrips(trips, null, "longest").map((t) => `${t.cc} ${t.nights}`)).toEqual(["PT 11", "MX 3"]);
+    const v = pickTrips(trips, null, "value");
+    for (let i = 1; i < v.length; i++) expect(perDayOff(v[i - 1])).toBeGreaterThanOrEqual(perDayOff(v[i]));
     expect(pickTrips(trips, null, "soonest").map((t) => t.depart)).toEqual(["2027-01-09", "2027-02-12"]);
   });
   it("holiday long weekends pick the cheapest 3+ night trip spanning each holiday", () => {
@@ -131,15 +132,15 @@ describe("loading", () => {
     const el = (data: Record<string, string>) => ({ dataset: data }) as unknown as HTMLElement;
     expect(p.onAction(el({ action: "do-cap", cap: "any" }))).toBe(true);
     expect(p.model.list.map((t) => t.price)).toEqual([240, 380]);
-    p.onAction(el({ action: "do-sort", sort: "longest" }));
-    expect(JSON.parse(store.get("antipode.daysoff.v1")!)).toEqual({ cap: null, sort: "longest", leaveAfterWork: false });
+    p.onAction(el({ action: "do-sort", sort: "value" }));
+    expect(JSON.parse(store.get("antipode.daysoff.v1")!)).toEqual({ cap: null, sort: "value", leaveAfterWork: false });
     p.onAction(el({ action: "do-trip", cc: "PT", d: "2027-03-01", r: "2027-03-12" }));
     expect(opened).toEqual(["PT 2027-03-01 2027-03-12"]);
     expect(p.open).toBe(true); // closing the country comes back to the planner
     expect(p.onAction(el({ action: "open" }))).toBe(false);
     expect(renders).toBeGreaterThan(2);
     const again = createDaysOff({ countries: () => [], fixtures: () => false, storage, render: () => {}, openTrip: () => {} });
-    expect(again.model).toMatchObject({ cap: null, sort: "longest" });
+    expect(again.model).toMatchObject({ cap: null, sort: "value" });
   });
 
   it("says so with sample data", () => {

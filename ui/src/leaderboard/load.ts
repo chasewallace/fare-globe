@@ -5,7 +5,7 @@
 // doesn't re-read globe.json for every country (api.country would). Fixtures mode passes api's own readers.
 import { createStaticApi, snapshotUrl, type Loader } from "../static-api";
 import type { CountryResponse, GlobeResponse } from "../types";
-import type { Snapshot } from "./rank";
+import type { MultiDoc, Snapshot } from "./rank";
 
 const CONCURRENCY = 6;
 const TIMEOUT_MS = 10000;
@@ -47,6 +47,8 @@ export const pricedCountries = (g: GlobeResponse) =>
 
 export interface Readers {
   country: (cc: string) => Promise<CountryResponse | null>;
+  /** multi.json (multi-country trips); absent or null = none */
+  multi?: () => Promise<MultiDoc | null>;
 }
 
 /** Readers over snapshot documents ("country-AR"), with the globe already loaded. */
@@ -54,6 +56,7 @@ export function snapshotReaders(globe: GlobeResponse, load: Loader): Readers {
   const handle = createStaticApi(<U,>(name: string) => (name === "globe" ? Promise.resolve(globe as U) : load<U>(name)));
   return {
     country: async (cc) => (await handle(`/country/${cc}`)) as CountryResponse,
+    multi: () => load<MultiDoc>("multi"),
   };
 }
 
@@ -72,6 +75,9 @@ export async function collectSnapshot(globe: GlobeResponse, read: Readers): Prom
       return null;
     }
   };
-  const rows = await pool(pricedCountries(globe), CONCURRENCY, (cc) => safe(read.country(cc)));
-  return { countries: rows.filter((x): x is CountryResponse => !!x), failed };
+  const [rows, multi] = await Promise.all([
+    pool(pricedCountries(globe), CONCURRENCY, (cc) => safe(read.country(cc))),
+    read.multi ? safe(read.multi()) : Promise.resolve(null),
+  ]);
+  return { countries: rows.filter((x): x is CountryResponse => !!x), multi, failed };
 }

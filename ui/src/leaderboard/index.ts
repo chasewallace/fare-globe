@@ -3,8 +3,8 @@ import { api, usingFixtures } from "../api";
 import { loadPlaces, placeSync } from "../geo";
 import type { GlobeResponse } from "../types";
 import { collectSnapshot, fetchJson, snapshotReaders, type Readers } from "./load";
-import { rankTrips, type Entry, type PlaceLookup } from "./rank";
-import { boardEntryHtml, boardHtml, emptyBoard } from "./view";
+import { allTrips, type Entry, type PlaceLookup } from "./rank";
+import { boardEntryHtml, boardHtml, emptyBoard, type BoardSort } from "./view";
 
 const place: PlaceLookup = (code) => {
   const p = placeSync(code);
@@ -29,7 +29,7 @@ export function createLeaderboard(render: () => void) {
     try {
       const [snap] = await Promise.all([collectSnapshot(globe, readers(globe)), loadPlaces()]);
       if (my !== seq) return;
-      m.entries = rankTrips(snap, place);
+      m.entries = allTrips(snap, place);
       m.failed = snap.failed;
       m.status = "ready";
     } catch {
@@ -44,7 +44,7 @@ export function createLeaderboard(render: () => void) {
       return m.open;
     },
     entryHtml: boardEntryHtml,
-    html: (keep?: (e: Entry) => boolean, nothingFits?: string) => boardHtml(m, keep, nothingFits),
+    html: (keep?: (e: Entry) => boolean, nothingFits?: string, sort?: BoardSort) => boardHtml(m, keep, nothingFits, sort),
     /** Opens the board; loads the snapshot the first time (or after an error). */
     show(globe: GlobeResponse | null) {
       m.open = true;

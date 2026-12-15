@@ -92,6 +92,7 @@ export class GlobeView {
   private interacting = false;
   private offsetY = 0;
   private paused = false;
+  private arcColor = "rgba(255,255,255,0.95)";
   private seenDeal = new Set<string>();
   private onLost: (e: Event) => void = () => {};
   private onRestored: () => void = () => {};
@@ -123,7 +124,7 @@ export class GlobeView {
       .arcStartLng((d: any) => d.from[1])
       .arcEndLat((d: any) => d.to[0])
       .arcEndLng((d: any) => d.to[1])
-      .arcColor(() => "rgba(255,255,255,0.95)")
+      .arcColor(() => this.arcColor)
       .arcStroke((d: any) => (d.style === "dotted" ? 0.32 : 0.42))
       .arcAltitudeAutoScale(0.38)
       .arcDashLength((d: any) => (d.style === "solid" ? 1 : d.style === "dashed" ? 0.035 : 0.006))
@@ -136,7 +137,7 @@ export class GlobeView {
       .pathPointLat((p: any) => p[0])
       .pathPointLng((p: any) => p[1])
       .pathPointAlt(() => 0.003)
-      .pathColor(() => "rgba(255,255,255,0.95)")
+      .pathColor(() => this.arcColor)
       .pathStroke(0.55)
       .pathDashLength(0.012)
       .pathDashGap(0.03)
@@ -375,6 +376,15 @@ export class GlobeView {
       this.material.needsUpdate = true;
     }
     this.texture.needsUpdate = true;
+  }
+
+  /** Map style (ui/src/map-style.ts): route line color and the atmosphere glow. */
+  setLook(look: { arc: string; atmosphere: string }) {
+    if (look.arc !== this.arcColor) {
+      this.arcColor = look.arc;
+      this.g.arcColor(() => this.arcColor).pathColor(() => this.arcColor);
+    }
+    this.g.atmosphereColor(look.atmosphere);
   }
 
   // ---- pills -----------------------------------------------------------------------------------

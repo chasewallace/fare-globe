@@ -22,7 +22,8 @@ export interface OffTrip {
   holidays: string[];
 }
 
-export type OffSort = "cheapest" | "longest" | "soonest";
+/** "value" = most nights away per vacation day (Dec 15: a $953 trip is no deal at 59 nights). */
+export type OffSort = "cheapest" | "value" | "soonest";
 /** Max days off; null = any */
 export type OffCap = number | null;
 
@@ -34,7 +35,7 @@ export interface OffOptions {
 export const CAPS: OffCap[] = [0, 1, 2, 3, 5, null];
 export const SORTS: { id: OffSort; label: string }[] = [
   { id: "cheapest", label: "Cheapest" },
-  { id: "longest", label: "Longest" },
+  { id: "value", label: "Nights per day off" },
   { id: "soonest", label: "Soonest" },
 ];
 
@@ -97,9 +98,12 @@ export function tripsFromGrids(files: GridFile[], today: string, opts: OffOption
   return out;
 }
 
+/** Nights away per vacation day; a trip that needs no days off ranks first. */
+export const perDayOff = (t: Pick<OffTrip, "nights" | "daysOff">) => (t.daysOff > 0 ? t.nights / t.daysOff : Number.POSITIVE_INFINITY);
+
 const cmp: Record<OffSort, (a: OffTrip, b: OffTrip) => number> = {
   cheapest: (a, b) => a.price - b.price || a.daysOff - b.daysOff || b.nights - a.nights || a.depart.localeCompare(b.depart),
-  longest: (a, b) => b.nights - a.nights || a.price - b.price || a.depart.localeCompare(b.depart),
+  value: (a, b) => perDayOff(b) - perDayOff(a) || a.price - b.price || a.depart.localeCompare(b.depart),
   soonest: (a, b) => a.depart.localeCompare(b.depart) || a.price - b.price,
 };
 

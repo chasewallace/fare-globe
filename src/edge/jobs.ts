@@ -8,7 +8,8 @@ import type { RouteState } from "../types";
 
 /**
  * route = a phase-1 planner route (seed, catch-all, combo leg); cell = a fill or return-leg search cell;
- * nondc = a non-DC cell (src/nondc.ts): saved-trip needs and wishlist hop pairs, one-way only.
+ * nondc = a non-DC cell (src/nondc.ts): saved-trip needs, wishlist hop pairs and hop fares between stops
+ * (src/hops.ts, phase "hops"), one-way only.
  */
 export type EdgeJob =
   | { type: "route"; route: RouteState; phase?: EdgePhase }
@@ -16,7 +17,7 @@ export type EdgeJob =
   | { type: "nondc"; cell: NonDcCell; phase?: EdgePhase };
 
 /** Which part of the nightly a job stands for; each has its own share of the UTC day's calls. */
-export type EdgePhase = "refresh" | "routes" | "nondc" | "dates" | "returns" | "fill";
+export type EdgePhase = "refresh" | "routes" | "nondc" | "hops" | "dates" | "returns" | "fill";
 
 export function jobPhase(j: EdgeJob): EdgePhase {
   if (j.phase) return j.phase;
