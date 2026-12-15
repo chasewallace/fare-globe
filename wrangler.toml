@@ -8,13 +8,13 @@ workers_dev = false
 #   npx wrangler secret put TRAVELPAYOUTS_TOKEN
 #   npx wrangler secret put DEPLOY_HOOK_URL
 [vars]
-EDGE_ENABLED = "false"
+EDGE_ENABLED = "true"
 
 # Create with `npx wrangler d1 create fare-globe` and paste the id it prints.
 [[d1_databases]]
 binding = "DB"
 database_name = "fare-globe"
-database_id = "REPLACE_ME"
+database_id = "ec131a87-7380-441c-acd3-0929adda3372"
 
 # Crons (UTC). Every 10 minutes: pull a few queued calls (src/edge/pull.ts spreads the day's budget).
 # 00:20: the daily backstop rebuild (must match BACKSTOP_CRON in src/worker.ts). Free plan allows 5 crons.
