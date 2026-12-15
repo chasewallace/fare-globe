@@ -37,8 +37,9 @@ describe.skipIf(!hasSeed)("edge plan: the dates pull and the daytime re-checks",
     expect(plan.byType.dates).toBeLessThanOrEqual(DATES_PULL.nightlyMax);
     expect(plan.rows.length).toBeLessThanOrEqual(BUDGET.dailyScheduled);
     const phases = plan.rows.map((r) => jobPhase(JSON.parse(r.job_json) as EdgeJob));
-    const order = ["refresh", "routes", "nondc", "dates", "returns", "fill"];
-    const rank = phases.map((p) => Math.min(order.indexOf(p), 4)); // returns and fill share the last step
+    const order = ["refresh", "routes", "nondc", "hops", "dates", "returns", "fill"];
+    const rank = phases.map((p) => Math.min(order.indexOf(p), 5)); // returns and fill share the last step
+    expect(phases.every((p) => order.includes(p))).toBe(true);
     for (let i = 1; i < rank.length; i++) expect(rank[i]).toBeGreaterThanOrEqual(rank[i - 1]);
     expect(new Set(plan.rows.map((r) => r.job_key)).size).toBe(plan.rows.length);
     // dense month sweeps when the dates pull is on: unique=false on the month seeds

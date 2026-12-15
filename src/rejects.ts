@@ -1,9 +1,10 @@
 // Hard rejects (docs/antipode-v1.md "Verification"). A rejected fare never reaches any output.
-//   under-min-price  international fare under $50
+//   under-min-price  international fare under $50; a hop between two non-DC cities at most HOPS.maxKm apart
+//                    (Madrid -> Lisbon) under HOPS.shortHopMinUsd, since budget airlines sell those for $20-40
 //   too-fast         flight time shorter than great-circle distance / 900 km/h + 45 min per stop
 //   past-date        departure before today, or return before departure
 //   bad-iata         origin/destination (city or airport) not a known 3-letter IATA code
-import { DOMESTIC_COUNTRIES } from "./config";
+import { DOMESTIC_COUNTRIES, HOME_CITIES, HOPS } from "./config";
 import { distanceKm, type Geo } from "./geo";
 import type { Fare } from "./types";
 
@@ -31,7 +32,7 @@ export function rejectReason(f: Fare, geo: Geo, now: number): RejectReason | nul
   const to = geo.city(f.destAirport ?? f.destCity);
   const intl = !!from && !!to && from.country !== to.country &&
     !(DOMESTIC_COUNTRIES.has(from.country) && DOMESTIC_COUNTRIES.has(to.country));
-  if (intl && f.priceUsd < MIN_INTL_PRICE_USD) return "under-min-price";
+  if (intl && f.priceUsd < minIntlPrice(f, from!, to!)) return "under-min-price";
 
   if (f.durationToMin !== undefined && from && to) {
     // Use airport coordinates when known (city centroids otherwise).
@@ -40,6 +41,13 @@ export function rejectReason(f: Fare, geo: Geo, now: number): RejectReason | nul
     if (f.durationToMin < minDurationMin(distanceKm(a, b), f.stops)) return "too-fast";
   }
   return null;
+}
+
+/** $50 for anything touching DC; HOPS.shortHopMinUsd for a short hop between two non-DC cities. */
+export function minIntlPrice(f: Fare, from: { lat: number; lon: number }, to: { lat: number; lon: number }): number {
+  const touchesHome = HOME_CITIES.has(f.originCity) || HOME_CITIES.has(f.destCity);
+  if (touchesHome) return MIN_INTL_PRICE_USD;
+  return distanceKm(from, to) <= HOPS.maxKm ? HOPS.shortHopMinUsd : MIN_INTL_PRICE_USD;
 }
 
 function airportPoint(geo: Geo, code: string | undefined): { lat: number; lon: number } | undefined {

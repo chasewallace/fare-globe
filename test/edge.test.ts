@@ -423,7 +423,7 @@ describe("edge pulls: saved-trip needs and wishlist hops (non-DC)", () => {
 
   it("queues the pairs after the planner routes and before return legs and fill, under the day's cap", async () => {
     const d = sqliteD1();
-    const opts = { trips: noTrips, extraPairsPath: pairsFile(true), nondc: false };
+    const opts = { trips: noTrips, extraPairsPath: pairsFile(true), nondc: false, hops: false };
     const plan = await planEdgeQueue(d, geo, NOW, new Set(), opts);
     expect(plan.byType.nondc).toBe(6);
     const jobs = plan.rows.map((r) => JSON.parse(r.job_json) as EdgeJob);

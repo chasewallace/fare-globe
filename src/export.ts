@@ -12,6 +12,8 @@
 //   dates/YYYY-MM.json        { generatedAt, month, countries: { CC: DateRow[] }, names }  cheapest complete trip per departure week (src/dates.ts)
 //   states.json               { generatedAt, asOf, coverage, states: { ST: { name, cheapestRoundTrip, fares } } }
 //                            domestic DC round trips by US state (src/states.ts; UI flag usStates, off by default)
+//   multi.json                { generatedAt, asOf, stats, trips }  multi-country trips from real fares only (src/multi.ts):
+//                            DC -> A -> B (-> C) -> DC on one-ways, or a DC round trip with a side trip
 //   grid/CC.json              { generatedAt, country, cells: [depart, return, price, seenDay, dest, origin, pieces?][], names }
 //                            cheapest complete trip (round trip or 2 tickets) per (depart, return) pair (src/date-grid.ts; UI flag dateGrid, off)
 import { DOMESTIC_COUNTRIES, MONTHS_AHEAD, STALE_DAYS } from "./config";
@@ -26,6 +28,7 @@ import { buildTripDateFiles, weekStart } from "./dates";
 import { buildGridFiles } from "./date-grid";
 import { cheaperCand, cheapestCand, countryCands, tripFare, weakCountries, type Cand, type TripKind } from "./complete";
 import { commercialCountries, countryOf, countryStatus, coverageOf, outboundByCountry, type CountryStatus, type Coverage } from "./coverage";
+import { buildMultiTrips, multiDoc, type MultiStats } from "./multi";
 import type { Fare } from "./types";
 
 export const CHEAPEST_LIMIT = 250;
@@ -57,6 +60,8 @@ export interface SnapshotStats {
   weakTrips: number;
   /** US states (of 50) with a real round-trip fare from home (states.json) */
   statesWithRoundTrip: number;
+  /** multi-country trips (multi.json) */
+  multi: MultiStats;
 }
 
 export interface Snapshot {
@@ -211,6 +216,10 @@ export function buildSnapshot(input: SnapshotInput): Snapshot {
     });
   }
 
+  // Multi-country trips (src/multi.ts): every leg a real fare, hops between stops from src/hops.ts.
+  const multi = buildMultiTrips(fares, geo, now);
+  files.set("multi.json", { ...head, stats: { twoCountries: multi.stats.twoCountries, threePlus: multi.stats.threePlus }, trips: multi.trips.map((t) => multiDoc(t, toApi)) });
+
   // The planner keeps pulling the cities that make the best "2 tickets" trips, and the cities where a one-way
   // out has no way home yet (their return calendars may complete a trip).
   const plannerTargets: PlannerTarget[] = [
@@ -237,6 +246,7 @@ export function buildSnapshot(input: SnapshotInput): Snapshot {
       countryFiles: outByCountry.size,
       weak: weak.size,
       statesWithRoundTrip: statesDoc.coverage.withRoundTrip,
+      multi: multi.stats,
     },
   };
 }

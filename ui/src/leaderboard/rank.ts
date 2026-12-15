@@ -160,17 +160,87 @@ export function singleEntries(file: CountryResponse, place: PlaceLookup): Entry[
   return out;
 }
 
+/** One trip of multi.json (src/multi.ts): every leg a real fare, DC to DC. */
+export interface MultiTripDoc {
+  shape: "open-jaw" | "side-trip";
+  cities: string[];
+  countries: string[];
+  label: string;
+  price: number;
+  depart: string;
+  return: string;
+  nights: number;
+  legs: Fare[];
+  googleFlightsUrl: string;
+}
+
+export interface MultiDoc {
+  trips: MultiTripDoc[];
+}
+
+/**
+ * multi.json's trips as entries, checked again here: complete DC to DC, every leg priced, the total the sum of
+ * the legs, every leg leaving after the one before, at least two destination countries.
+ */
+export function multiEntries(doc: MultiDoc | null | undefined, place: PlaceLookup): Entry[] {
+  const out: Entry[] = [];
+  for (const t of doc?.trips ?? []) {
+    const legs = Array.isArray(t?.legs) ? t.legs : [];
+    if (legs.length < 3 || !isCompleteDcTrip(legs)) continue;
+    if (legs.some((l) => !Number.isFinite(l.price) || l.price <= 0)) continue;
+    if (Math.abs(legs.reduce((s, l) => s + l.price, 0) - t.price) >= 1) continue;
+    if (legs.slice(1).some((l, i) => !(l.depart > legs[i].depart))) continue;
+    const dests = destLegs(legs);
+    const countries = destinationCountries(dests.map((l) => l.countryCode));
+    if (countries.length < 2) continue;
+    const stops = t.shape === "side-trip" ? dests.slice(0, -1) : dests;
+    const e = entry(
+      {
+        key: cityKey(dests.map((l) => l.destCity)),
+        kind: "multi",
+        cc: countries[0],
+        title: stops.map((l) => l.destCityName || l.destCity).join(" → "),
+        countries,
+        price: t.price,
+        label: t.label,
+        legs,
+      },
+      dests.flatMap((l) => [l.destAirport, l.destCity]),
+      place,
+    );
+    if (e) out.push({ ...e, depart: t.depart ?? e.depart, return: t.return ?? e.return });
+  }
+  return out;
+}
+
 export interface Snapshot {
   countries: CountryResponse[];
+  /** multi.json (null when the snapshot has none) */
+  multi?: MultiDoc | null;
+}
+
+const byScore = (a: Entry, b: Entry) => b.score - a.score || a.price - b.price || a.title.localeCompare(b.title);
+
+/** The best entry per set of cities, in the order given. */
+export function bestPerKey(entries: Entry[]): Entry[] {
+  const best = new Map<string, Entry>();
+  for (const e of entries) {
+    const cur = best.get(e.key);
+    if (!cur || e.score > cur.score || (e.score === cur.score && e.price < cur.price)) best.set(e.key, e);
+  }
+  return [...best.values()].sort(byScore);
+}
+
+/**
+ * Every real, complete DC trip, best score first, every version of each set of cities kept: the board applies
+ * the shared filters first and then keeps the best per set of cities (bestPerKey), so a trip-length filter
+ * still finds a 7-night version of a city whose cheapest trip is 25 nights.
+ */
+export function allTrips(snap: Snapshot, place: PlaceLookup): Entry[] {
+  return [...snap.countries.flatMap((f) => singleEntries(f, place)), ...multiEntries(snap.multi, place)].sort(byScore);
 }
 
 /** Every real, complete DC trip, best score first (ties: cheaper first). One entry per set of cities. */
 export function rankTrips(snap: Snapshot, place: PlaceLookup): Entry[] {
-  const all = snap.countries.flatMap((f) => singleEntries(f, place));
-  const best = new Map<string, Entry>();
-  for (const e of all) {
-    const cur = best.get(e.key);
-    if (!cur || e.score > cur.score || (e.score === cur.score && e.price < cur.price)) best.set(e.key, e);
-  }
-  return [...best.values()].sort((a, b) => b.score - a.score || a.price - b.price || a.title.localeCompare(b.title));
+  return bestPerKey(allTrips(snap, place));
 }

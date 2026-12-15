@@ -1,0 +1,7 @@
+{
+  "note": "Hop fares between stops (src/hops.ts, HOPS in src/config.ts). Every city of a cluster is pulled to every other city of it in another country, at most HOPS.maxKm apart, one route call per pair. Codes are IATA city codes. Chase's wishlist hops stay in data/extra-pairs.json.",
+  "clusters": [
+    { "label": "Western Europe", "cities": ["LON", "DUB", "PAR", "AMS", "BRU", "MAD", "BCN", "LIS", "ROM", "MIL", "ZRH", "VIE", "BER", "PRG"] },
+    { "label": "Southeast Asia", "cities": ["BKK", "HKT", "SIN", "KUL", "SGN", "HAN", "PNH", "MNL", "DPS", "CGK"] }
+  ]
+}

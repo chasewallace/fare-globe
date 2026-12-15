@@ -194,7 +194,7 @@ export async function buildEdge(o: BuildEdgeOptions): Promise<BuildEdgeReport> {
   }
   const plan = await planEdgeQueue(local, geo, t, claimed, { log, spent, refresh: env.DATES_REFRESH === "true", ...o.plan });
   const b = plan.byType;
-  log(`plan ${plan.day}: ${plan.used} calls used, ${plan.rows.length} queued (${b.refresh} re-checks, ${b.routes} planner routes, ${b.nondc} non-DC, ${b.dates} dates, ${b.returns} return legs, ${b.fill} fill)`);
+  log(`plan ${plan.day}: ${plan.used} calls used, ${plan.rows.length} queued (${b.refresh} re-checks, ${b.routes} planner routes, ${b.nondc} non-DC, ${b.hops} hops, ${b.dates} dates, ${b.returns} return legs, ${b.fill} fill)`);
 
   // 6. Write back.
   const written = { upserts: 0, deletes: 0, statements: 0 };

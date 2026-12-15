@@ -3,7 +3,7 @@ import { api, usingFixtures } from "../api";
 import { loadPlaces, placeSync } from "../geo";
 import type { GlobeResponse } from "../types";
 import { collectSnapshot, fetchJson, snapshotReaders, type Readers } from "./load";
-import { rankTrips, type Entry, type PlaceLookup } from "./rank";
+import { allTrips, type Entry, type PlaceLookup } from "./rank";
 import { boardEntryHtml, boardHtml, emptyBoard } from "./view";
 
 const place: PlaceLookup = (code) => {
@@ -29,7 +29,7 @@ export function createLeaderboard(render: () => void) {
     try {
       const [snap] = await Promise.all([collectSnapshot(globe, readers(globe)), loadPlaces()]);
       if (my !== seq) return;
-      m.entries = rankTrips(snap, place);
+      m.entries = allTrips(snap, place);
       m.failed = snap.failed;
       m.status = "ready";
     } catch {
