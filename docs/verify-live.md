@@ -30,10 +30,12 @@ Nothing in the repo holds either value.
 2. **Add the two settings in Vercel.** In the Vercel dashboard open the project `fare-globe` → **Settings** →
    **Environment Variables**, and add:
    - `SERPAPI_KEY` = the key from step 1.
-   - `VERIFY_PASSCODE` = any passphrase you make up (a few words is fine). It stops anyone else who opens the
-     public site from spending your 250 searches.
+   - `VERIFY_PASSCODE` = a passphrase you make up: at least 4 random words or 20 characters, not one you use
+     anywhere else. It stops anyone else who opens the site from spending your 250 searches. The code that
+     checks it is in this repository, and `/api/verify` has no rate limit, so the passphrase's length is the
+     only thing that slows a guesser (Vercel Authentication on the deployment is the other lock).
 
-   Tick **Production** (and **Preview** if you want it on preview links too), save, then **Redeploy** the latest
+   Tick **Production** only (a preview build can run code from a pull request), save, then **Redeploy** the latest
    deployment so the function sees the new settings.
 3. **Put the passcode on your phone, once.** Open
    `https://fare-globe.vercel.app/?flags=verifyLive#verify=YOUR-PASSCODE` on the phone (spaces as `%20`).
