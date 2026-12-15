@@ -4,14 +4,16 @@
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadTripSpecs } from "../../scripts/lib/trip-files";
-import { BUDGET, DATES_PULL, EDGE, NONDC, SEARCH, TRIPS } from "../config";
+import { BUDGET, DATES_PULL, EDGE, HOPS, NONDC, SEARCH, TRIPS } from "../config";
 import { DATES_KIND, datesTargets, planDates, type DatesTarget } from "../datespull";
 import * as db from "../db";
 import type { DB } from "../db";
 import type { Geo } from "../geo";
+import type { Fare } from "../types";
 import { desiredRoutes } from "../pipeline";
 import { loadExtraPairs } from "../extra-pairs";
-import { loadNonDcCells, planNonDc, NONDC_KIND, type NonDcConfig, type NonDcNeed } from "../nondc";
+import { dcAnchors, hopPairs, loadHopClusters, planHops, rankHopPairs } from "../hops";
+import { loadNonDcCells, nonDcKey, planNonDc, NONDC_KIND, type NonDcConfig, type NonDcNeed } from "../nondc";
 import { DAY_MS, mergeRoutes, planDay } from "../planner";
 import { rejectReason } from "../rejects";
 import { loadTripModules, tripNeedsTonight, type TripModules } from "../tripbuilder/plan";
@@ -84,11 +86,15 @@ export interface PlanOptions extends NonDcOptions {
   dates?: boolean;
   /** daytime re-checks of the cheapest trips; the build passes DATES_REFRESH === "true" */
   refresh?: boolean;
+  /** hop fares between stops (src/hops.ts); default HOPS.enabled */
+  hops?: boolean;
+  /** data/hop-clusters.json by default; "" = none */
+  hopClustersPath?: string;
 }
 
 /**
  * The rest of today's queue. Order: daytime re-checks (when on), the planner routes (phase 1), the non-DC pull,
- * the dates pull (when on), return legs, the fill. Each phase keeps the nightly's own cap for the UTC day, and
+ * hop fares between stops (when on), the dates pull (when on), return legs, the fill. Each phase keeps the nightly's own cap for the UTC day, and
  * all of them share BUDGET.dailyScheduled. `skip`: keys the Worker already claimed today, never queued twice
  * the same day.
  */
@@ -97,7 +103,7 @@ export async function planEdgeQueue(d: DB, geo: Geo, now: number, skip: Set<stri
   const ledger = await db.getLedger(d, day);
   const used = Math.max(ledger.scheduled, await edgeCalls(d, day));
   const budget = Math.max(0, BUDGET.dailyScheduled - used);
-  const plan: EdgePlan = { day, used, budget, rows: [], byType: { refresh: 0, routes: 0, nondc: 0, dates: 0, returns: 0, fill: 0 } };
+  const plan: EdgePlan = { day, used, budget, rows: [], byType: { refresh: 0, routes: 0, nondc: 0, hops: 0, dates: 0, returns: 0, fill: 0 } };
   if (budget <= 0) return plan;
   const spent = (p: EdgePhase) => o.spent?.[p] ?? 0;
   const datesOn = o.dates ?? DATES_PULL.enabled;
@@ -113,12 +119,16 @@ export async function planEdgeQueue(d: DB, geo: Geo, now: number, skip: Set<stri
     return true;
   };
 
+  // Fares of the last 30 days that pass the rejects (the dates phases and the hop order use them).
+  let recent: Fare[] | null = null;
+  const recentFares = async () =>
+    (recent ??= (await db.loadFares(d, day, new Date(now - 30 * DAY_MS).toISOString())).filter((f) => !rejectReason(f, geo, now)));
+
   // Daily dates context (both the re-checks and the dates pull rank countries by their cheapest DC fare).
   let datesCtx: { targets: DatesTarget[]; stored: Map<string, Cell> } | null = null;
   const dctx = async () => {
     if (!datesCtx) {
-      const fares = (await db.loadFares(d, day, new Date(now - 30 * DAY_MS).toISOString())).filter((f) => !rejectReason(f, geo, now));
-      datesCtx = { targets: datesTargets(fares, geo), stored: await loadCells(d, DATES_KIND) };
+      datesCtx = { targets: datesTargets(await recentFares(), geo), stored: await loadCells(d, DATES_KIND) };
     }
     return datesCtx;
   };
@@ -140,18 +150,41 @@ export async function planEdgeQueue(d: DB, geo: Geo, now: number, skip: Set<stri
   const view = { scheduled: used, reserve: 0 };
   for (const k of planDay(routes, now, view, SEARCH.plannedMax)) add({ type: "route", route: byKey.get(k)! }, "routes");
 
+  // Hop pairs (src/hops.ts), worked out first so the non-DC cap below doesn't count them.
+  const hopsOn = o.hops ?? HOPS.enabled;
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+  const hopPath = o.hopClustersPath === undefined ? resolve(root, "data/hop-clusters.json") : o.hopClustersPath;
+  const hops = hopsOn && hopPath ? hopPairs(loadHopClusters(hopPath, o.log), geo) : [];
+  let storedNd: Awaited<ReturnType<typeof loadNonDcCells>> | null = null;
+  const nonDcCells = async () => (storedNd ??= await loadNonDcCells(d));
+
   // 2. Non-DC (saved trips, wishlist hops), under the nightly's cap for the UTC day: cells already checked
-  // today and non-DC keys the Worker claimed today count against it.
+  // today and non-DC keys the Worker claimed today count against it (hop pairs have their own cap).
   const nd = await nonDcNeedsToday(d, now, o);
+  const ndKeys = new Set(nd.needs.filter((n) => n.to).map((n) => nonDcKey("route", n.from, n.to)));
+  const hopOnly = new Set(hops.map((p) => nonDcKey("route", p.from, p.to)).filter((k) => !ndKeys.has(k)));
   if (nd.needs.length || nd.cfg !== NO_NONDC_CONFIG) {
     const cap = nd.needs.length ? Math.max(NONDC.nightlyMax, TRIPS.nightlyMax) : NONDC.nightlyMax;
-    const stored = await loadNonDcCells(d);
-    let spentNd = [...skip].filter((k) => k.startsWith(`${NONDC_KIND}:`)).length;
-    for (const c of stored.values()) if (c.lastChecked !== null && utcDay(c.lastChecked) === day && !skip.has(c.key)) spentNd++;
+    const stored = await nonDcCells();
+    let spentNd = [...skip].filter((k) => k.startsWith(`${NONDC_KIND}:`) && !hopOnly.has(k)).length;
+    for (const c of stored.values()) if (c.lastChecked !== null && utcDay(c.lastChecked) === day && !skip.has(c.key) && !hopOnly.has(c.key)) spentNd++;
     const room = Math.max(0, Math.min(cap - spentNd, budget - jobs.length));
     for (const cell of planNonDc(nd.cfg, stored, now, room + skip.size, nd.needs)) {
       if (plan.byType.nondc >= room) break;
       add({ type: "nondc", cell }, "nondc");
+    }
+  }
+
+  // 2b. Hop fares between stops (multi-country trips), at most HOPS.dailyMax a UTC day, before the dates pull,
+  // the return legs and the fill, so they come out of the fill.
+  if (hops.length) {
+    const room = Math.max(0, Math.min(HOPS.dailyMax - spent("hops"), budget - jobs.length));
+    if (room > 0) {
+      const ranked = rankHopPairs(hops, dcAnchors(await recentFares(), geo, now));
+      for (const cell of planHops(ranked, await nonDcCells(), now, NONDC.dueSlackHours)) {
+        if (plan.byType.hops >= room) break;
+        add({ type: "nondc", cell }, "hops");
+      }
     }
   }
 

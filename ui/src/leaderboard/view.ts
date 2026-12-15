@@ -2,7 +2,7 @@
 // Rows reuse the Anywhere list's classes; tapping a row opens that country's card.
 import { esc } from "../dom";
 import { formatDateRange, formatPrice, seenText } from "../format";
-import type { Entry } from "./rank";
+import { bestPerKey, type Entry } from "./rank";
 import { SCORE } from "./score";
 import "./leaderboard.css";
 
@@ -12,6 +12,7 @@ export const TOP_N = 25;
 export interface BoardModel {
   open: boolean;
   status: "idle" | "loading" | "ready" | "error";
+  /** every version of every trip, best score first (filters first, then bestPerKey) */
   entries: Entry[];
   /** files that failed to load */
   failed: number;
@@ -55,7 +56,7 @@ export function boardHtml(m: BoardModel, keep: (e: Entry) => boolean = () => tru
   } else if (!m.entries.length) {
     html += `<div class="empty"><div class="empty-title">No complete trip with real fares yet</div></div>`;
   } else {
-    const entries = m.entries.filter(keep);
+    const entries = bestPerKey(m.entries.filter(keep));
     if (!entries.length) html += nothingFits;
     const shown = m.showAll ? entries : entries.slice(0, TOP_N);
     if (entries.length) html += `<ol class="rank-list lb-list">${shown.map((e, i) => boardRowHtml(e, i + 1)).join("")}</ol>`;

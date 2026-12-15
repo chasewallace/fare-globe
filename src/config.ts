@@ -211,6 +211,45 @@ export const NONDC = {
   dueSlackHours: number;
 };
 
+/**
+ * Hop fares between stops (src/hops.ts, docs/multi-country.md; Chase, Dec 15: "add multi country pulls"). Real
+ * one-way fares between nearby cities of different countries (Paris -> Madrid, Bangkok -> Singapore), so a trip
+ * like DC -> Paris -> Madrid -> DC can be priced entirely from observed fares (src/multi.ts).
+ * - Pairs come from data/hop-clusters.json: every city to every other city of its cluster in another country,
+ *   at most maxKm apart. Each pair is one route call (every cached date), rechecked like any non-DC route
+ *   (3 days after rows, 10 after none). Pairs whose ends DC already reaches cheaply go first.
+ * - dailyMax calls a UTC day, planned after the non-DC pull and before the return legs and the fill, so they
+ *   come out of the fill (the lowest-yield phase), inside BUDGET.dailyScheduled.
+ * - shortHopMinUsd: the price floor for a fare between two non-DC cities at most maxKm apart (src/rejects.ts).
+ *   The $50 international floor would drop real budget-airline hops like Madrid -> Lisbon for $29.
+ */
+export const HOPS = {
+  enabled: true,
+  dailyMax: 90,
+  maxKm: 3000,
+  shortHopMinUsd: 10,
+} as const;
+
+/**
+ * Multi-country trips (src/multi.ts): DC -> A -> B (-> C) -> DC on one-way tickets, or a DC round trip to A with
+ * a side trip A -> B -> A, every leg a real observed fare. Gaps: at least minStopNights and at most
+ * maxStopNights at each stop (minBackNights back in A before a round trip's flight home), the whole trip at
+ * most maxTotalNights. The shared trip-length filter then narrows what is shown, so the export keeps the
+ * cheapest trip per route for each band of nights (nightBands, upper bounds).
+ */
+export const MULTI = {
+  minStopNights: 2,
+  maxStopNights: 10,
+  minBackNights: 1,
+  maxTotalNights: 30,
+  nightBands: [7, 14, 21, 30],
+  /** routes searched, cheapest possible first; and a time limit so a big cache can't stall the build */
+  maxRoutes: 3000,
+  timeBudgetMs: 8000,
+  /** trips in multi.json (best fuzzy score first) */
+  maxTrips: 300,
+} as const;
+
 export const TRIPS = {
   enabled: true,             // backend half of the flag (§9); on since Dec 14 with the planner
   nightlyMax: 120,           // all saved trips together

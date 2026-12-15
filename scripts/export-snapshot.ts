@@ -288,6 +288,8 @@ export async function runExport(o: ExportOptions): Promise<ExportReport> {
     savePlannerTargets(d.raw, snap.plannerTargets, new Date(t).toISOString());
     const k = snap.stats.completeTripsByKind;
     log(`complete trips: ${snap.stats.countriesWithCompleteTrip} countries (round trip ${k["round-trip"]}, 2 tickets ${k["two-one-ways"]}), no way home ${snap.stats.noWayHome}`);
+    const m = snap.stats.multi;
+    log(`multi-country trips: ${m.trips} (2 countries ${m.twoCountries}, 3+ ${m.threePlus}) from ${m.hopPairsWithFares} hop pairs with fares, ${m.routesSearched}/${m.routesTotal} routes searched${m.timedOut ? ", stopped at the time limit" : ""}`);
 
     // Antipode progress: today's closest complete round trip + the best-so-far record (kept in antipode_record).
     const prevRecord = loadRecord(d.raw);
