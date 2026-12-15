@@ -6,7 +6,8 @@ import { join, relative, sep } from "node:path";
 import type { Plugin, ResolvedConfig } from "vite";
 
 // iOS fetches startup images itself; the icon masters are not referenced by the app.
-const SKIP_PUBLIC = [/^generated\/textures\/standard-4096\.jpg$/, /^generated\/places\.json$/, /^startup\//, /^brand\/splash\//, /^brand\/antipode-icon(-1024\.png|\.svg)$/];
+// Satellite and Calm bases load only when picked (the service worker caches them then).
+const SKIP_PUBLIC = [/^generated\/textures\/standard-4096\.jpg$/, /^generated\/textures\/(satellite|calm)-\d+\.jpg$/, /^generated\/places\.json$/, /^startup\//, /^brand\/splash\//, /^brand\/antipode-icon(-1024\.png|\.svg)$/];
 
 function walk(dir: string, base = dir): string[] {
   const out: string[] = [];

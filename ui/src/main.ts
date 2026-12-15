@@ -13,10 +13,11 @@ import { fetchedText, formatPrice } from "./format";
 import { countryAt, loadPlaces, loadWorld, nearestCountry, ORIGIN, placeSync, type World } from "./geo";
 import { GlobeView, type GlobeViewOptions, type Pill } from "./globe";
 import { createPainter, type CountryStyle, type Painter } from "./paint";
+import { fillFor, gameFill, lookFor, MAP_STYLES, outlineFor, readMapStyle, readPriceTint, saveMapStyle, savePriceTint, textureUrl, thumbUrl, type MapStyle } from "./map-style";
 import { resolveOfflineFlag, showFreshness, startOffline, stopOffline } from "./offline";
 import { isRareFind } from "./rules";
 import { datedShown, filteredShown, homeList } from "./selection";
-import { cheapCutoff, colorFor, GLOBE_OLD_FARE_DAYS, isDeal, withAlpha } from "./scale";
+import { cheapCutoff, colorFor, GLOBE_OLD_FARE_DAYS, isDeal } from "./scale";
 import { Sheet } from "./sheet";
 import { createLeaderboard } from "./leaderboard";
 import { TripBuilder } from "./tripbuilder/controller";
@@ -174,6 +175,11 @@ let baseImage: CanvasImageSource | null = null;
 /** US state shapes, loaded only when FLAGS.usStates is on */
 let statesGeo: StatesGeo | null = null;
 const statesOn = () => FLAGS.usStates && !!statesGeo;
+/** Map style and the "Price colors" switch (ui/src/map-style.ts), read before the first paint so there's no flash. */
+let mapStyle: MapStyle = readMapStyle(safeStorage());
+let priceTint = readPriceTint(safeStorage());
+const look = () => lookFor(mapStyle, priceTint);
+document.body.classList.add(`map-${mapStyle}`);
 
 const globeOptions: GlobeViewOptions = {
   onTap: (lat, lng) => {
@@ -194,6 +200,7 @@ const globeOptions: GlobeViewOptions = {
   onContextLost: () => rebuildGlobe(),
 };
 let globe = new GlobeView($("#globe")!, globeOptions);
+globe.setLook(look());
 
 /** A lost WebGL context that never came back: build a new globe and put everything back on it. */
 function rebuildGlobe() {
@@ -201,6 +208,7 @@ function rebuildGlobe() {
   globe.destroy();
   globe = new GlobeView($("#globe")!, globeOptions);
   globe.restore(snap);
+  globe.setLook(look());
   if (painter) globe.setTextureCanvas(painter.canvas);
   console.info("[antipode] WebGL context lost; globe rebuilt");
 }
@@ -226,6 +234,55 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
+/** A style's base at 2048 (quick on a phone). A style whose file won't load falls back to the dark base. */
+async function loadBase(style: MapStyle): Promise<HTMLImageElement> {
+  try {
+    return await loadImage(textureUrl(style, 2048));
+  } catch (e) {
+    if (style === "prices") throw e;
+    return loadImage(textureUrl("prices", 2048));
+  }
+}
+
+/** On a big screen, swap in the 4096 base once it arrives, unless the style changed meanwhile. */
+let baseSeq = 0;
+function upgradeBase(style: MapStyle) {
+  const seq = baseSeq;
+  if (!painter || painter.canvas.width <= 2048) return;
+  loadImage(textureUrl(style, 4096))
+    .then((big) => {
+      if (seq !== baseSeq) return;
+      baseImage = big;
+      repaint();
+    })
+    .catch(() => {});
+}
+
+/** Switch the globe's map style; only the active base stays in memory. */
+async function setMapStyle(next: MapStyle) {
+  if (next === mapStyle) return;
+  document.body.classList.replace(`map-${mapStyle}`, `map-${next}`);
+  mapStyle = next;
+  saveMapStyle(safeStorage(), next);
+  globe.setLook(look());
+  renderLegend();
+  renderLayers();
+  const seq = ++baseSeq;
+  if (!painter) return; // boot loads the saved style's base
+  const img = await loadBase(next).catch(() => null);
+  if (seq !== baseSeq) return;
+  if (img) baseImage = img;
+  repaint();
+  upgradeBase(next);
+}
+
+function setPriceTint(on: boolean) {
+  priceTint = on;
+  savePriceTint(safeStorage(), on);
+  renderLegend();
+  repaint();
+}
+
 function textureWidth(): number {
   const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
   if (mem && mem < 3) return 2048;
@@ -239,7 +296,7 @@ function repaint() {
   requestAnimationFrame(() => {
     paintQueued = false;
     if (!painter || !baseImage) return;
-    painter.paint(baseImage, styleFor(), statesOn() ? stateStyle() : undefined);
+    painter.paint(baseImage, styleFor(), statesOn() ? stateStyle() : undefined, look().paint);
     globe.setTextureCanvas(painter.canvas);
   });
 }
@@ -441,8 +498,9 @@ function styleFor(): (cc: string) => CountryStyle {
   const hl = highlighted();
   const mode = state.card?.kind ?? null;
   const budget = budgetNow();
+  const lk = look();
   // Landfall: one neutral land colour, so the globe shows borders and nothing else.
-  if (mode === "game") return () => ({ fill: withAlpha("#8e9aaf", 0.34), hatch: false, outline: null });
+  if (mode === "game") return () => ({ fill: gameFill(lk), hatch: false, outline: null });
   return (cc) => {
     const fare = NOT_A_DESTINATION.has(cc) ? null : map.get(cc)?.fare ?? null;
     let alpha = fare ? 0.58 : 0.4;
@@ -450,11 +508,11 @@ function styleFor(): (cc: string) => CountryStyle {
     if (mode === "country") alpha = hl.has(cc) ? 0.82 : fare ? 0.44 : 0.3;
     if (mode === "state") alpha = fare ? 0.44 : 0.3;
     if (mode === "country" && hl.has(cc)) outline = "selected";
-    if (fare && !within(fare.price, budget)) return { fill: withAlpha(colorFor(fare.price), 0.13), hatch: false, outline: null }; // over budget: faded
+    if (fare && !within(fare.price, budget)) return { fill: fillFor(lk, colorFor(fare.price), 0.13), hatch: false, outline: null }; // over budget: faded
     const isV = visited.has(cc);
     if (isV) alpha *= 0.55;
     else if (cutoff != null && fare && fare.price <= cutoff && !mode) outline = "cheap";
-    return { fill: withAlpha(colorFor(fare?.price), alpha), hatch: isV, outline };
+    return { fill: fillFor(lk, colorFor(fare?.price), alpha), hatch: isV, outline: outlineFor(lk, outline) };
   };
 }
 
@@ -479,12 +537,13 @@ function stateStyle(): (st: string) => CountryStyle {
   const map = statesShown();
   const mode = state.card?.kind ?? null;
   const sel = state.card?.kind === "state" ? state.card.st : null;
+  const lk = look();
   return (st) => {
     const fare = map.get(st) ?? null;
     let alpha = fare ? 0.58 : 0.4;
     if (mode && mode !== "state") alpha = fare ? 0.44 : 0.3;
     if (mode === "state") alpha = st === sel ? 0.82 : fare ? 0.44 : 0.3;
-    return { fill: withAlpha(colorFor(fare?.price), alpha), hatch: false, outline: st === sel ? "selected" : null };
+    return { fill: fillFor(lk, colorFor(fare?.price), alpha), hatch: false, outline: st === sel ? "selected" : null };
   };
 }
 
@@ -630,11 +689,14 @@ function anyOld(): boolean {
 
 function renderLegend() {
   const overlay = FLAGS.visited && overlayOn();
-  legendEl.innerHTML = `<div class="lg-cap">Cheapest whole trip from DC · Indicative</div>
-    <div class="lg-bars">${["#30D158", "#A4D63C", "#FFD60A", "#FF9F0A", "#FF453A"].map((c) => `<i style="background:${c}"></i>`).join("")}</div>
+  const scale = look().colors
+    ? `<div class="lg-bars">${["#30D158", "#A4D63C", "#FFD60A", "#FF9F0A", "#FF453A"].map((c) => `<i style="background:${c}"></i>`).join("")}</div>
     <div class="lg-axis"><span>$300</span><span>$800</span><span>$1,100+</span></div>
     <div class="lg-item"><i class="sw none"></i>No fare</div>
-    ${anyOld() ? `<div class="lg-item"><i class="sw old"></i>Seen over a week ago</div>` : ""}
+    ${anyOld() ? `<div class="lg-item"><i class="sw old"></i>Seen over a week ago</div>` : ""}`
+    : `<div class="lg-item">Prices on the labels · tap a country for its fare</div>`;
+  legendEl.innerHTML = `<div class="lg-cap">Cheapest whole trip from DC · Indicative</div>
+    ${scale}
     ${overlay ? `<div class="lg-item"><i class="sw hatch"></i>Visited</div><div class="lg-item"><i class="sw outline"></i>Cheap, not visited</div>` : ""}`;
 }
 
@@ -1154,7 +1216,17 @@ let layersNote = "";
 
 function renderLayers() {
   const on = overlayOn();
+  const tiles = MAP_STYLES.map(
+    (m) => `<button type="button" class="lp-style${m.id === mapStyle ? " on" : ""}" role="radio" aria-checked="${m.id === mapStyle}" data-style="${m.id}">
+      <img src="${thumbUrl(m.id)}" alt="" width="70" height="50" decoding="async"><span>${m.label}</span></button>`,
+  ).join("");
   layersPop.innerHTML = `<div class="lp-title">Map</div>
+    <div class="lp-styles" role="radiogroup" aria-label="Map style">${tiles}</div>
+    ${
+      mapStyle === "prices"
+        ? ""
+        : `<label class="lp-row"><span>Price colors</span><input type="checkbox" class="switch" data-layer="tint" ${priceTint ? "checked" : ""}></label>`
+    }
     <label class="lp-row"><span>Visited overlay</span><input type="checkbox" class="switch" data-layer="overlay" ${on ? "checked" : ""} ${
       FLAGS.visited ? "" : "disabled"
     }></label>
@@ -1192,6 +1264,8 @@ fileInput.addEventListener("change", async () => {
 });
 
 layersPop.addEventListener("click", async (e) => {
+  const tile = (e.target as HTMLElement).closest<HTMLElement>("[data-style]");
+  if (tile) return void setMapStyle(tile.dataset.style as MapStyle);
   const t = (e.target as HTMLElement).closest<HTMLElement>("[data-layer]");
   if (!t) return;
   switch (t.dataset.layer) {
@@ -1222,6 +1296,7 @@ layersPop.addEventListener("click", async (e) => {
 layersPop.addEventListener("change", (e) => {
   const t = e.target as HTMLInputElement;
   if (t.dataset.layer === "overlay") setOverlay(t.checked);
+  if (t.dataset.layer === "tint") setPriceTint(t.checked);
 });
 
 layersBtn.addEventListener("click", (e) => {
@@ -1250,7 +1325,7 @@ async function boot() {
   loadStates(); // FLAGS.usStates only
   loadPlaces().then(() => state.card && render());
   try {
-    const [w, img] = await Promise.all([loadWorld(), loadImage("/generated/textures/standard-2048.jpg")]);
+    const [w, img] = await Promise.all([loadWorld(), loadBase(mapStyle)]);
     world = w;
     baseImage = img;
     painter = createPainter(w, textureWidth());
@@ -1258,14 +1333,7 @@ async function boot() {
     repaint();
     updatePills();
     $("#splash")?.classList.add("gone");
-    if (painter.canvas.width > 2048) {
-      loadImage("/generated/textures/standard-4096.jpg")
-        .then((big) => {
-          baseImage = big;
-          repaint();
-        })
-        .catch(() => {});
-    }
+    upgradeBase(mapStyle);
   } catch (e) {
     console.error(e);
     toast("Couldn't load the map");
