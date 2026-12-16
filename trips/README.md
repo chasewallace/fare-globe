@@ -1,5 +1,9 @@
 # Saved trips
 
+**Public repository:** every file here, and the nightly's `public/api/trips/<id>.json`, can be read by
+anyone once the repository is public: where you plan to go and when. Save a trip here only if you are fine
+with that.
+
 One file per saved trip: `trips/<id>.json`, holding one `TripSpec` (`src/tripbuilder/types.ts`,
 docs/trip-builder-spec.md §6.1). The trip builder's "Save & watch" opens GitHub's new-file page with the
 file filled in; committing it starts the watch on the next nightly run.
