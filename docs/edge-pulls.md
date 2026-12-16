@@ -70,7 +70,9 @@ of being pulled, up to 6 times a day, for $0. The Travelpayouts quotes themselve
 
 You need a free Cloudflare account. Run these in the repo on your PC (Node 22).
 
-1. Sign up at dash.cloudflare.com (Free plan, no card).
+1. Sign up at dash.cloudflare.com (Free plan, no card), then open Workers & Pages once. That creates the
+   account's workers.dev subdomain. Cloudflare won't register cron schedules without one (error 10063), even
+   though this Worker has `workers_dev = false`.
 2. `npx wrangler login`, then `npx wrangler d1 create fare-globe`. Paste the `database_id` it prints into
    `wrangler.toml` in place of `REPLACE_ME`.
 3. `npx wrangler secret put TRAVELPAYOUTS_TOKEN` and paste the same token the GitHub secret holds.
@@ -85,10 +87,14 @@ You need a free Cloudflare account. Run these in the repo on your PC (Node 22).
    `true` plus `NTFY_TOPIC` = your ntfy topic for rare-find and saved-trip pings (the same values the GitHub
    workflow used).
 8. Before turning it on, `npm run edge:dry-run` should end with "edge dry run OK".
-9. In `wrangler.toml` set `EDGE_ENABLED = "true"`, then `npx wrangler deploy`.
+9. In `wrangler.toml` set `EDGE_ENABLED = "true"`, then `npx wrangler deploy`. The output must end with
+   "Deployed fare-globe-pulls triggers" and the two lines `schedule: */10 * * * *` and `schedule: 20 0 * * *`.
+   If it says "Trigger configuration ... was only partially updated", the Worker uploaded but has no schedule
+   and will never run: fix the error it names (10063 = step 1's subdomain) and deploy again.
 
-Check: `npx wrangler tail` shows one line per run with the calls sent; within about 3 hours Vercel shows a
-deployment started by the hook.
+Check: the Worker's Settings, Triggers lists both schedules; `npx wrangler tail` shows one line per run with
+the calls sent (`"calls":6,"stored":6,"errors":[]`); within about 3 hours Vercel shows a deployment started by
+the hook. Zero invocations and "No cron triggers configured" means step 9 didn't register the schedules.
 
 Turn it off: `EDGE_ENABLED = "false"` and `npx wrangler deploy`. Remove `DATA_SOURCE` in Vercel to build from
 the committed snapshot again. Don't run this and the GitHub nightly at the same time: they keep separate call
