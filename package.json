@@ -18,6 +18,7 @@
     "surface:build": "tsx scripts/build-surface.ts",
     "typecheck": "tsc --noEmit && tsc --noEmit -p ui/tsconfig.json",
     "fixtures": "node ui/scripts/make-fixtures.mjs",
+    "test:e2e": "tsc -p tests/e2e/tsconfig.json && playwright test -c tests/e2e",
     "export:legs": "tsx scripts/export-legs.ts",
     "build:edge": "tsx scripts/build-edge.ts",
     "edge:dry-run": "tsx scripts/edge-dry-run.ts"
@@ -27,6 +28,7 @@
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261210.1",
+    "@playwright/test": "^1.66.0",
     "@types/node": "^26.6.12",
     "d3-geo": "^3.1.2",
     "globe.gl": "^2.46.2",

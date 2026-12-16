@@ -19,6 +19,7 @@ import { isRareFind } from "./rules";
 import { datedShown, filteredShown, homeList } from "./selection";
 import { cheapCutoff, colorFor, GLOBE_OLD_FARE_DAYS, isDeal } from "./scale";
 import { Sheet } from "./sheet";
+import { textureWidthFor } from "./texture";
 import { createLeaderboard } from "./leaderboard";
 import { TripBuilder } from "./tripbuilder/controller";
 import { connectRealPlanner } from "./tripbuilder/connect";
@@ -319,8 +320,7 @@ function setPriceTint(on: boolean) {
 
 function textureWidth(): number {
   const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
-  if (mem && mem < 3) return 2048;
-  return (window.devicePixelRatio || 1) >= 2 ? 4096 : 2048;
+  return textureWidthFor({ userAgent: navigator.userAgent, devicePixelRatio: window.devicePixelRatio, deviceMemory: mem });
 }
 
 let paintQueued = false;
