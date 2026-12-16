@@ -1,0 +1,10 @@
+{
+  // Vercel type-checks api/*.ts on its own when it builds the function, and it couldn't load the root's
+  // "node" and "@cloudflare/workers-types" type libraries there (TS2688 in the build log). verify.ts needs
+  // neither, so the function gets the root options without them. The root tsconfig still checks api/ too.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": []
+  },
+  "include": ["."]
+}
