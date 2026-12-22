@@ -1,0 +1,57 @@
+# iPhone QA suite (tests/e2e): Playwright WebKit at iPhone 15 and iPhone SE sizes, against the production
+# build served by vite preview. Pull requests only. Uses the committed snapshot (public/api), no secrets,
+# no Travelpayouts calls.
+name: e2e-iphone
+
+on:
+  pull_request: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-iphone-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  webkit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Install WebKit
+        run: npx playwright install --with-deps webkit
+
+      # CI renders WebGL in software (a few fps), so the frame-rate floor here only catches a frozen globe.
+      # Real-device numbers are in the PR; the fps test records what CI measured as an annotation.
+      - name: iPhone suite
+        env:
+          CI: "true"
+          E2E_MIN_FPS: "1"
+        run: npm run test:e2e -- --workers=2 --grep-invert "no estimates"
+
+      # Chase's rule: only real observed fares, no estimates. Fails until the pricing work removes the
+      # estimate paths listed in its output. One iPhone size is enough for a text and data check.
+      - name: No-estimates guard
+        if: ${{ !cancelled() }}
+        env:
+          CI: "true"
+        run: npx playwright test -c tests/e2e --project=iphone-15-safari --grep "no estimates"
+
+      - name: Upload report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report
+            test-results/e2e
+          retention-days: 7
