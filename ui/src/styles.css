@@ -2,6 +2,7 @@
 :root {
   --bg: #000;
   --sheet: rgba(28, 28, 30, 0.86);
+  --sheet-solid: #1c1c1e; /* --sheet without the see-through, for anything that sits over scrolling content */
   --pill: rgba(28, 28, 30, 0.88);
   --control: rgba(118, 118, 128, 0.24);
   --control-on: #636366;
@@ -1427,4 +1428,82 @@ body.map-calm .antipode-pin .pin-label {
 }
 body.map-calm .node {
   box-shadow: 0 0 0 2px rgba(10, 112, 255, 0.95);
+}
+
+/* State card "More round trips" (ui/src/state-views.ts): every row carries its own Check live / Compare,
+   44 px tall, so a row is never a dead tap on iPhone. The row itself isn't a button and doesn't light up. */
+.more-trip {
+  padding: 8px 0 10px;
+  border-bottom: 0.5px solid var(--sep);
+}
+.more-trip:last-child {
+  border-bottom: 0;
+}
+.more-trip .mt-top {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+}
+.trip-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+.trip-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 14px;
+  border-radius: 22px;
+  background: var(--control);
+  color: var(--blue);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.trip-action.ta-compare {
+  color: var(--l1);
+  font-weight: 500;
+}
+.trip-action:active {
+  opacity: 0.6;
+}
+.trip-action .ta-chev {
+  font-size: 17px;
+  line-height: 1;
+  opacity: 0.7;
+}
+
+/* Destination cards (country, state, antipode): a clear Close at the top, at least 44 × 44 px, instead of
+   a 30 px × that was hard to find on iPhone. Swiping the card down also goes back to the list (sheet.ts). */
+.card-head .card-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: auto;
+  min-width: 44px;
+  height: 44px;
+  margin: -5px -6px 0 0;
+  padding: 0 14px 0 11px;
+  border-radius: 22px;
+  background: rgba(118, 118, 128, 0.36);
+  color: var(--l1);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.card-head .card-close .cc-x {
+  font-size: 20px;
+  line-height: 20px;
+  font-weight: 400;
+}
+.card-head .card-close:active {
+  opacity: 0.6;
 }

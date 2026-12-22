@@ -52,14 +52,29 @@ export function stateHtml(m: StateModel): string {
   // Other real round trips in the state: other cities and weeks, cheapest first.
   const rest = all.filter((f) => f !== m.shown && !(fare && f.destAirport === fare.destAirport && f.depart === fare.depart && f.price === fare.price));
   if (rest.length) {
-    html += `<section class="block"><div class="caption">More round trips</div><ol class="rank-list">${rest
+    html += `<section class="block"><div class="caption">More round trips</div><ol class="rank-list more-trips">${rest
       .slice(0, 12)
-      .map(
-        (f) => `<li class="row row-compact"><span class="main"><span class="name">${esc(f.destCityName)} (${esc(f.destAirport)})</span><span class="sub">${esc(
-          f.originAirport,
-        )} · ${esc(formatDateRange(f.depart, f.return))}</span></span><span class="right">${dot(f.price)}<span class="price">${esc(formatPrice(f.price))}</span></span></li>`,
-      )
+      .map(moreTripRow)
       .join("")}</ol></section>`;
   }
   return html;
+}
+
+/**
+ * One "More round trips" row: the trip, its price, and its own Check live / Compare links for that exact
+ * route and dates (a row used to look tappable and do nothing). Each link is a 44 px tap target.
+ */
+export function moreTripRow(f: Fare): string {
+  const l = fareLinks(f);
+  const route = `${f.originAirport} to ${f.destAirport}, ${formatDateRange(f.depart, f.return)}`;
+  const action = (url: string | null | undefined, text: string, cls: string) =>
+    url && /^https:\/\//.test(url)
+      ? `<a class="trip-action ${cls}" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(`${text}: ${route}`)}">${esc(text)}<span class="ta-chev" aria-hidden="true">›</span></a>`
+      : "";
+  const actions = action(l.url, "Check live", "ta-check") + action(l.compare, "Compare", "ta-compare");
+  return `<li class="more-trip" data-dest="${esc(f.destAirport)}"><div class="mt-top"><span class="main"><span class="name">${esc(f.destCityName)} (${esc(
+    f.destAirport,
+  )})</span><span class="sub">${esc(f.originAirport)} · ${esc(formatDateRange(f.depart, f.return))}</span></span><span class="right">${dot(
+    f.price,
+  )}<span class="price">${esc(formatPrice(f.price))}</span></span></div>${actions ? `<div class="trip-actions">${actions}</div>` : ""}</li>`;
 }

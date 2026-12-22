@@ -1,5 +1,13 @@
 /* Flex-date grid (ui/src/date-grid), spec-19 §19.3.6 look: 54×40 cells, radius 8, gap 4, heat by the gap to
-   the cheapest. Scrolls sideways inside the card; the depart column stays put. */
+   the cheapest. Scrolls sideways inside the card; the depart column stays put.
+   iPhone Safari: the grid used to paint over and under the "Best months" rows above it while the card
+   scrolled (a nested touch scroller with a see-through sticky column inside the blurred sheet). The section
+   is its own stacking context, its scroller clips its own paint and has no momentum-scroll layer of its own,
+   and the sticky column is opaque, so nothing in the grid can show over, under or through other text. */
+.date-grid {
+  position: relative;
+  isolation: isolate;
+}
 .date-grid .dg-month {
   display: flex;
   align-items: center;
@@ -22,8 +30,11 @@
   opacity: 0.4;
 }
 .date-grid .dg-scroll {
+  position: relative;
   overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  contain: paint;
   margin: 0 -2px;
   padding: 3px 2px;
 }
@@ -46,7 +57,9 @@
   left: 0;
   z-index: 1;
   min-width: 62px;
-  background: var(--sheet);
+  /* opaque (the sheet's own colour without its transparency), and it covers the 4 px gap beside it */
+  background: var(--sheet-solid);
+  box-shadow: 4px 0 0 var(--sheet-solid);
   text-align: left;
   font-weight: 500;
   font-size: 15px;
