@@ -24,6 +24,7 @@ export class Sheet {
   detent: Detent = "half";
   private halfHeight = 400;
   private listeners: ((d: Detent, top: number) => void)[] = [];
+  private collapseGuard: (() => boolean) | null = null;
   private drag: { startY: number; startPos: number; lastY: number; lastT: number; v: number; fromContent: boolean } | null =
     null;
 
@@ -55,6 +56,15 @@ export class Sheet {
     this.listeners.push(fn);
   }
 
+  /**
+   * Called before the sheet goes to the collapsed peek (a swipe down, or any other path). Return true to
+   * take over instead: main.ts closes an open destination card back to the list, so a card is never left
+   * as a ~98 px sliver with a small close button to hunt for (iPhone Safari).
+   */
+  onCollapse(fn: () => boolean) {
+    this.collapseGuard = fn;
+  }
+
   private safe(name: string) {
     return parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
   }
@@ -84,6 +94,7 @@ export class Sheet {
   }
 
   snap(d: Detent, animate = true) {
+    if (d === "collapsed" && this.collapseGuard?.()) return;
     this.detent = d;
     this.el.style.height = `${this.fullHeight()}px`;
     this.el.dataset.detent = d;

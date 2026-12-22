@@ -25,6 +25,7 @@ import { TripBuilder } from "./tripbuilder/controller";
 import { connectRealPlanner } from "./tripbuilder/connect";
 import { setTripVerifier } from "./tripbuilder/engine";
 import { gridDatesFile, gridSectionHtml, loadGrid, onGridAction } from "./date-grid";
+import { commitReturn, nextTabDates, primeReturn, renderKeepingDateSheet, unprimeReturn } from "./date-sheet";
 import { chipText, DEFAULT_FLEX, matches, monthsFor, nothingText, parseFilter, parseFlex, undatedCheapest, writeFilter, type DateFilter, type DatesFile, type Flex } from "./dates";
 import { shownFor, shownMap, type Shown } from "./shown";
 import { countriesInMonth, monthFilter, upcomingMonths, type MonthChip } from "./when";
@@ -252,6 +253,15 @@ sheet.onChange((d, top) => {
   globe.setSheetTop(top);
   globe.setPaused(d === "full");
   updateRotation();
+});
+
+// A swipe down on a destination card goes back to the list (the half-height home sheet) instead of
+// leaving the card as a sliver at the bottom of the screen.
+sheet.onCollapse(() => {
+  const k = state.card?.kind;
+  if (k !== "country" && k !== "state" && k !== "antipode") return false;
+  closeCard();
+  return true;
 });
 
 function updateRotation() {
@@ -675,7 +685,8 @@ function render() {
     const fares = state.fares;
     const f = state.filters;
     const info = state.listInfo;
-    bodyEl.innerHTML = homeHtml({
+    // The Dates tab's native date fields stay mounted across renders (iOS picker; ui/src/date-sheet.ts).
+    renderKeepingDateSheet(bodyEl, homeHtml({
       view: state.view,
       shown: shown(),
       dates: dates(),
@@ -695,7 +706,7 @@ function render() {
       error: state.error,
       cached: state.cached,
       fixtures: usingFixtures(),
-    });
+    }));
     // Entry chips (Landfall, Countries per dollar) under the source line on the Anywhere list.
     if (state.view === "anywhere") bodyEl.querySelector(".meta")?.insertAdjacentHTML("afterend", exploreHtml({ landfall: FLAGS.landfall ? landfall.chipText() : null, daysOff: FLAGS.daysOff, leaderboard: FLAGS.leaderboard }));
     // Budget dial over the list (Anywhere and Dates).
@@ -1331,18 +1342,20 @@ bodyEl.addEventListener("change", (e) => {
   if (state.card?.kind === "trip" && tripBuilder.onChange(e)) return;
   const t = e.target as HTMLInputElement;
   const key = t.dataset?.date;
-  if (!key) return;
-  const v = /^\d{4}-\d{2}-\d{2}$/.test(t.value) ? t.value : null;
-  if (key === "d") {
-    const cur = state.tabDates.dates;
-    if (!v) return setTabDates("dates", null);
-    const r = cur?.r && cur.r >= v ? cur.r : null;
-    setTabDates("dates", { d: v, r, flex: state.flex });
-  } else if (state.tabDates.dates) {
-    const cur = state.tabDates.dates;
-    setTabDates("dates", { ...cur, r: v && v >= cur.d ? v : null });
-  }
+  if (key !== "d" && key !== "r") return;
+  if (key === "r") commitReturn(t);
+  const next = nextTabDates(state.tabDates.dates, key, t.value, state.flex);
+  if (next !== undefined) setTabDates("dates", next);
 });
+// Return opens on the Depart month: an empty Return holds the Depart day while its picker is open.
+const departDay = () => state.tabDates.dates?.d ?? null;
+const returnField = (e: Event) => {
+  const t = e.target as HTMLInputElement | null;
+  return t?.dataset?.date === "r" ? t : null;
+};
+bodyEl.addEventListener("pointerdown", (e) => void (returnField(e) && primeReturn(returnField(e)!, departDay())), true);
+bodyEl.addEventListener("focusin", (e) => void (returnField(e) && primeReturn(returnField(e)!, departDay())));
+bodyEl.addEventListener("focusout", (e) => void (returnField(e) && unprimeReturn(returnField(e)!)));
 
 onVisitedChange(() => {
   repaint();

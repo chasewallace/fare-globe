@@ -355,7 +355,7 @@ function stateIndex(states: Map<string, Fare | null>, o?: IndexOptions): string 
  * Return is hidden for a whole month, which takes any return. In Window the two fields are From / To: a
  * complete trip leaving on or after From and back by To.
  */
-function dateSheet(f: DateFilter | null, pendingFlex: Flex): string {
+export function dateSheet(f: DateFilter | null, pendingFlex: Flex): string {
   const today = new Date();
   const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const min = iso(today);
@@ -414,7 +414,7 @@ export function cardHeader(title: string, sub: string, cc: string | null, closeA
           starredNow.has(cc) ? "★" : "☆"
         }</button>`
       : "";
-  return `<header class="card-head"><div class="titles"><h2>${esc(title)}</h2><div class="sub">${esc(sub)}</div></div>${starBtn}${visitedBtn}<button type="button" class="close" data-action="${closeAction}" aria-label="Close">×</button></header>`;
+  return `<header class="card-head"><div class="titles"><h2>${esc(title)}</h2><div class="sub">${esc(sub)}</div></div>${starBtn}${visitedBtn}<button type="button" class="close card-close" data-action="${closeAction}" aria-label="Close and go back to the list"><span class="cc-x" aria-hidden="true">×</span>Close</button></header>`;
 }
 
 function cheapestOf(fares: Fare[]): Fare | null {
