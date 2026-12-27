@@ -6,6 +6,7 @@ import { serviceWorkerPlugin } from "./ui/scripts/sw-plugin.ts";
 import { staticApiPlugin } from "./ui/scripts/api-plugin.ts";
 import { offlineIndexPlugin } from "./ui/scripts/offline-plugin.ts";
 import { inlineIconPlugin } from "./ui/scripts/icon-plugin.ts";
+import { vercelHeadersPlugin } from "./ui/scripts/headers-plugin.ts";
 
 export default defineConfig({
   root: "ui",
@@ -42,5 +43,7 @@ export default defineConfig({
     staticApiPlugin(fileURLToPath(new URL("./public/api", import.meta.url))),
     // After serviceWorkerPlugin, so offline-snapshot.json stays out of the precache list.
     offlineIndexPlugin(fileURLToPath(new URL("./public/api", import.meta.url))),
+    // `vite preview` sends vercel.json's headers, so the e2e suite runs with the security policy on.
+    vercelHeadersPlugin(fileURLToPath(new URL("./vercel.json", import.meta.url))),
   ],
 });
