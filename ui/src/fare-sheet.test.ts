@@ -80,7 +80,7 @@ describe("after a check", () => {
     expect((await check(fare(), { status: "none", checkedAt: new Date(now).toISOString() })).line).toMatch(/^No flights found · /);
     expect((await check(fare(), { status: "off" })).status).toContain("Live checks aren't set up");
     expect((await check(fare(), { status: "denied" })).button).toContain("Enter passcode");
-    expect((await check(fare(), { status: "limit", nextAt: Date.UTC(2027, 0, 14, 12) })).status).toContain("No live checks left until January 14");
+    expect((await check(fare(), { status: "limit", nextAt: Date.UTC(2027, 0, 14, 10, 30) })).status).toContain("No live checks left until January 14");
     expect((await check(fare(), { status: "error" })).status).toContain("Couldn't check. Price is from 2 days ago");
     const out = await check(fare(), null, true);
     expect([out.status.includes("Sign in to check live"), out.button.includes("sign-in")]).toEqual([true, true]);
