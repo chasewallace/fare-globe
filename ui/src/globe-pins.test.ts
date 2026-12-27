@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 // Pin order (C76), pins on the airport (C79) and the 22 pt tap on a city dot (C80).
 import { describe, expect, it } from "vitest";
 import { nearestDot, orderPills, where, type Pill } from "./globe";
