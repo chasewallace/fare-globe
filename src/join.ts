@@ -3,22 +3,21 @@
 // (STAY_DAYS; issue #11). The inbound must leave after the outbound arrives. Only real observed fares.
 import { HOME_CITIES } from "./config";
 import { ageTier, fareBeats } from "./freshness";
+import { arrivalDate as landingDay } from "./itinerary";
 import type { Fare } from "./types";
 
 const DAY_MS = 86_400_000;
 
 export const ageDays = (foundAt: string, now: number) => Math.max(0, Math.floor((now - Date.parse(foundAt)) / DAY_MS));
 
-const addDays = (date: string, n: number) => new Date(Date.parse(`${date}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);
 export const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS);
 
-/** Outbound arrival date (UTC). Unknown duration -> assume next day, so date order stays conservative. */
-export function arrivalDate(f: Fare): string {
-  if (f.departAt && f.durationToMin !== undefined && !isNaN(Date.parse(f.departAt))) {
-    return new Date(Date.parse(f.departAt) + f.durationToMin * 60_000).toISOString().slice(0, 10);
-  }
-  return addDays(f.departDate, 1);
-}
+/**
+ * The day the outbound lands, local clock (Audit 1, 4.4; Audit 4 C66): read from the link's itinerary.
+ * `duration_to` counts flying time only, so departure + duration was wrong on 782 of 1,733 fares. With no
+ * readable link: the next day for a nonstop, two days otherwise, so date order stays conservative.
+ */
+export const arrivalDate = (f: Fare): string => landingDay({ link: f.link, departDate: f.departDate, stops: f.stops });
 
 export interface LegIndex {
   outOW: Map<string, Fare[]>; // A -> one-ways home->A, price ascending

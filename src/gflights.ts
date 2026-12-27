@@ -34,6 +34,17 @@ export function googleFlightsLink(from: string, to: string, depart: string, ret:
   return `https://www.google.com/travel/flights?q=${encodeURIComponent(q)}`;
 }
 
+/** "WAS" (all of DC) is three airports to Google, never a place code it might read as another city. */
+export const DC_AIRPORTS = ["BWI", "DCA", "IAD"];
+const expand = (code: string) => (code === "WAS" ? DC_AIRPORTS : [code]);
+
+/** Several flights, each from one code to one code (a trip planner's legs). Multi-city unless it is one leg. */
+export function segmentsUrl(segs: { from: string; to: string; date: string }[]): string {
+  const legs = segs.map((s) => ({ from: expand(s.from), to: expand(s.to), date: s.date }));
+  return googleFlightsUrl(legs, legs.length === 1 ? "one-way" : "multi-city")
+    ?? `https://www.google.com/travel/flights?q=${encodeURIComponent(segs.length === 1 ? `One way flights from ${segs[0].from} to ${segs[0].to} on ${segs[0].date}` : `Multi-city flights ${segs.map((l) => `${l.from} to ${l.to} on ${l.date}`).join(", ")}`)}`;
+}
+
 /** Enough of a fare (internal or as the phone gets it) to link it. */
 export interface Linkable {
   link?: string | null;
@@ -47,14 +58,14 @@ export interface Linkable {
 export function ticketLegs(f: Linkable): GLeg[] {
   const it = parseItinerary(f.link);
   const out = it?.[0], back = it?.[1];
-  const legs: GLeg[] = [{ from: [out?.airports[0] ?? f.originAirport], to: [out?.airports.at(-1) ?? f.destAirport], date: f.depart }];
-  if (f.return) legs.push({ from: [back?.airports[0] ?? f.destAirport], to: [back?.airports.at(-1) ?? f.originAirport], date: f.return });
+  const legs: GLeg[] = [{ from: expand(out?.airports[0] ?? f.originAirport), to: expand(out?.airports.at(-1) ?? f.destAirport), date: f.depart }];
+  if (f.return) legs.push({ from: expand(back?.airports[0] ?? f.destAirport), to: expand(back?.airports.at(-1) ?? f.originAirport), date: f.return });
   return legs;
 }
 
 /** A round trip is "round-trip" only when the way home mirrors the way out; anything else is multi-city. */
 export const kindOf = (legs: GLeg[]): GKind =>
-  legs.length === 1 ? "one-way" : legs.length === 2 && legs[1].from[0] === legs[0].to[0] && legs[1].to[0] === legs[0].from[0] ? "round-trip" : "multi-city";
+  legs.length === 1 ? "one-way" : legs.length === 2 && legs[1].from.join() === legs[0].to.join() && legs[1].to.join() === legs[0].from.join() ? "round-trip" : "multi-city";
 
 /** Google Flights for one fare, or the fallback link when the builder can't write it. */
 export function fareGoogleUrl(f: Linkable): string {

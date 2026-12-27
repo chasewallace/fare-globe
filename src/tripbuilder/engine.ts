@@ -15,6 +15,8 @@
 // day or later ("self-transfer, overnight at X, hotel not included").
 import { fareBeats } from "../freshness";
 import { HOME_SEEDS, ROUTE_HOME, TRIP_ENGINE, TRIPS } from "../config";
+import { segmentsUrl } from "../gflights";
+import { parseItinerary } from "../itinerary";
 import { gfMultiCity, gfRoundTrip } from "../trips";
 import type {
   CachedLeg, CityCode, Country, FlexCell, FlexGrid, ISODate, Itinerary, LegSource, PlaceIndex, PricedLeg, RegionRow,
@@ -66,7 +68,9 @@ function originClockArrival(departAt: string, durationMin: number): ISODate | nu
  * Otherwise: same day when shorter than 8 h, next day when longer or unknown (the return half of a round trip,
  * whose duration the cache doesn't carry, counts as unknown), so connection checks stay conservative.
  */
-export function arrivalOf(depart: ISODate, departAt?: string, durationMin?: number): ISODate {
+export function arrivalOf(depart: ISODate, departAt?: string, durationMin?: number, landing?: string): ISODate {
+  // The link's own landing day wins (Audit 1 4.4, Audit 4 C66): duration_to counts flying time only.
+  if (landing && /^\d{4}-\d{2}-\d{2}/.test(landing)) return maxDate(landing.slice(0, 10), depart);
   const clock = departAt && durationMin !== undefined ? originClockArrival(departAt, durationMin) : null;
   if (clock) return maxDate(clock, depart);
   return durationMin !== undefined && durationMin < 480 ? depart : addDays(depart, 1);
@@ -82,29 +86,33 @@ interface Cand { fls: Fl[]; st: STDraft[]; frame: Frame["kind"]; seg: { entry: C
 
 const owFl = (l: CachedLeg): Fl => {
   const t: TDraft = { kind: "one-way", fare: l };
-  return { from: l.from, to: l.to, depart: l.depart, arrive: arrivalOf(l.depart, l.departAt, l.durationMin), fare: l, t, ret: false };
+  return { from: l.from, to: l.to, depart: l.depart, arrive: arrivalOf(l.depart, l.departAt, l.durationMin, parseItinerary(l.link)?.[0]?.arrives), fare: l, t, ret: false };
 };
 const rtFls = (l: CachedLeg): [Fl, Fl] => {
   const t: TDraft = { kind: "round-trip", fare: l };
+  const it = parseItinerary(l.link);
   return [
-    { from: l.from, to: l.to, depart: l.depart, arrive: arrivalOf(l.depart, l.departAt, l.durationMin), fare: l, t, ret: false },
-    { from: l.to, to: l.from, depart: l.return!, arrive: arrivalOf(l.return!), fare: l, t, ret: true },
+    { from: l.from, to: l.to, depart: l.depart, arrive: arrivalOf(l.depart, l.departAt, l.durationMin, it?.[0]?.arrives), fare: l, t, ret: false },
+    { from: l.to, to: l.from, depart: l.return!, arrive: arrivalOf(l.return!, undefined, undefined, it?.[1]?.arrives), fare: l, t, ret: true },
   ];
 };
 
 /** Two flights on separate tickets: may the second leave on the first one's arrival day? (§5.2, times known) */
 function sameDayOk(a: Fl, b: Fl): boolean {
-  if (a.ret || b.ret || !a.fare.departAt || a.fare.durationMin === undefined || !b.fare.departAt) return false;
-  const arr = Date.parse(a.fare.departAt) + a.fare.durationMin * 60_000;
-  const dep = Date.parse(b.fare.departAt);
+  if (a.ret || b.ret) return false;
+  // Both links read: a's landing and b's departure are local clock times in the same city (C66).
+  const la = parseItinerary(a.fare.link)?.[0], lb = parseItinerary(b.fare.link)?.[0];
+  const linked = la && lb ? [Date.parse(`${la.arrives}Z`), Date.parse(`${lb.departs}Z`)] : null;
+  if (!linked && (!a.fare.departAt || a.fare.durationMin === undefined || !b.fare.departAt)) return false;
+  const arr = linked ? linked[0] : Date.parse(a.fare.departAt!) + a.fare.durationMin! * 60_000;
+  const dep = linked ? linked[1] : Date.parse(b.fare.departAt!);
   if (isNaN(arr) || isNaN(dep)) return false;
   const differentAirports = !!a.fare.toAirport && !!b.fare.fromAirport && a.fare.toAirport !== b.fare.fromAirport;
   const needH = differentAirports ? 6 : 4; // treated as international (4 h) because hub countries aren't known here
   return dep - arr >= needH * 3_600_000;
 }
 
-const GF = "https://www.google.com/travel/flights?q=";
-const gfOneWay = (from: string, to: string, date: ISODate) => GF + encodeURIComponent(`One way flights from ${from} to ${to} on ${date}`);
+const gfOneWay = (from: string, to: string, date: ISODate) => segmentsUrl([{ from, to, date }]);
 const fromCode = (f: Fl) => (f.ret ? f.fare.toAirport : f.fare.fromAirport) ?? f.from;
 const toCode = (f: Fl) => (f.ret ? f.fare.fromAirport : f.fare.toAirport) ?? f.to;
 

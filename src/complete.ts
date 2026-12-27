@@ -21,7 +21,8 @@ import { distanceKm, type Geo } from "./geo";
 import { median } from "./history";
 import { byFitThenFresh } from "./freshness";
 import { bestFreshPair, type LegIndex } from "./join";
-import { gfMultiCity, gfRoundTrip, HOME_LABEL, type ApiFare, type TripCtx } from "./trips";
+import { tripGoogleUrl } from "./gflights";
+import { linkable, type ApiFare, type TripCtx } from "./trips";
 import type { Fare } from "./types";
 import type { CompleteTripInfo, TripKind } from "../ui/src/types";
 
@@ -54,7 +55,6 @@ export interface Cand {
 const fareKey = (f: Fare) => `${f.originAirport ?? f.originCity}-${f.destAirport ?? f.destCity}-${f.departDate}-${f.returnDate ?? ""}-${f.priceUsd}`;
 const dayOf = (iso: string) => iso.slice(0, 10);
 
-const homeAirport = (f: Fare) => f.originAirport ?? f.originCity;
 const pointOf = (geo: Geo, code: string | undefined, city: string) => (code && geo.point(code)) || geo.city(city) || undefined;
 
 export function roundTripCand(geo: Geo, cc: string, f: Fare): Cand {
@@ -155,10 +155,8 @@ export function oldestSeen(legs: { seenAt?: string }[]): string | undefined {
 /** A complete trip as a contract Fare: price = the whole trip, `trip` = its pieces. */
 export function tripFare(ctx: TripCtx, c: Cand, opts: { weak?: boolean } = {}): ApiFare {
   const legs = c.fares.map((f) => stripPiece(ctx.toApi(f)));
-  const [a, b] = c.fares;
-  const url = c.kind === "round-trip"
-    ? gfRoundTrip(homeAirport(a), a.destAirport ?? a.destCity, a.departDate, a.returnDate!)
-    : gfMultiCity([{ from: homeAirport(a), to: a.destAirport ?? a.destCity, date: a.departDate }, { from: b.originAirport ?? b.originCity, to: b.destAirport ?? b.destCity ?? HOME_LABEL, date: b.departDate }]);
+  // One builder (src/gflights.ts): the airports each ticket really flies, both dates, the right trip type (C59).
+  const url = tripGoogleUrl(c.fares.map(linkable));
   const first = legs[0];
   const out: ApiFare = {
     ...first,

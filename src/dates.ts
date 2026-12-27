@@ -9,7 +9,7 @@
 import { betterFare, tripOf, type Trip } from "./coverage";
 import type { Cand, TripKind } from "./complete";
 import type { Geo } from "./geo";
-import { gfRoundTrip, type ApiFare } from "./trips";
+import { fareLink, type ApiFare } from "./trips";
 import type { Fare } from "./types";
 
 export interface DateRow {
@@ -50,14 +50,9 @@ export function weekStart(date: string): string {
   return new Date(t - dow * DAY_MS).toISOString().slice(0, 10);
 }
 
-const GF_OW = "https://www.google.com/travel/flights?q=";
 export function deepLinkFor(f: Fare): string {
   if (f.link && f.link.startsWith("/")) return `https://www.aviasales.com${f.link}`;
-  const from = f.originAirport ?? f.originCity;
-  const to = f.destAirport ?? f.destCity;
-  return f.returnDate
-    ? gfRoundTrip(from, to, f.departDate, f.returnDate)
-    : GF_OW + encodeURIComponent(`One way flights from ${from} to ${to} on ${f.departDate}`);
+  return fareLink(f); // src/gflights.ts
 }
 
 export function dateRow(f: Fare): DateRow {

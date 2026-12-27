@@ -38,6 +38,8 @@ import { runPullInvocation, utcDay } from "../src/pipeline";
 import { scheduledRemaining } from "../src/planner";
 import { runFillPhase, saveCountryStatus } from "../src/search";
 import { createClient } from "./lib/tp";
+import { wrongPlaces, type Places } from "./lib/place-check";
+import geoJson from "../data/geo.json";
 import { sqliteD1 } from "./lib/sqlite-d1";
 import { NONDC } from "../src/config";
 import { runNonDc, type NonDcResult } from "../src/nondc";
@@ -275,6 +277,10 @@ export async function runExport(o: ExportOptions): Promise<ExportReport> {
     const ageDays = o.maxAgeDays != null && o.maxAgeDays > 0 ? Math.min(o.maxAgeDays, HIDE_DAYS) : HIDE_DAYS;
     const fares = await loadFares(d, today, new Date(t - ageDays * DAY_MS).toISOString());
     log(`freshness: trips built only from fares found in the last ${ageDays} days (${fares.length} fares)`);
+    // Wrong places (Audit 4 C67): name any place a fare uses that sits over 500 km outside its own country.
+    // data/geo.json already carries the fixes (scripts/build-geo.ts: overrides, then the city's coordinates).
+    const wrong = wrongPlaces(geoJson.places as unknown as Places, fares.flatMap((f) => [f.originAirport, f.destAirport, f.originCity, f.destCity].filter((c): c is string => !!c)));
+    for (const w of wrong) log(`wrong place: ${w.code} is ${w.km} km outside its country in data/geo.json; its pin falls back to its city where one is known`);
     const history = await loadHistory(d);
     const snap = buildSnapshot({ fares, geo, now: t, history });
     // Price history per route for the card (src/price-history.ts): public/api/history/CC.json.

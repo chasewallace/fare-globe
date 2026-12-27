@@ -4,11 +4,15 @@
 //   too-fast         flight time shorter than great-circle distance / 900 km/h + 45 min per stop
 //   past-date        departure before today, or return before departure
 //   bad-iata         origin/destination (city or airport) not a known 3-letter IATA code
+//   link-mismatch    the fare's own Aviasales link flies another day out, day home or airport than the fare says
+//                    (Audit 1 4.3, Audit 4 P0.7). A link that can't be read is left alone; a stop count that
+//                    disagrees is not a reason (a mid-trip island hop under 120 km looks like a transfer).
 import { DOMESTIC_COUNTRIES, HOME_CITIES, HOPS } from "./config";
 import { distanceKm, type Geo } from "./geo";
+import { parseItinerary } from "./itinerary";
 import type { Fare } from "./types";
 
-export type RejectReason = "under-min-price" | "too-fast" | "past-date" | "bad-iata";
+export type RejectReason = "under-min-price" | "too-fast" | "past-date" | "bad-iata" | "link-mismatch";
 
 export const MIN_INTL_PRICE_USD = 50;
 export const MAX_SPEED_KMH = 900;
@@ -27,6 +31,10 @@ export function rejectReason(f: Fare, geo: Geo, now: number): RejectReason | nul
   const today = new Date(now).toISOString().slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(f.departDate) || f.departDate < today) return "past-date";
   if (f.returnDate !== null && (!/^\d{4}-\d{2}-\d{2}$/.test(f.returnDate) || f.returnDate < f.departDate)) return "past-date";
+
+  const [out, back] = parseItinerary(f.link) ?? [];
+  if (out && (out.departs.slice(0, 10) !== f.departDate || (back?.departs.slice(0, 10) ?? null) !== f.returnDate ||
+    (f.originAirport && out.airports[0] !== f.originAirport) || (f.destAirport && out.airports.at(-1) !== f.destAirport))) return "link-mismatch";
 
   const from = geo.city(f.originAirport ?? f.originCity);
   const to = geo.city(f.destAirport ?? f.destCity);
