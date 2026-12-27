@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { moreTripRow, stateHtml } from "./state-views";
 import type { Fare, StatesResponse } from "./types";
+import { decodeTfs } from "../../test/helpers/tfs";
 
 const fare = (over: Partial<Fare>): Fare =>
   ({
@@ -56,7 +57,7 @@ describe('state card "More round trips": every row is actionable', () => {
   it("links point at that row's own trip, not the card's cheapest one", () => {
     const dalRow = card().querySelector<HTMLElement>('.more-trip[data-dest="DAL"]')!;
     expect(dalRow.querySelector<HTMLAnchorElement>(".ta-check")!.href).toContain("aviasales.com/search/WAS0302DFW07021");
-    const gf = decodeURIComponent(dalRow.querySelector<HTMLAnchorElement>(".ta-compare")!.href);
+    const gf = JSON.stringify(decodeTfs(dalRow.querySelector<HTMLAnchorElement>(".ta-compare")!.href));
     expect(gf).toContain("DAL");
     expect(gf).toContain("2027-02-03");
     expect(gf).not.toContain("IAH");

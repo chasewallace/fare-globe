@@ -46,10 +46,6 @@ export const FLAGS = {
   // Live check on every list row (ui/src/when.ts): the fare's age and a "Check live" link that opens a new live
   // search for the same trip and dates. Off by default; ?flags=liveCheck
   liveCheck: true,
-  // RETIRED (Audit 4 C48): api/verify.ts is deleted and nothing answers /api/verify; live checks are
-  // POST /api/live (api/live.ts, docs/live-checks.md). This key stays only until ui/src/verify-live.ts and its
-  // callers in main.ts, views.ts and the planner go (Screens' files); then delete it. Keep it false.
-  verifyLive: false,
   // Trip postcard (ui/src/postcard/): "Share as postcard" on a country card makes a 1080x1350 picture of the
   // fare (globe with the route, city, whole-trip price, dates, seen-when) for the share sheet. On by default.
   postcard: true,

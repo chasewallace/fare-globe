@@ -303,6 +303,7 @@ body.card-open .legend {
 
 /* Globe overlays: pills, origin, route nodes, edge chip */
 .pill {
+  position: relative;
   pointer-events: auto;
   display: flex;
   align-items: center;
@@ -325,6 +326,33 @@ body.card-open .legend {
   box-shadow: inset 0 0 0 1.5px var(--stale), var(--shadow-pin);
   outline: 1.5px dashed var(--stale);
   outline-offset: -1.5px;
+}
+/* +N: how many priced places this pin covers (C76). A tap on it zooms in. */
+.pill .more {
+  margin-left: 2px;
+  padding: 0 5px;
+  border-radius: 8px;
+  color: var(--text-secondary);
+  box-shadow: inset 0 0 0 1px var(--hairline-strong);
+  font-size: 11px;
+}
+.pill .more[hidden] {
+  display: none;
+}
+/* A pin moved off its place keeps a short line back to it (A3 2.5), drawn from --dx / --dy. */
+.pill .leader {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: hypot(var(--dx, 0px), var(--dy, 0px));
+  height: 1px;
+  background: var(--pin-line);
+  transform-origin: 0 0;
+  transform: rotate(atan2(calc(-1 * var(--dy, 0px)), calc(-1 * var(--dx, 0px))));
+  pointer-events: none;
+}
+.pill.no-price .nm {
+  margin-right: 0;
 }
 .pill .dot {
   width: 6px;

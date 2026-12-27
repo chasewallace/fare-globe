@@ -4,30 +4,8 @@
 // flight code, and never go near airportsFor(), fares or geo.json.
 import { esc } from "./dom";
 
-// TODO(merge): import from ../../src/rail — Data writes src/rail.ts with exactly this code (Audit 4, Appendix B).
-// It isn't on this branch yet, so here is the same code, byte for byte, until the merge swaps this block for:
-//   export { STATIONS, amtrakUrl } from "../../src/rail";
-// ---- Appendix B: src/rail.ts ------------------------------------------------------------------------------
-export const STATIONS = [
-  { code: "NYP", city: "New York", state: "NY" }, { code: "PHL", city: "Philadelphia", state: "PA" },
-  { code: "BOS", city: "Boston", state: "MA" }, { code: "BAL", city: "Baltimore", state: "MD" },
-  { code: "BWI", city: "BWI Airport", state: "MD" }, { code: "WIL", city: "Wilmington", state: "DE" },
-  { code: "NWK", city: "Newark", state: "NJ" }, { code: "MET", city: "Metropark", state: "NJ" },
-  { code: "STM", city: "Stamford", state: "CT" }, { code: "NHV", city: "New Haven", state: "CT" },
-  { code: "PVD", city: "Providence", state: "RI" }, { code: "RVR", city: "Richmond", state: "VA" },
-  { code: "NFK", city: "Norfolk", state: "VA" }, { code: "RGH", city: "Raleigh", state: "NC" },
-  { code: "CLT", city: "Charlotte", state: "NC" }, { code: "HAR", city: "Harrisburg", state: "PA" },
-] as const;
-
-/** Amtrak's own pre-filled search. One direction, one traveler: the page ignores a second date and a passenger count. */
-export function amtrakUrl(from: string, to: string, date: string): string | null {
-  const known = (c: string) => c === "WAS" || STATIONS.some((s) => s.code === c);
-  if (from === to || !known(from) || !known(to) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
-  const list = (v: string) => JSON.stringify([v]);
-  return `https://www.amtrak.com/tickets/departure.html?${new URLSearchParams({
-    service_date: list(date), from_ticketing_stop_time_id: list(from), to_ticketing_stop_time_id: list(to) })}`;
-}
-// ---- end of Appendix B ------------------------------------------------------------------------------------
+import { amtrakUrl, STATIONS } from "../../src/rail";
+export { STATIONS, amtrakUrl } from "../../src/rail";
 
 export type Station = (typeof STATIONS)[number];
 /** The ten states whose cards get `By train` rows, in Amtrak's order up the corridor and down to the Carolinas. */

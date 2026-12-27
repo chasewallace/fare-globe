@@ -36,6 +36,8 @@ export interface Pill {
   rank: number; // lower = more important: the cheapest first, then C22's order
   dx?: number;
   dy?: number;
+  /** 3 to 6 days old: the pin gets the dashed `stale` look (C18). Over 7 days never becomes a pin. */
+  stale?: boolean;
 }
 
 export interface RouteArc {
@@ -585,15 +587,15 @@ export class GlobeView {
         this.pillEls.set(p.cc, el);
       }
       el.dataset.cc = p.cc;
-      el.className = `pill pill-${p.kind}`;
+      el.className = `pill pill-${p.kind}${p.stale ? " stale" : ""}${p.price ? "" : " no-price"}`;
       el.style.setProperty("--dot", p.color);
       el.style.setProperty("--dx", `${p.dx ?? 0}px`);
       el.style.setProperty("--dy", `${p.dy ?? 0}px`);
-      el.setAttribute("aria-label", `${p.name}, ${p.price}${p.note ? ` ${p.note}` : ""}`);
+      el.setAttribute("aria-label", p.price ? `${p.name}, ${p.price}${p.note ? ` ${p.note}` : ""}` : p.name); // C29: a picked place with no price shows its code alone
       const leader = p.dx || p.dy ? `<span class="leader" aria-hidden="true"></span>` : "";
-      el.innerHTML = `${leader}<span class="dot"></span><span class="nm"></span><span class="pr"></span>${p.note ? `<span class="nt"></span>` : ""}<span class="more" hidden></span>`;
+      el.innerHTML = `${leader}<span class="dot"></span><span class="nm"></span>${p.price ? `<span class="pr"></span>` : ""}${p.note ? `<span class="nt"></span>` : ""}<span class="more" hidden></span>`;
       el.querySelector(".nm")!.textContent = p.name;
-      el.querySelector(".pr")!.textContent = p.price;
+      if (p.price) el.querySelector(".pr")!.textContent = p.price;
       if (p.note) el.querySelector(".nt")!.textContent = p.note;
       if (p.kind === "deal" && !this.seenDeal.has(p.cc)) {
         this.seenDeal.add(p.cc);

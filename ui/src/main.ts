@@ -1040,6 +1040,8 @@ function flyToCountry(cc: string, fly = true) {
       : null,
   );
   if (!fly) return;
+  // C87: with a route, both ends in view up to 120 degrees apart, else the destination centred
+  if (fare && !NOT_A_DESTINATION.has(cc)) return void globe.frameRoute([lat, lng]);
   globe.flyTo(lat, lng, Math.max(globe.altitudeForRadius(200), Math.min(globe.g.pointOfView().altitude, globe.defaultAltitude())));
 }
 
@@ -1048,7 +1050,7 @@ function closeCard() {
   if (!c) return;
   if (c.kind === "game") {
     landfall.hide();
-    sheet.setHalfHeight(400); // undo Landfall's own height (the only caller, C104)
+    sheet.setHalfHeight(null); // undo Landfall's own height (the only caller, C104)
   }
   state.card = null;
   state.cardDates = null; // a trip's own dates end with its card
@@ -1058,7 +1060,7 @@ function closeCard() {
   sheet.snap("half");
   repaint();
   updatePills();
-  if (state.savedPov) globe.flyTo(state.savedPov.lat, state.savedPov.lng, state.savedPov.altitude);
+  if (state.savedPov) globe.flyBack(state.savedPov); // C86: 320 ms back
   state.savedPov = null;
 }
 

@@ -4,6 +4,7 @@ import type { DatesFile } from "./dates";
 import type { Fare } from "./types";
 import { FLAGS, homeHtml, rowHtml } from "./views";
 import { activeMonth, countriesInMonth, liveSearchUrl, monthChipsHtml, monthFilter, monthLabel, rowLiveHtml, upcomingMonths } from "./when";
+import { decodeTfs } from "../../test/helpers/tfs";
 
 const fare = (over: Partial<Fare> = {}): Fare =>
   ({
@@ -67,14 +68,12 @@ describe("month chips", () => {
 describe("live check", () => {
   it("a round trip opens the same airports and dates on Google Flights", () => {
     const url = liveSearchUrl(fare())!;
-    expect(url.startsWith("https://www.google.com/travel/flights?q=")).toBe(true);
-    const q = decodeURIComponent(url.split("q=")[1]);
-    expect(q).toBe("Flights from IAD to LIS on 2027-02-03 through 2027-02-12");
+    expect(url.startsWith("https://www.google.com/travel/flights/search?tfs=")).toBe(true);
+    expect(decodeTfs(url)).toEqual({ kind: 1, legs: [{ date: "2027-02-03", from: ["IAD"], to: ["LIS"] }, { date: "2027-02-12", from: ["LIS"], to: ["IAD"] }] });
   });
 
   it("2 tickets open one multi-city search with both tickets' dates", () => {
-    const q = decodeURIComponent(liveSearchUrl(twoTickets)!.split("q=")[1]);
-    expect(q).toBe("Multi-city flights IAD to LIS on 2027-02-03, LIS to DCA on 2027-02-12");
+    expect(decodeTfs(liveSearchUrl(twoTickets)!)).toEqual({ kind: 3, legs: [{ date: "2027-02-03", from: ["IAD"], to: ["LIS"] }, { date: "2027-02-12", from: ["LIS"], to: ["DCA"] }] });
   });
 
   it("no link without a way home (never a one-way search)", () => {
