@@ -213,7 +213,7 @@
 :root {
   --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", sans-serif;
   --font-mono: "SF Mono", ui-monospace, "JetBrains Mono", Menlo, monospace;
-  --safe-top: max(env(safe-area-inset-top, 0px), 20px);
+  --safe-top: max(var(--sat, 0px), 20px); /* --sat is env(safe-area-inset-top), measured once in main.ts */
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --tap: 44px;
   --cta: 48px;
