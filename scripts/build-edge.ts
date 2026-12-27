@@ -22,6 +22,8 @@ import { jobPhase, type EdgeJob, type EdgePhase } from "../src/edge/jobs";
 import { planEdgeQueue, type PlanOptions } from "../src/edge/plan";
 import { utcDay } from "../src/edge/pull";
 import { createGeo } from "../src/geo";
+import { upsertFares } from "../src/db";
+import { LIVE_ANSWERS_SQL, liveFares, liveSince, type LiveAnswerRow } from "../src/live-fares";
 import { d1Rest, diffTable, dumpTable, insertStatements, splitStatements, sqlLiteral, type D1Rest } from "./lib/d1-rest";
 import { runAlerts, type AlertRunReport } from "./alerts";
 import { runExport } from "./export-snapshot";
@@ -154,6 +156,15 @@ export async function buildEdge(o: BuildEdgeOptions): Promise<BuildEdgeReport> {
   const ing = await ingestRawPulls(local, geo, raws);
   log(`ingest: ${ing.pulls} answers, ${ing.ok} ok, ${ing.calls} calls, ${ing.fares} fares${ing.truncated ? `, ${ing.truncated} full pages` : ""}${ing.errors.length ? `, ${ing.errors.length} errors` : ""}`);
   for (const e of ing.errors.slice(0, 5)) log(`  error: ${e}`);
+  // 3b. Live answers become fares (Audit 4 C36): asked of D1 itself, never copied (C56).
+  try {
+    const answers = await rest.query<LiveAnswerRow>(LIVE_ANSWERS_SQL, [liveSince(now())]);
+    const live = liveFares(answers, geo, now());
+    if (live.length) await upsertFares(local, live);
+    log(`live answers: ${answers.length} kept, ${live.length} fares filed`);
+  } catch (e) {
+    log(`live answers skipped: ${(e as Error).message.slice(0, 120)}`);
+  }
   local.raw.close();
 
   // 4. Export (prunes, vacuums and closes its own connection).

@@ -1,5 +1,6 @@
-/** nondc = a fare from an origin outside DC (src/nondc.ts); only ever a piece of a whole DC trip, never shown alone. */
-export type FareSource = "out_seed" | "in_seed" | "out_catchall" | "in_catchall" | "route" | "nondc";
+/** nondc = a fare from an origin outside DC (src/nondc.ts); only ever a piece of a whole DC trip, never shown alone.
+ *  live = a `list` answer from a live check (api/live.ts), filed by the build (src/live-fares.ts, Audit 4 C36). */
+export type FareSource = "out_seed" | "in_seed" | "out_catchall" | "in_catchall" | "route" | "nondc" | "live";
 
 /** One cached fare, priced in USD, tagged with the market it was requested under. */
 export interface Fare {
