@@ -49,9 +49,15 @@ const savedFiles = (page: Page) => page.evaluate(async () => {
 /** Signed in, whole snapshot saved, opened once more through the service worker. */
 async function installed(page: Page) {
   await openApp(page, "?_vercel_jwt=1");
-  await page.evaluate(async () => { await navigator.serviceWorker.ready; for (let i = 0; i < 200 && !(await caches.match("/__offline/complete")); i++) await new Promise((r) => setTimeout(r, 200)); });
+  const waited = await page.evaluate(async () => { await navigator.serviceWorker.ready; let i = 0; for (; i < 200 && !(await caches.match("/__offline/complete")); i++) await new Promise((r) => setTimeout(r, 200)); return i; });
   await openApp(page);
-  return savedFiles(page);
+  const n = await savedFiles(page);
+  if (n < 700) // what the caches hold, for a browser where this fails (WebKit on CI, Dec 27)
+    console.log("[login-wall diag]", JSON.stringify({ waited, n, caches: await page.evaluate(async () => Promise.all((await caches.keys()).map(async (k) => {
+      const keys = (await (await caches.open(k)).keys()).map((r) => new URL(r.url).pathname);
+      return { k, total: keys.length, api: keys.filter((p) => p.startsWith("/api/")).length, complete: keys.includes("/__offline/complete"), sample: keys.slice(0, 4) };
+    }))) }));
+  return n;
 }
 
 for (const mode of ["302", "401", "403"])

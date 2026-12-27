@@ -84,6 +84,9 @@ test.describe("globe", () => {
     test.skip(!(await hasWebGL(page)), "no WebGL in this WebKit build");
     const base = await globePixels(page);
     expect(base.distinct, "the map shows before the loss").toBeGreaterThan(4);
+    // Pins are laid out a beat after the map shows (later in WebKit): count them once they've settled
+    await expect.poll(() => page.locator(".pill").count(), { timeout: 15_000 }).toBeGreaterThan(0);
+    await page.waitForTimeout(1000);
     const pillsBefore = await page.locator(".pill").count();
     const canvasesBefore = await page.locator("#globe canvas").count();
     const outcome = await page.evaluate(async () => {
