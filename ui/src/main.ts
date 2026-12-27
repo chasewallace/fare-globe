@@ -683,7 +683,11 @@ function render() {
       fixtures: usingFixtures(),
     }));
     // Entry chips (Landfall, Countries per dollar) under the source line on the Anywhere list.
-    if (state.view === "anywhere") bodyEl.querySelector(".meta")?.insertAdjacentHTML("afterend", exploreHtml({ landfall: FLAGS.landfall ? landfall.chipText() : null, daysOff: FLAGS.daysOff, leaderboard: FLAGS.leaderboard }));
+    // A2 3.9: one `More ways to pick` row at the end of the list (Landfall, Fewest days off, Countries per dollar).
+    if (state.view === "anywhere") {
+      const more = exploreHtml({ landfall: FLAGS.landfall ? landfall.chipText() : null, daysOff: FLAGS.daysOff, leaderboard: FLAGS.leaderboard });
+      if (more) bodyEl.insertAdjacentHTML("beforeend", `<section class="more-ways"><div class="caption">More ways to pick</div>${more}</section>`);
+    }
     // Budget dial over the list (Anywhere and Dates).
     if (FLAGS.budget && state.view !== "country") {
       bodyEl.querySelector(":scope > .rank-list")?.insertAdjacentHTML("beforebegin", dialHtml(dialPrices(), state.filters.maxPrice, () => "var(--link)"));

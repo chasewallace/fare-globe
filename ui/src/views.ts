@@ -27,7 +27,7 @@ import type { DateFilter, Flex } from "./dates";
 import type { CountryResponse, Coverage, Fare, GlobeResponse, Option, Structure } from "./types";
 import { isVisited } from "./visited";
 import { US_STATES, usStateName } from "../../src/us-states";
-import { activeMonth, monthChipsHtml, rowLiveHtml, type MonthChip } from "./when";
+import { activeMonth, monthChipsHtml, type MonthChip } from "./when";
 import { ageHtml, dayText, seenAtOf, showable, updatedText, type Aged } from "./age";
 import { fareRowPrice, fareSheetHtml, tripOf } from "./fare-sheet";
 import { etDay } from "./et-day";
@@ -238,9 +238,10 @@ export function rowHtml(f: Fare, rank: number | null, metric = ""): string {
   const target = f.state ? `data-action="state" data-st="${esc(f.state)}"` : `data-action="open" data-cc="${esc(f.countryCode)}"`;
   // liveCheck: the fare's age on the row, and a live search for the same trip and dates under it (a link
   // can't sit inside the row's button, so it follows it in the same list item).
-  const live = FLAGS.liveCheck ? rowLiveHtml(f) : { age: "", link: "" };
+  // The row's age sits under its price (A1 2.6). `Check live` is the in-app check on the card now (C57), so the
+  // row no longer carries an outside "Check live" link (FLAGS.liveCheck's old row link).
   const age = ageHtml(f);
-  return `<li${live.link ? ` class="has-live"` : ""}><button type="button" class="row" ${target}>
+  return `<li><button type="button" class="row" ${target}>
     <span class="rank">${rank ?? "·"}</span>
     <span class="main"><span class="name">${esc(f.state ? usStateName(f.state) : countryName(f.countryCode))}</span><span class="sub">${tags
       .filter((t) => t.kind === "deal")
@@ -248,9 +249,9 @@ export function rowHtml(f: Fare, rank: number | null, metric = ""): string {
       .join("")}<span>${sub}</span>${tags
       .filter((t) => t.kind !== "deal")
       .map((t) => `<span class="tag tag-${t.kind}">${esc(t.text)}</span>`)
-      .join("")}${ticketsTag(f)}${weakTag(f)}${live.age}${metric ? `<span class="metric">${esc(metric)}</span>` : ""}</span></span>
+      .join("")}${ticketsTag(f)}${weakTag(f)}${metric ? `<span class="metric">${esc(metric)}</span>` : ""}</span></span>
     <span class="right"><span class="price">${esc(formatPrice(f.price))}</span>${age}</span>
-  </button>${live.link}</li>`;
+  </button></li>`;
 }
 
 /** The one rare-find row above the ranked list: set apart, no rank number. */
