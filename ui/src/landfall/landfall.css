@@ -276,3 +276,11 @@
   font-weight: 700;
   color: var(--text-on-primary);
 }
+
+/* Audit 1, 5.2: Next sits beside the score, so it's on screen at every size. */
+.lf-result .lf-next {
+  width: auto;
+  flex: none;
+  margin: 0 0 0 auto;
+  padding: 0 22px;
+}

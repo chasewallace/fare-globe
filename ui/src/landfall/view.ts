@@ -1,5 +1,6 @@
 // Landfall sheet HTML. Pure: takes the game model, returns a string; main.ts wires the data-action buttons.
 // Fares shown here are the country's real complete trip from DC (the same one the globe shows), never a guess.
+import { ageHtml, showable } from "../age";
 import { countryName } from "../countries";
 import { esc } from "../dom";
 import { formatDateRange, formatPrice } from "../format";
@@ -69,10 +70,11 @@ function promptHtml(r: Round, i: number): string {
 export function flyHtml(cc: string, fare: Fare | null): string {
   const name = countryName(cc);
   if (!fare) return `<div class="lf-fly muted">No whole trip from DC to ${esc(name)} seen yet.</div>`;
+  if (!showable(fare)) return `<div class="lf-fly muted">No price to ${esc(name)} seen in 7 days.</div>`; // C16
   const tickets = fare.trip?.kind === "two-one-ways" ? " · 2 tickets" : "";
   return `<button type="button" class="lf-fly" data-action="open" data-cc="${esc(cc)}">
     <span class="lf-fly-main">Fly there: <b>${esc(formatPrice(fare.price))}</b> whole trip from DC</span>
-    <span class="lf-fly-sub">${esc(fare.destCityName)} · ${esc(formatDateRange(fare.depart, fare.return))}${tickets}</span>
+    <span class="lf-fly-sub">${esc(fare.destCityName)} · ${esc(formatDateRange(fare.depart, fare.return))}${tickets} · ${ageHtml(fare)}</span>
     <span class="lf-chev" aria-hidden="true">›</span></button>`;
 }
 
@@ -96,10 +98,10 @@ function roundHtml(m: LandfallModel): string {
   const fact = r.kind === "antipode" ? antipodeFact(r, m) : `${esc(place(r.city))}.`;
   return `${promptHtml(r, i)}
     <div class="lf-result"><span class="lf-tile" aria-hidden="true">${tileFor(g.km)}</span>
-      <div><div class="lf-km">${g.km < 1 ? "Spot on" : `${esc(formatKm(g.km))} off`}</div><div class="lf-pts">+${pts(g.points)} points</div></div></div>
+      <div><div class="lf-km">${g.km < 1 ? "Spot on" : `${esc(formatKm(g.km))} off`}</div><div class="lf-pts">+${pts(g.points)} points</div></div>
+      <button type="button" class="lf-btn primary lf-next" data-action="lf-next">${last ? "See your score" : "Next"}</button></div>
     <div class="lf-fact">${fact}</div>
-    ${flyHtml(r.city.cc, m.fareFor(r.city.cc))}
-    <button type="button" class="lf-btn primary" data-action="lf-next">${last ? "See your score" : "Next"}</button>`;
+    ${flyHtml(r.city.cc, m.fareFor(r.city.cc))}`;
 }
 
 function untilText(ms: number): string {

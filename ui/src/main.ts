@@ -10,7 +10,7 @@ import { ANTIPODE } from "./antipode";
 import { loadProgress } from "./progress/load";
 import { progressHtml, progressView } from "./progress/view";
 import { api, onModeChange, usingFixtures } from "./api";
-import { countryName, countryShort, NOT_A_DESTINATION, toIso2 } from "./countries";
+import { countryInfo, countryName, countryShort, NOT_A_DESTINATION, toIso2 } from "./countries";
 import { $, esc } from "./dom";
 import { fetchedText, formatPrice } from "./format";
 import { countryAt, loadPlaces, loadWorld, nearestCountry, ORIGIN, placeSync, type World } from "./geo";
@@ -181,6 +181,8 @@ const state = {
   placeOpen: false,
   /** the dock's search field: places whose name has these letters */
   query: "",
+  /** the DC airports picked in the top bar; all three by default (Audit 2, 4.4) */
+  origins: readOrigins(safeStorage()),
 };
 /** Dates in effect right now: an open trip's own dates, else the current tab's. */
 function dates(): DateFilter | null {
@@ -366,7 +368,7 @@ async function loadMonths() {
  */
 const live = new LiveChecker(safeStorage(), postLive(walled));
 const signedOut = () => !!document.querySelector("#signin-bar:not([hidden])");
-setLiveCtx({ checker: live, signedOut, online: () => navigator.onLine, pickedOut: new Map(), pickedHome: new Map() });
+setLiveCtx({ checker: live, signedOut, online: () => navigator.onLine, pickedOut: new Map(), pickedHome: new Map(), origins: () => state.origins });
 function setUpLive() {
   capturePasscode(location.hash, safeStorage(), () => history.replaceState(null, "", location.pathname + location.search));
 }
@@ -550,7 +552,7 @@ function pinnedFares(): { cc: string; f: Fare }[] {
   const budget = budgetNow();
   const rare = (f: Fare) => FLAGS.rareFind && (isRareFind(f) || (FLAGS.deals && isDeal(f.pctBelowUsual)));
   const all = [...shown()]
-    .filter(([cc, s]) => s.fare && showable(s.fare, now) && !NOT_A_DESTINATION.has(cc) && world!.shapes.has(cc) && within(s.fare.price, budget) && fitsPlace(state.filters, { countries: [cc] }))
+    .filter(([cc, s]) => s.fare && showable(s.fare, now) && fitsOrigin(s.fare) && !NOT_A_DESTINATION.has(cc) && world!.shapes.has(cc) && within(s.fare.price, budget) && fitsPlace(state.filters, { countries: [cc] }))
     .map(([cc, s]) => ({ cc, f: s.fare! }));
   const low = all.reduce<number>((m, x) => Math.min(m, x.f.price), Infinity);
   return all.sort((a, b) => Number(rare(b.f)) - Number(rare(a.f)) || Number(b.f.price === low) - Number(a.f.price === low) || byFitThenFresh(a.f, b.f, now)).slice(0, 60);
@@ -693,12 +695,14 @@ function render() {
     bodyEl.innerHTML = stateHtml({ st: c.st, doc: state.statesDoc, shown: statesShown().get(c.st) ?? null, filter: dates(), loading: state.statesLoading });
   } else if (c.kind === "game") {
     bodyEl.innerHTML = landfall.html();
+    requestAnimationFrame(fitGameSheet);
   } else if (c.kind === "trip") {
     bodyEl.innerHTML = `<div class="tb">${tripBuilder.html()}</div>`;
   } else {
     bodyEl.innerHTML = antipodeHtml(c);
   }
   document.body.classList.toggle("card-open", !!c);
+  renderTop();
   renderChip();
   renderLegend();
   fixtureChip.classList.toggle("hidden", !usingFixtures());
@@ -738,7 +742,7 @@ function listFaresFor(flt: Filters, opts: { old?: boolean } = {}): Fare[] {
   const all = !statesOn() || !state.statesDoc ? ranked : mergeByPrice(ranked, stateListFares(statesShown(flt)));
   const q = state.query.trim().toLowerCase();
   const named = (f: Fare) => !q || (f.state ? usStateName(f.state) : countryName(f.countryCode)).toLowerCase().includes(q) || (f.destCityName ?? "").toLowerCase().includes(q);
-  return all.filter((f) => (opts.old || showable(f, now)) && fitsPlace(flt, { state: f.state, countries: rowCountries(f) }) && fitsStops(f.stops, state.stops) && named(f));
+  return all.filter((f) => (opts.old || showable(f, now)) && fitsPlace(flt, { state: f.state, countries: rowCountries(f) }) && fitsStops(f.stops, state.stops) && fitsOrigin(f) && named(f));
 }
 
 /** The list in the chosen order. Rows with no number (an airport we can't place) go last. */
@@ -917,7 +921,6 @@ async function openCountry(cc: string, opts: { fly?: boolean; dates?: DateFilter
     moreOpen: false,
   };
   state.card = { kind: "country", ...model };
-  sheet.setHalfHeight(496);
   render();
   sheet.snap("half");
   repaint();
@@ -950,7 +953,6 @@ async function openAntipode() {
   state.cardDates = null;
   state.card = { kind: "antipode", loading: true, asOf: state.globe?.asOf ?? null, perth: null, closest: null, ladder: [] };
   globe.setRoute({ arcs: [{ from: [ORIGIN.lat, ORIGIN.lng], to: [ANTIPODE.lat, ANTIPODE.lng], style: "dotted" }], ground: [], nodes: [] });
-  sheet.setHalfHeight(400);
   render();
   sheet.snap("half");
   repaint();
@@ -990,7 +992,6 @@ function openState(st: string) {
   if (!state.card) state.savedPov = globe.g.pointOfView();
   state.cardDates = null;
   state.card = { kind: "state", st };
-  sheet.setHalfHeight(496);
   render();
   sheet.snap("half");
   repaint();
@@ -1038,12 +1039,14 @@ function flyToCountry(cc: string, fly = true) {
 function closeCard() {
   const c = state.card;
   if (!c) return;
-  if (c.kind === "game") landfall.hide();
+  if (c.kind === "game") {
+    landfall.hide();
+    sheet.setHalfHeight(400); // undo Landfall's own height (the only caller, C104)
+  }
   state.card = null;
   state.cardDates = null; // a trip's own dates end with its card
   relist();
   globe.setRoute(null);
-  sheet.setHalfHeight(400);
   render();
   sheet.snap("half");
   repaint();
@@ -1053,6 +1056,17 @@ function closeCard() {
 }
 
 // ---- Landfall, the daily geography game (FLAGS.landfall) ------------------------------------------
+/** Audit 1, 5.2: size Landfall's sheet to what it shows, so Next is always on screen. The day over: full if it needs it. */
+function fitGameSheet() {
+  if (state.card?.kind !== "game") return;
+  const last = bodyEl.lastElementChild;
+  if (!last) return;
+  const need = Math.ceil(last.getBoundingClientRect().bottom - sheet.el.getBoundingClientRect().top + bodyEl.scrollTop) + 12;
+  if (!(need > 0)) return;
+  const finished = !bodyEl.querySelector("[data-action=lf-lock],[data-action=lf-next]");
+  sheet.setHalfHeight(need); // C104: Landfall is the only caller left
+  sheet.snap(finished && need > sheet.heightOf("half") ? "full" : "half");
+}
 const landfall = createLandfall({
   storage: safeStorage,
   render: () => state.card?.kind === "game" && render(),
@@ -1087,7 +1101,6 @@ function openLandfall() {
   else globe.setRoute(null);
   state.cardDates = null;
   state.card = { kind: "game" };
-  sheet.setHalfHeight(340);
   sheet.snap("half");
   repaint();
   updatePills();
@@ -1098,10 +1111,7 @@ function openLandfall() {
 // ---- trip builder (FLAGS.tripBuilder) ------------------------------------------------
 const tripBuilder = new TripBuilder({
   body: bodyEl,
-  sheet: (px, detent) => {
-    sheet.setHalfHeight(px);
-    sheet.snap(detent);
-  },
+  sheet: (_px, detent) => sheet.snap(detent), // C92, C104: heights live in sheet.ts; only Landfall sets one
   open: () => state.card?.kind === "trip",
   route: (r, fit) => {
     if (r && state.card?.kind !== "trip") return;
@@ -1436,6 +1446,114 @@ window.addEventListener("keydown", (e) => {
   if (state.card) closeCard();
 });
 
+// ---- top bar (Audit 2, 4.4): origins, trip type, layers; on a fare, ← Globe and the route -----------------
+const DC3 = ["BWI", "DCA", "IAD"];
+/** Hoisted: state reads it before DC3 exists, so it keeps its own list. */
+function readOrigins(store: Storage | null): string[] {
+  const all = ["BWI", "DCA", "IAD"];
+  try {
+    const v = JSON.parse(store?.getItem("antipode.origins") ?? "null");
+    const ok = Array.isArray(v) ? all.filter((c) => v.includes(c)) : [];
+    return ok.length ? ok : all;
+  } catch {
+    return all;
+  }
+}
+/** A trip from an airport you've picked (a 2-ticket trip leaves from its first ticket's). */
+const fitsOrigin = (f: Fare) => state.origins.length === 3 || !f.originAirport || state.origins.includes(f.originAirport);
+const topEl = $("#top")!;
+const topMenu = $("#top-menu")!;
+const milesBetween = (a: [number, number] | null, b: [number, number] | null) => {
+  if (!a || !b) return null;
+  const r = Math.PI / 180, [la1, lo1] = a, [la2, lo2] = b;
+  const h = Math.sin(((la2 - la1) * r) / 2) ** 2 + Math.cos(la1 * r) * Math.cos(la2 * r) * Math.sin(((lo2 - lo1) * r) / 2) ** 2;
+  return Math.round(3958.8 * 2 * Math.asin(Math.sqrt(h)));
+};
+function renderTop() {
+  const o = topEl.querySelector<HTMLElement>(".tb-origins")!, t = topEl.querySelector<HTMLElement>(".tb-trip")!;
+  const c = state.card;
+  const f = c?.kind === "country" ? globeFareFor(c.cc) : c?.kind === "state" ? statesShown().get(c.st) ?? null : null;
+  if (c && c.kind !== "trip" && c.kind !== "game") {
+    o.textContent = "← Globe";
+    o.dataset.top = "back";
+    o.setAttribute("aria-label", "Back to the globe");
+    const mi = f ? milesBetween(airportLatLng(f.originAirport), airportLatLng(f.destAirport)) : null;
+    t.textContent = f && showable(f) ? `${f.originAirport} → ${f.destAirport}${mi ? ` · ${mi.toLocaleString("en-US")} mi` : ""}` : "";
+    t.dataset.top = "";
+    t.hidden = !t.textContent;
+  } else {
+    o.textContent = state.origins.length === 3 ? "DC · DCA IAD BWI" : `DC · ${state.origins.join(" ")}`;
+    o.dataset.top = "origins";
+    o.removeAttribute("aria-label");
+    t.textContent = "Round trip";
+    t.dataset.top = "trip";
+    t.hidden = false;
+  }
+}
+function openTopMenu(kind: "origins" | "trip") {
+  if (kind === "origins") {
+    topMenu.innerHTML = DC3.map(
+      (c) => `<button type="button" role="menuitemcheckbox" class="lp-choice${state.origins.includes(c) ? " on" : ""}" aria-checked="${state.origins.includes(c)}" data-origin="${c}"><span class="lp-tick" aria-hidden="true">${state.origins.includes(c) ? "✓" : ""}</span><span>${c}</span></button>`,
+    ).join("");
+  } else {
+    // Trip type lives here and in the planner, one setting (C112). One way comes with live searches from any airport (P1.2).
+    topMenu.innerHTML = `<button type="button" role="menuitemradio" class="lp-choice on" aria-checked="true" data-trip="rt"><span class="lp-tick" aria-hidden="true">✓</span><span>Round trip</span></button><button type="button" role="menuitemradio" class="lp-choice" aria-checked="false" data-trip="multi"><span class="lp-tick" aria-hidden="true"></span><span>Multi-city</span></button>`;
+  }
+  topMenu.hidden = false;
+}
+topEl.addEventListener("click", (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLElement>("[data-top],[data-origin],[data-trip]");
+  if (!b) return;
+  e.stopPropagation();
+  if (b.dataset.origin) {
+    const code = b.dataset.origin;
+    const next = state.origins.includes(code) ? state.origins.filter((x) => x !== code) : DC3.filter((x) => x === code || state.origins.includes(x));
+    state.origins = next.length ? next : [...DC3]; // at least one airport
+    try {
+      safeStorage()?.setItem("antipode.origins", JSON.stringify(state.origins));
+    } catch {
+      /* private mode */
+    }
+    openTopMenu("origins");
+    refreshAll();
+    return;
+  }
+  if (b.dataset.trip) {
+    topMenu.hidden = true;
+    if (b.dataset.trip === "multi" && FLAGS.tripBuilder) openTripBuilder("builder");
+    return;
+  }
+  const k = b.dataset.top;
+  if (k === "back") return closeCard();
+  if (k === "origins" || k === "trip") {
+    if (!topMenu.hidden && topMenu.dataset.kind === k) return void (topMenu.hidden = true);
+    topMenu.dataset.kind = k;
+    openTopMenu(k);
+  }
+});
+document.addEventListener("pointerdown", (e) => {
+  if (!topMenu.hidden && !topEl.contains(e.target as Node)) topMenu.hidden = true;
+});
+
+// The dock's search field (Audit 2, 4.4; C95, C96): tapping it raises the sheet to full, so results sit above the keyboard.
+const searchEl = $<HTMLInputElement>("#search")!;
+searchEl.addEventListener("focus", () => {
+  if (state.card) closeCard();
+  sheet.snap("full");
+});
+searchEl.addEventListener("input", () => {
+  state.query = searchEl.value;
+  relist();
+  render();
+});
+searchEl.closest("form")!.addEventListener("submit", (e) => {
+  e.preventDefault();
+  // "Boston to Lisbon" and other sentences go to the planner; a place name just filters the list.
+  if (/\bto\b|\bfrom\b/i.test(searchEl.value) && FLAGS.tripBuilder) openTripBuilder("builder");
+  searchEl.blur();
+});
+searchEl.addEventListener("blur", () => window.scrollTo(0, 0)); // A3 3.4: the page can stay shifted after the keyboard
+
 // ---- layers popover: visited overlay, export / import ---------------------------------------------
 let pendingImport: VisitedEntry[] | null = null;
 let layersNote = "";
@@ -1612,7 +1730,6 @@ document.addEventListener("pointerdown", (e) => {
 
 // ---- boot ----------------------------------------------------------------------------------------
 async function boot() {
-  sheet.setHalfHeight(400);
   sheet.snap("half", false);
   render();
   renderChip();
@@ -1637,7 +1754,9 @@ async function boot() {
   if (FLAGS.twists) mountTwistsUi();
   // Deep link: #/country/PT
   const m = location.hash.match(/^#\/country\/([A-Za-z]{2,3})$/);
-  if (m) openCountry(m[1]);
+  const deep = m ? toIso2(m[1]) ?? m[1].toUpperCase() : null;
+  if (deep && countryInfo(deep)) openCountry(deep); // C113: #/country/ZZ opens nothing
+  else if (m) history.replaceState(null, "", location.pathname + location.search);
   else if (location.hash === "#/landfall") openLandfall();
   else if (location.hash === "#/days-off" && FLAGS.daysOff) daysOff.show();
 }

@@ -6,7 +6,8 @@ import { esc, extLink } from "../dom";
 import { aviasalesUrl, formatDateRange, formatPrice, seenText } from "../format";
 import type { FlexCell, FlexGrid, Itinerary, MonthCell, RegionRow, TripResult, TripSpec } from "../../../src/tripbuilder/types";
 import { dayLabel } from "./parse";
-import { verifyRowHtml, type TripQuery, type VerifyLive } from "../verify-live";
+import { orByTrainHtml } from "../trains";
+import { ageHtml, ageLabel } from "../age";
 
 export type CityName = (code: string) => string;
 
@@ -97,9 +98,15 @@ function code(l: Itinerary["legs"][number], side: "from" | "to"): string {
   return city;
 }
 
+/** A whole trip is as old as its oldest ticket (A1 2.6): the age on every planner price. */
+export function itAge(it: Itinerary): string {
+  const days = Math.max(0, ...it.legs.map((l) => (typeof l.fare.seenDaysAgo === "number" ? l.fare.seenDaysAgo : Infinity)));
+  return ageHtml({ seenDaysAgo: Number.isFinite(days) ? days : null });
+}
+
 function provenance(t: Itinerary["tickets"][number], it: Itinerary): string {
   const f = it.legs[t.legs[0]].fare;
-  const parts = [seenText(f.seenDaysAgo)];
+  const parts = [ageLabel({ seenDaysAgo: f.seenDaysAgo })?.text ?? seenText(f.seenDaysAgo)];
   if (f.airline) parts.push(f.airline);
   parts.push(t.kind === "round-trip" ? "round trip" : "one way");
   if (f.stops >= 0) parts.push(f.stops === 0 ? "nonstop" : f.stops === 1 ? "1 stop" : `${f.stops} stops`);
@@ -114,7 +121,8 @@ function ticketRow(it: Itinerary, ti: number, travelers: number): string {
       ? `${esc(code(first, "from"))} ⇄ ${esc(code(first, "to"))}`
       : t.legs.map((li, k) => (k === 0 ? `${esc(code(it.legs[li], "from"))} → ${esc(code(it.legs[li], "to"))}` : ` → ${esc(code(it.legs[li], "to"))}`)).join("");
   const av = aviasalesUrl(first.fare.link);
-  const links = `${extLink(av ?? first.checkLiveUrl, "Check live ↗", "link small")}${av ? extLink(first.checkLiveUrl, "Compare ↗", "link small compare") : ""}`;
+  // C57, C58: `Check live` is the in-app check now; these open the two sites for this ticket.
+  const links = `${extLink(av ?? first.checkLiveUrl, av ? "Aviasales ↗" : "Google Flights ↗", "link small")}${av ? extLink(first.checkLiveUrl, "Google Flights ↗", "link small compare") : ""}`;
   const shown = t.priceUsd * travelers;
   const old = first.fare.seenDaysAgo >= 1;
   return `<li class="tb-ticket" data-tb="leg" data-ti="${ti}">
@@ -254,7 +262,7 @@ export function gridHtml(m: GridModel): string {
 /** Rows shown before "N more" in a long country list (Anywhere covers 200 countries). */
 export const REGION_ROWS = 8;
 
-export function regionHtml(rows: RegionRow[], country: (cc: string) => string): string {
+export function regionHtml(rows: RegionRow[], country: (cc: string) => string, ageOf: (key?: string) => string = () => ""): string {
   // One country isn't a ranking, and a list of "No complete trip yet" helps nobody: show the priced ones.
   if (rows.length < 2) return "";
   const sorted = [...rows].sort((a, b) => a.rankUsd - b.rankUsd);
@@ -269,8 +277,8 @@ export function regionHtml(rows: RegionRow[], country: (cc: string) => string): 
         r.bestTotalUsd == null
           ? `<span class="muted">No complete trip yet</span>`
           : top != null && r.bestTotalUsd !== top
-            ? `<b>${esc(signed(r.bestTotalUsd - top))}</b><span class="muted">${esc(formatPrice(r.bestTotalUsd))}</span>`
-            : `<b>${esc(formatPrice(r.bestTotalUsd))}</b>`;
+            ? `<b>${esc(signed(r.bestTotalUsd - top))}</b><span class="muted">${esc(formatPrice(r.bestTotalUsd))}</span>${ageOf(r.key)}`
+            : `<b>${esc(formatPrice(r.bestTotalUsd))}</b>${ageOf(r.key)}`;
       return `<li${r.key ? ` data-tb="use" data-key="${esc(r.key)}"` : ""}><span>${esc(country(r.country))}</span><span class="tb-rr">${right}</span></li>`;
     })
     .join("")}</ol>${more > 0 ? `<div class="footnote muted">${more} more ${more === 1 ? "country" : "countries"} with no complete trip from real fares yet.</div>` : ""}`;
@@ -282,7 +290,7 @@ export function stopsAloneHtml(rows: NonNullable<TripResult["stopsAlone"]>, name
     .map((r) => {
       const it = r.best;
       const right = it
-        ? `<span class="muted">${esc(name(it.legs[0].to))} · ${esc(dayLabel(it.legs[0].depart))}</span><b>${esc(formatPrice(it.totalUsd))}</b>`
+        ? `<span class="muted">${esc(name(it.legs[0].to))} · ${esc(dayLabel(it.legs[0].depart))}</span><b>${esc(formatPrice(it.totalUsd))}</b>${itAge(it)}`
         : `<span class="muted">No complete trip yet</span>`;
       return `<li><span>${esc(r.label)}</span><span class="tb-rr">${right}</span></li>`;
     })
@@ -329,38 +337,17 @@ export interface ResultsModel {
   error?: string;
   name: CityName;
   country: (cc: string) => string;
-  /** Verify live (FLAGS.verifyLive): the device's checker once it says it's set up, else null */
-  live?: Pick<VerifyLive, "ready" | "state"> | null;
 }
 
 /**
- * The live search that checks a whole planner trip: one round-trip ticket, or "2 tickets" (a one-way out and a
- * one-way home). Null for anything else, and when a fare lacks its airports, because the live check matches
- * exact airports and a city code would read as "gone".
+ * `Or by train` under a flight between DC and a city on Amtrak's list (Audit 4, 2.5): a link to Amtrak's own
+ * search for that day. No price, and never part of the trip's total (C152).
  */
-export function itineraryTripQuery(it: Itinerary): TripQuery | null {
-  const ap = (l: Itinerary["legs"][number]) => (l.fare.fromAirport && l.fare.toAirport ? { from: l.fare.fromAirport, to: l.fare.toAirport, date: l.depart } : null);
-  if (it.tickets.length === 1 && it.tickets[0].kind === "round-trip") {
-    const first = it.legs[it.tickets[0].legs[0]];
-    const leg = ap(first);
-    if (!leg || !first.fare.return) return null;
-    return { kind: "rt", legs: [leg], ret: first.fare.return };
-  }
-  if (it.tickets.length === 2 && it.tickets.every((t) => t.kind === "one-way" && t.legs.length === 1)) {
-    const a = ap(it.legs[it.tickets[0].legs[0]]);
-    const b = ap(it.legs[it.tickets[1].legs[0]]);
-    return a && b ? { kind: "ow2", legs: [a, b] } : null;
-  }
-  return null;
-}
-
-/** "Verify live" under the trip, for one traveller (the live price is per person). */
-function verifyBlock(it: Itinerary, m: ResultsModel): string {
-  if (!m.live || m.live.ready !== true || m.spec.travelers !== 1) return "";
-  const t = itineraryTripQuery(it);
-  if (!t) return "";
-  const perPerson = it.tickets.reduce((a, x) => a + x.priceUsd, 0);
-  return `<div class="tb-verify">${verifyRowHtml(t, perPerson, m.live, 'data-tb="verify"')}</div>`;
+function trainBlock(it: Itinerary, m: ResultsModel): string {
+  return it.legs
+    .map((l) => orByTrainHtml(l.fare.from === "WAS" ? "Washington" : m.name(l.fare.from), l.fare.to === "WAS" ? "Washington" : m.name(l.fare.to), l.depart ?? null))
+    .filter(Boolean)
+    .join("");
 }
 
 export function allItineraries(r: TripResult | null): Itinerary[] {
@@ -440,7 +427,7 @@ export function resultsHtml(m: ResultsModel): string {
           const d = a.totalUsd - total;
           return `<li><button type="button" class="tb-alt" data-tb="use" data-key="${esc(a.key)}"><span class="tb-alabel">${esc(diffLabel(it, a, m.name))}</span><span class="tb-adelta${
             d < 0 ? " down" : ""
-          }">${esc(signed(d))}</span><span class="tb-atotal">${esc(formatPrice(a.totalUsd))}</span></button></li>`;
+          }">${esc(signed(d))}</span><span class="tb-atotal">${esc(formatPrice(a.totalUsd))}</span>${itAge(a)}</button></li>`;
         })
         .join("")}</ol>`
     : r.grid
@@ -452,14 +439,15 @@ export function resultsHtml(m: ResultsModel): string {
   return `<div class="tb-results">
     <div class="tb-top"><div class="tb-tblock"><h2 class="tb-rtitle">${esc(titleOf(it, m.name))}</h2><div class="tb-hsub">${esc(subLine(it, m.spec.travelers))}</div></div>
       <span class="tb-hero" aria-label="${esc(`Total ${Math.round(total).toLocaleString("en-US")} dollars, ${ticketsText(it.ticketCount)}. Check live before booking.`)}">${esc(formatPrice(total))}</span>${close}</div>
+    <div class="tb-age">${itAge(it)}</div>
     ${why ? `<button type="button" class="tb-why${m.whyOpen ? " open" : ""}" data-tb="why"><b>Why this pick</b><span>${esc(why)}</span></button>` : ""}
     ${it.savingsNote ? `<button type="button" class="tb-savings" data-tb="savings"><span class="tb-car" aria-hidden="true"></span><span>${esc(it.savingsNote)}</span></button>` : ""}
     ${r.shifted ? `<div class="tb-shifted" role="note">${esc(shiftedText(r.shifted))}</div>` : ""}
     ${timelineHtml(it, m.spec.travelers, m.name)}
-    ${verifyBlock(it, m)}
+    ${trainBlock(it, m)}
     ${separate}
     ${altHtml}
-    ${r.region ? regionHtml(r.region, m.country) : ""}
+    ${r.region ? regionHtml(r.region, m.country, (k) => { const x = k ? allItineraries(r).find((y) => y.key === k) : null; return x ? itAge(x) : ""; }) : ""}
     ${r.months ? monthsHtml(r.months, !!r.monthsLoose, it.legs[0].depart.slice(0, 7)) : ""}
     ${notes}${stale}
     <div class="footnote muted">${esc(footerText(r))}</div>

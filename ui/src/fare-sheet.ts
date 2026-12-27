@@ -80,13 +80,19 @@ export interface LiveCtx {
   pickedOut: Map<string, number>;
   /** the flight home you picked, per returns search */
   pickedHome: Map<string, number>;
+  /** the DC airports picked in the top bar (all three by default) */
+  origins?: () => string[];
 }
 let ctx: LiveCtx | null = null;
 export const setLiveCtx = (c: LiveCtx | null) => void (ctx = c);
 export const liveCtx = () => ctx;
 
 /** The live request for a trip, with this phone's travellers. */
-export const requestFor = (t: SheetTrip) => listRequest(t, ctx?.checker.adults() ?? 1);
+export const requestFor = (t: SheetTrip) => {
+  const r = listRequest(t, ctx?.checker.adults() ?? 1);
+  const o = ctx?.origins?.();
+  return o?.length ? { ...r, from: [...o].sort() } : r;
+};
 
 function legRow(legs: LiveLeg[]): string {
   const j = journey(legs);

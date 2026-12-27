@@ -1,5 +1,6 @@
 // Days-off planner markup. Rows reuse the Anywhere list's .row classes; tapping a row opens that country
 // with the trip's exact dates.
+import { ageHtml, showable } from "../age";
 import { countryName } from "../countries";
 import { esc } from "../dom";
 import { formatDateRange, formatPrice } from "../format";
@@ -32,13 +33,16 @@ export const offText = (n: number) => (n === 0 ? "no days off" : n === 1 ? "1 da
 export const capText = (c: OffCap) => (c == null ? "Any" : c === 0 ? "None" : `≤ ${c}`);
 
 export function tripRowHtml(t: OffTrip, note = ""): string {
+  const seen = { seenAt: /^\d{4}-\d{2}-\d{2}$/.test(t.seenDay) ? `${t.seenDay}T00:00:00Z` : t.seenDay };
+  if (!showable(seen)) return ""; // C16: a price seen over 7 days ago isn't shown
+
   const sub = [`${wd(t.depart)}–${wd(t.return)} ${formatDateRange(t.depart, t.return)}`, `${t.nights} night${t.nights === 1 ? "" : "s"}`, t.twoTickets ? "2 tickets" : "", note || t.holidays.join(", ")]
     .filter(Boolean)
     .join(" · ");
   return `<li><button type="button" class="row do-row" data-action="do-trip" data-cc="${esc(t.cc)}" data-d="${esc(t.depart)}" data-r="${esc(t.return)}">
     <span class="do-off${t.daysOff === 0 ? " zero" : ""}"><b>${t.daysOff}</b><small>${t.daysOff === 1 ? "day" : "days"} off</small></span>
     <span class="main"><span class="name">${esc(t.destName)}, ${esc(countryName(t.cc))}</span><span class="sub"><span>${esc(sub)}</span></span></span>
-    <span class="right"><span class="price">${esc(formatPrice(t.price))}</span></span>
+    <span class="right"><span class="price">${esc(formatPrice(t.price))}</span>${ageHtml(seen)}</span>
   </button></li>`;
 }
 

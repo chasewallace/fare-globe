@@ -142,7 +142,7 @@ describe("results sheet", () => {
     expect(t).toContain("Why this pick");
     expect(t).toContain("DCA round trip beats BWI by $117");
     expect(t).toContain("Fares seen Dec 13. Check live before you book.");
-    expect(html).toContain("Check live ↗");
+    expect(html).toMatch(/Aviasales ↗|Google Flights ↗/); // C57: `Check live` is the in-app check; the ticket opens the site
     expect(t).not.toMatch(BANNED);
   });
   it("lists the alternative by what differs, with a signed delta", () => {

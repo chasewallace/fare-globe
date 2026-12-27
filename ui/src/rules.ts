@@ -85,7 +85,7 @@ export function tagsFor(
     const s = bestLayoverStop(f, opts.countryOfAirport);
     if (s) tags.push({ kind: "stop", text: s.text, country: s.country });
   }
-  if (isUnverified(f)) tags.push({ kind: "unverified", text: "Unverified" });
+  if (isUnverified(f)) tags.push({ kind: "unverified", text: "Rare find · check live" }); // C32: never "unverified" on screen
   if (opts.programs) {
     const p = stopoverProgramFor(f, opts.programs);
     if (p) tags.push({ kind: "stopover-program", text: p.tag });
@@ -127,5 +127,5 @@ export function pinnedRareFind(fares: Fare[]): Fare | null {
   return sortAnywhere(fares.filter((f) => f.rareFind === true))[0] ?? null;
 }
 
-/** "Rare find · unverified" until the backend sets verified, then "Rare find". */
-export const rareFindLabel = (f: Pick<Fare, "verified">) => (f.verified === true ? "Rare find" : "Rare find · unverified");
+/** C32: `Rare find · check live`, never "unverified". It loses `· check live` only once a live check confirms it (the fare sheet). */
+export const rareFindLabel = (_f?: Pick<Fare, "verified">) => "Rare find · check live";

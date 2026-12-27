@@ -52,10 +52,17 @@
   <body>
     <div id="globe" aria-label="Globe of fares" role="application"></div>
     <div class="scrim" aria-hidden="true"></div>
-    <header class="top">
-      <h1>Antipode</h1>
-      <div id="legend" class="legend" aria-label="Legend"></div>
+    <header class="top" id="top">
+      <h1 class="sr-only">Antipode</h1>
+      <!-- One bar for both themes (Audit 2, 4.4): origins, trip type, layers. On a fare: ← Globe and the route. -->
+      <div class="topbar" role="toolbar" aria-label="Trip">
+        <button type="button" class="tb-cell tb-origins" data-top="origins" aria-haspopup="true">DC · DCA IAD BWI</button>
+        <button type="button" class="tb-cell tb-trip" data-top="trip" aria-haspopup="true">Round trip</button>
+      </div>
+      <div id="top-menu" class="top-menu" role="menu" hidden></div>
+      <div id="legend" class="legend" hidden></div>
     </header>
+    <p class="no-globe-note" role="status">The globe can't run here. Everything else works.</p>
     <div id="fixture-chip" class="fixture-chip hidden">Sample data</div>
     <div class="map-buttons">
       <button id="btn-layers" class="round" type="button" aria-label="Map layers">
@@ -68,6 +75,10 @@
     <div id="layers" class="layers-pop" role="dialog" aria-label="Map layers"></div>
     <section id="sheet" class="sheet" aria-label="Fares">
       <div class="grabber" aria-hidden="true"></div>
+      <!-- Outside the part of the sheet that gets rebuilt, so typing keeps its focus (Audit 2, 4.4). 16 px: iOS zooms into anything smaller (C96). -->
+      <form class="dock-search" role="search">
+        <input id="search" type="search" enterkeyhint="search" autocomplete="off" placeholder="City, country, or &quot;Boston to Lisbon&quot;" aria-label="Search places" />
+      </form>
       <div id="sheet-body" class="sheet-body"></div>
     </section>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
