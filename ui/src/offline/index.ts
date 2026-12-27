@@ -59,6 +59,7 @@ function save() {
     .then((r) => {
       lastSave = r;
       if (r.status === "unavailable" || r.status === "incomplete") console.info("[antipode] offline snapshot", JSON.stringify(r));
+      else console.debug("[antipode] offline snapshot", JSON.stringify(r));
       return r;
     })
     .finally(() => (saving = null));
