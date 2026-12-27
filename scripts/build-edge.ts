@@ -23,7 +23,7 @@ import { planEdgeQueue, type PlanOptions } from "../src/edge/plan";
 import { utcDay } from "../src/edge/pull";
 import { createGeo } from "../src/geo";
 import { upsertFares } from "../src/db";
-import { LIVE_ANSWERS_SQL, liveFares, liveSince, type LiveAnswerRow } from "../src/live-fares";
+import { bwiProof, LIVE_ANSWERS_SQL, liveFares, liveSince, type LiveAnswerRow } from "../src/live-fares";
 import { d1Rest, diffTable, dumpTable, insertStatements, splitStatements, sqlLiteral, type D1Rest } from "./lib/d1-rest";
 import { runAlerts, type AlertRunReport } from "./alerts";
 import { runExport } from "./export-snapshot";
@@ -156,12 +156,15 @@ export async function buildEdge(o: BuildEdgeOptions): Promise<BuildEdgeReport> {
   const ing = await ingestRawPulls(local, geo, raws);
   log(`ingest: ${ing.pulls} answers, ${ing.ok} ok, ${ing.calls} calls, ${ing.fares} fares${ing.truncated ? `, ${ing.truncated} full pages` : ""}${ing.errors.length ? `, ${ing.errors.length} errors` : ""}`);
   for (const e of ing.errors.slice(0, 5)) log(`  error: ${e}`);
-  // 3b. Live answers become fares (Audit 4 C36): asked of D1 itself, never copied (C56).
+  // 3b. Live answers become fares (Audit 4 C36): asked of D1 itself, never copied (C56). They also say, for free,
+  // whether Google's calendar for all of DC counts BWI (3.4): kept in edge_state as metro_has_bwi.
+  let metroHasBwi: "yes" | "no" | null = null;
   try {
     const answers = await rest.query<LiveAnswerRow>(LIVE_ANSWERS_SQL, [liveSince(now())]);
     const live = liveFares(answers, geo, now());
     if (live.length) await upsertFares(local, live);
-    log(`live answers: ${answers.length} kept, ${live.length} fares filed`);
+    metroHasBwi = bwiProof(answers);
+    log(`live answers: ${answers.length} kept, ${live.length} fares filed${metroHasBwi ? `, metro_has_bwi ${metroHasBwi}` : ""}`);
   } catch (e) {
     log(`live answers skipped: ${(e as Error).message.slice(0, 120)}`);
   }
@@ -234,6 +237,7 @@ export async function buildEdge(o: BuildEdgeOptions): Promise<BuildEdgeReport> {
   statements.push(`INSERT OR REPLACE INTO edge_state (key, value) VALUES ('last_build_at', ${sqlLiteral(String(t))})`);
   // last_build_at moves on a failed export too, because the Worker's hook rule needs it. This one moves only after a good one.
   if (exp) statements.push(`INSERT OR REPLACE INTO edge_state (key, value) VALUES ('last_good_at', ${sqlLiteral(String(t))})`);
+  if (metroHasBwi) statements.push(`INSERT OR REPLACE INTO edge_state (key, value) VALUES ('metro_has_bwi', ${sqlLiteral(metroHasBwi)})`);
   written.statements = statements.length;
   if (dryRun) log(`dry run: ${statements.length} statements not sent (${written.upserts} rows to write, ${written.deletes} to delete)`);
   else {
