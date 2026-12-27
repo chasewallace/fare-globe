@@ -95,7 +95,7 @@ describe.skipIf(!snapshot)("[snapshot] state card and list", () => {
     const m = stateShown(snapshot, null);
     const st = [...m].find(([, f]) => !f)![0];
     const html = stateHtml({ st, doc: snapshot, shown: null, filter: null, loading: false });
-    expect(html).toContain("No recent round trip");
+    expect(html).toContain("No price seen yet"); // C29: A2 4.7's words
     expect(html).not.toContain("$");
   });
 

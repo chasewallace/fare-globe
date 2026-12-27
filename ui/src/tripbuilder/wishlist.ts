@@ -10,6 +10,7 @@
 // Wishes live on this device (localStorage), like the saved-trip id list.
 import { esc } from "../dom";
 import { formatPrice } from "../format";
+import { itAge } from "./view";
 import type { Itinerary, TripResult, TripSpec } from "../../../src/tripbuilder/types";
 import { dayLabel, parseSentence, toSpec, tripLabel, type Chip, type PlaceLookup } from "./parse";
 
@@ -200,9 +201,9 @@ export function wishesHtml(m: WishesModel): string {
           ? `<span class="muted">Searching…</span>`
           : it && pr.state === "done" && pr.result?.shifted
             ? // The closest real trip falls outside the wish's dates: say so, don't pass it off as a match.
-              `<span class="muted">Not in these dates</span><span class="muted">closest ${esc(formatPrice(it.totalUsd))} · ${esc(dayLabel(it.legs[0].depart))}</span>`
+              `<span class="muted">Not in these dates</span><span class="muted">closest ${esc(formatPrice(it.totalUsd))} · ${esc(dayLabel(it.legs[0].depart))}</span>${itAge(it)}`
             : it
-              ? `<b>${esc(formatPrice(it.totalUsd))}</b><span class="muted">${esc(dayLabel(it.legs[0].depart))}</span>`
+              ? `<b>${esc(formatPrice(it.totalUsd))}</b><span class="muted">${esc(dayLabel(it.legs[0].depart))}</span>${itAge(it)}`
               : `<span class="muted">No real trip yet</span>`;
       const name = p.chip ? nameOfChip(p.chip) : p.wish.sentence;
       return `<li class="tb-wish"><button type="button" class="tb-wopen" data-tb="wish-open" data-id="${esc(p.wish.id)}"${p.spec ? "" : ' aria-disabled="true"'}><span class="tb-tmain"><span class="tb-tname">${esc(
@@ -222,7 +223,7 @@ export function wishesHtml(m: WishesModel): string {
       ({ c, i, it }) =>
         `<li><button type="button" class="tb-trip" data-tb="combo-open" data-i="${i}"><span class="tb-tmain"><span class="tb-tname">${esc(c.plan.label)}</span><span class="tb-sub">${esc(
           tripLine(it, m.name),
-        )}${it.ticketCount > 1 ? ` · ${it.ticketCount} tickets` : ""}</span></span><span class="tb-tprice"><b>${esc(formatPrice(it.totalUsd))}</b></span></button></li>`,
+        )}${it.ticketCount > 1 ? ` · ${it.ticketCount} tickets` : ""}</span></span><span class="tb-tprice"><b>${esc(formatPrice(it.totalUsd))}</b>${itAge(it)}</span></button></li>`,
     )
     .join("");
   const searching = ready.length < m.combos.length;

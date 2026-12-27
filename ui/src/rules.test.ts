@@ -59,9 +59,10 @@ describe("tags", () => {
     });
     expect(tagsFor(f, { countryOfAirport: cc }).map((t) => t.kind)).toEqual(["deal", "rare", "stop"]);
   });
-  it("labels an unverified rare find Unverified, never Rare find", () => {
-    const kinds = tagsFor(fare({ rareFind: true })).map((t) => t.kind);
-    expect(kinds).toEqual(["unverified"]);
+  it("labels a rare find the backend hasn't confirmed `Rare find · check live`, never unverified (C32)", () => {
+    const tags = tagsFor(fare({ rareFind: true }));
+    expect(tags.map((t) => t.kind)).toEqual(["unverified"]);
+    expect(tags[0].text).toBe("Rare find · check live");
   });
   it("Deal text names the percentage", () => {
     expect(tagsFor(fare({ pctBelowUsual: 33.6 }))[0].text).toBe("34% below usual");
@@ -117,8 +118,8 @@ describe("rare-find slot", () => {
   it("is empty when there is no rare find", () => {
     expect(pinnedRareFind([fare()])).toBeNull();
   });
-  it("says unverified until verified", () => {
-    expect(rareFindLabel({})).toBe("Rare find · unverified");
-    expect(rareFindLabel({ verified: true })).toBe("Rare find");
+  it("says check live, never unverified (C32)", () => {
+    expect(rareFindLabel({})).toBe("Rare find · check live");
+    expect(rareFindLabel({ verified: true })).toBe("Rare find · check live");
   });
 });

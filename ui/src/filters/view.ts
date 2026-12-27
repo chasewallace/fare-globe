@@ -113,9 +113,9 @@ export interface Fix {
  * An empty list because of the filters: say which, offer one-tap fixes (with real counts when the caller has
  * them) and Reset all.
  */
-export function nothingFitsHtml(what = "Nothing fits your filters", fixes: Fix[] = []): string {
+export function nothingFitsHtml(what = "No fares match these filters.", fixes: Fix[] = [], why = ""): string {
   const btns = fixes.map((x) => `<button type="button" class="link fb-fix" data-action="fb-clear" data-key="${esc(x.key)}">${esc(x.label)}</button>`).join("");
-  return `<div class="empty fb-empty"><div class="empty-title">${esc(what)}</div>${btns}<button type="button" class="link" data-action="fb-reset">Reset all filters</button></div>`;
+  return `<div class="empty fb-empty"><div class="empty-title">${esc(what)}</div>${why ? `<div class="empty-sub">${esc(why)}</div>` : ""}${btns}<button type="button" class="link" data-action="fb-reset">Clear filters</button></div>`;
 }
 
 /** A footnote under a list that isn't empty: what one filter hides, with a one-tap way to show it. */

@@ -7,17 +7,19 @@ export interface Band {
   label: string; // band label shown next to the dot, e.g. "Under $500"
 }
 
+// Price-band colours are retired (Audit 2, 3.9): price lives on the label, and colours live in tokens.css (A2 4.1).
+// The bands keep their thresholds and labels; every colour is a token, and the old deal purple is gone (build-spec §2).
 export const BANDS: Band[] = [
-  { index: 0, max: 300, color: "#30D158", label: "Under $300" },
-  { index: 1, max: 500, color: "#A4D63C", label: "Under $500" },
-  { index: 2, max: 800, color: "#FFD60A", label: "Under $800" },
-  { index: 3, max: 1100, color: "#FF9F0A", label: "Under $1,100" },
-  { index: 4, max: Infinity, color: "#FF453A", label: "Over $1,100" },
+  { index: 0, max: 300, color: "var(--pin-tab-low)", label: "Under $300" },
+  { index: 1, max: 500, color: "var(--pin-tab)", label: "Under $500" },
+  { index: 2, max: 800, color: "var(--pin-tab)", label: "Under $800" },
+  { index: 3, max: 1100, color: "var(--pin-tab)", label: "Under $1,100" },
+  { index: 4, max: Infinity, color: "var(--pin-tab)", label: "Over $1,100" },
 ];
 
-export const NO_FARE_COLOR = "#8E8E93";
-export const SELECTED_COLOR = "#0A84FF";
-export const DEAL_COLOR = "#BF5AF2";
+export const NO_FARE_COLOR = "var(--globe-land-high)";
+export const SELECTED_COLOR = "var(--pin-on-bg)";
+export const DEAL_COLOR = "var(--pin-tab-rare)";
 
 /** Band for a price; null/undefined/NaN/negative means "no fare". */
 export function bandFor(price: number | null | undefined): Band | null {
@@ -40,7 +42,7 @@ export function withAlpha(hex: string, alpha: number): string {
 }
 
 /**
- * DEAL (purple) shows only when the backend sends pctBelowUsual. The backend applies the rule
+ * DEAL shows only when the backend sends pctBelowUsual. The backend applies the rule
  * (>= 25% below median, >= 5 observations over >= 14 days) and omits the field otherwise.
  */
 export const isDeal = (pctBelowUsual: number | undefined | null) =>

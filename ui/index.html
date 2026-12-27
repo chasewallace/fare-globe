@@ -2,11 +2,24 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <!-- The tag, then the theme script, byte for byte as build-spec §3.3 prints it (C118): vercel.json pins its hash. -->
+    <meta name="theme-color" content="#0A1626" />
+<script>
+(function () {
+  var pref = "auto";
+  try { pref = localStorage.getItem("antipode.theme") || "auto"; } catch (e) {}
+  if (pref !== "atlantic" && pref !== "flight-deck") pref = "auto";
+  var dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  var theme = pref === "auto" ? (dark ? "flight-deck" : "atlantic") : pref;
+  document.documentElement.setAttribute("data-theme", theme);
+  document.documentElement.setAttribute("data-theme-pref", pref);
+  var meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute("content", theme === "flight-deck" ? "#05070B" : "#0A1626");
+})();
+</script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Antipode</title>
     <meta name="description" content="Cheapest international fares from Washington, on a globe. Indicative prices." />
-    <meta name="theme-color" content="#000000" />
-    <meta name="color-scheme" content="dark" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -39,10 +52,17 @@
   <body>
     <div id="globe" aria-label="Globe of fares" role="application"></div>
     <div class="scrim" aria-hidden="true"></div>
-    <header class="top">
-      <h1>Antipode</h1>
-      <div id="legend" class="legend" aria-label="Legend"></div>
+    <header class="top" id="top">
+      <h1 class="sr-only">Antipode</h1>
+      <!-- One bar for both themes (Audit 2, 4.4): origins, trip type, layers. On a fare: ← Globe and the route. -->
+      <div class="topbar" role="toolbar" aria-label="Trip">
+        <button type="button" class="topbar-cell top-origins" data-top="origins" aria-haspopup="true">DC · DCA IAD BWI</button>
+        <button type="button" class="topbar-cell top-trip" data-top="trip" aria-haspopup="true">Round trip</button>
+      </div>
+      <div id="top-menu" class="top-menu" role="menu" hidden></div>
+      <div id="legend" class="legend" hidden></div>
     </header>
+    <p class="no-globe-note" role="status">The globe can't run here. Everything else works.</p>
     <div id="fixture-chip" class="fixture-chip hidden">Sample data</div>
     <div class="map-buttons">
       <button id="btn-layers" class="round" type="button" aria-label="Map layers">
@@ -55,6 +75,10 @@
     <div id="layers" class="layers-pop" role="dialog" aria-label="Map layers"></div>
     <section id="sheet" class="sheet" aria-label="Fares">
       <div class="grabber" aria-hidden="true"></div>
+      <!-- Outside the part of the sheet that gets rebuilt, so typing keeps its focus (Audit 2, 4.4). 16 px: iOS zooms into anything smaller (C96). -->
+      <form class="dock-search" role="search">
+        <input id="search" type="search" enterkeyhint="search" autocomplete="off" placeholder="City, country, or &quot;Boston to Lisbon&quot;" aria-label="Search places" />
+      </form>
       <div id="sheet-body" class="sheet-body"></div>
     </section>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>

@@ -1,26 +1,12 @@
-/* Antipode: tokens from design/spec.md §1–§3 and §16.0. Dark only. */
+/* Antipode: layout and components. Colours come from tokens.css only (both themes). */
 :root {
-  --bg: #000;
-  --sheet: rgba(28, 28, 30, 0.86);
-  --sheet-solid: #1c1c1e; /* --sheet without the see-through, for anything that sits over scrolling content */
-  --pill: rgba(28, 28, 30, 0.88);
-  --control: rgba(118, 118, 128, 0.24);
-  --control-on: #636366;
-  --l1: #fff;
-  --l2: rgba(235, 235, 245, 0.62);
-  --l3: rgba(235, 235, 245, 0.5);
-  --seen: rgba(235, 235, 245, 0.55);
-  --hint: rgba(235, 235, 245, 0.72);
-  --sep: rgba(255, 255, 255, 0.14);
-  --blue: #0a84ff;
-  --blue-fill: #0a66e8;
-  --deal: #bf5af2;
-  --deal-fill: #7a3fc9;
-  --tag: rgba(118, 118, 128, 0.24);
   --sat: 0px;
   --sab: 0px;
-  color-scheme: dark;
   -webkit-text-size-adjust: 100%;
+}
+/* C116: html is --surface (iOS colours the status bar from what touches the top edge); body is --canvas. */
+html {
+  background: var(--surface);
 }
 * {
   box-sizing: border-box;
@@ -29,9 +15,9 @@ html,
 body {
   margin: 0;
   height: 100%;
-  background: var(--bg);
+  height: 100dvh; /* C106: never screen.height */
   color: var(--l1);
-  font: 15px/20px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+  font: 15px/20px var(--font-ui);
   font-variant-numeric: tabular-nums;
   overflow: hidden;
   overscroll-behavior: none;
@@ -46,6 +32,9 @@ button {
   padding: 0;
   cursor: pointer;
   text-align: inherit;
+}
+body {
+  background: var(--canvas);
 }
 a {
   color: var(--blue);
@@ -67,7 +56,7 @@ a {
   position: fixed;
   inset: 0 0 auto;
   height: 150px;
-  background: linear-gradient(rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0));
+  background: linear-gradient(color-mix(in srgb, var(--ink) 55%, transparent), color-mix(in srgb, var(--ink) 0%, transparent));
   pointer-events: none;
 }
 .top {
@@ -78,6 +67,7 @@ a {
   user-select: none;
 }
 .top h1 {
+  color: var(--text-on-chrome);
   margin: 0 0 10px;
   font-size: 20px;
   line-height: 24px;
@@ -87,7 +77,7 @@ a {
   font-size: 11px;
   line-height: 14px;
   font-weight: 500;
-  color: var(--l2);
+  color: var(--text-on-chrome-muted);
   transition: opacity 0.2s;
 }
 body.card-open .legend {
@@ -127,16 +117,16 @@ body.card-open .legend {
   display: inline-block;
 }
 .sw.none {
-  background: rgba(142, 142, 147, 0.6);
+  background: var(--globe-land-high);
 }
 .sw.hatch {
-  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.55) 0 1px, rgba(142, 142, 147, 0.4) 1px 4px);
+  background: repeating-linear-gradient(45deg, var(--text-on-chrome) 0 1px, var(--globe-land-high) 1px 4px);
 }
 .sw.old {
-  border: 1px dashed rgba(255, 255, 255, 0.7);
+  border: 1.5px dashed var(--stale);
 }
 .sw.outline {
-  border: 1.4px solid rgba(255, 255, 255, 0.9);
+  border: 1.4px solid var(--text-on-chrome);
 }
 .fixture-chip {
   position: fixed;
@@ -147,9 +137,9 @@ body.card-open .legend {
   line-height: 16px;
   padding: 4px 10px;
   border-radius: 12px;
-  background: var(--pill);
-  color: var(--l2);
-  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.18);
+  background: var(--chrome);
+  color: var(--text-on-chrome-muted);
+  box-shadow: inset 0 0 0 0.5px var(--chrome-line);
   pointer-events: none;
 }
 
@@ -161,6 +151,10 @@ body.card-open .legend {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  pointer-events: none; /* a tap between the two buttons reaches the globe (Audit 1, 6) */
+}
+.map-buttons > * {
+  pointer-events: auto;
 }
 .round {
   width: 44px;
@@ -168,8 +162,9 @@ body.card-open .legend {
   border-radius: 22px;
   display: grid;
   place-items: center;
-  background: rgba(44, 44, 46, 0.82);
-  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.12);
+  color: var(--text-on-chrome);
+  background: var(--chrome);
+  box-shadow: inset 0 0 0 1px var(--chrome-line);
   transition: transform 0.15s;
 }
 .round:active {
@@ -177,7 +172,12 @@ body.card-open .legend {
   transition-duration: 0.08s;
 }
 .round.on {
-  background: rgba(10, 132, 255, 0.9);
+  background: var(--primary);
+  color: var(--text-on-primary);
+}
+.round:focus-visible {
+  outline: 2px solid var(--focus-ring-chrome);
+  outline-offset: 2px;
 }
 .layers-pop {
   position: fixed;
@@ -185,9 +185,10 @@ body.card-open .legend {
   right: max(16px, env(safe-area-inset-right));
   width: 248px;
   padding: 12px 12px 10px;
-  border-radius: 14px;
-  background: rgba(44, 44, 46, 0.94);
-  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.14), 0 12px 40px rgba(0, 0, 0, 0.45);
+  border-radius: 16px;
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--hairline), var(--shadow-dock);
   transform-origin: top right;
   transform: scale(0.92);
   opacity: 0;
@@ -232,13 +233,13 @@ body.card-open .legend {
   aspect-ratio: 7 / 5;
   object-fit: cover;
   border-radius: 9px;
-  background: #000;
-  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.14);
+  background: var(--canvas);
+  box-shadow: inset 0 0 0 0.5px var(--hairline-strong);
   outline: 2px solid transparent;
   outline-offset: 1px;
 }
 .lp-style.on {
-  color: #fff;
+  color: var(--text);
   font-weight: 600;
 }
 .lp-style.on img {
@@ -276,7 +277,7 @@ body.card-open .legend {
   width: 51px;
   height: 31px;
   border-radius: 16px;
-  background: rgba(120, 120, 128, 0.32);
+  background: var(--surface-pressed);
   position: relative;
   margin: 0;
   transition: background 0.2s;
@@ -289,12 +290,12 @@ body.card-open .legend {
   width: 27px;
   height: 27px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--knob);
   transition: transform 0.2s;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--ink) 30%, transparent);
 }
 .switch:checked {
-  background: #30d158;
+  background: var(--switch-on);
 }
 .switch:checked::after {
   transform: translateX(20px);
@@ -308,45 +309,55 @@ body.card-open .legend {
   gap: 5px;
   height: 24px;
   padding: 0 9px 0 7px;
-  border-radius: 12px;
-  background: var(--pill);
-  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.18);
+  border-radius: var(--radius-pin);
+  color: var(--pin-text);
+  background: var(--pin-bg);
+  box-shadow: inset 0 0 0 1px var(--pin-line), var(--shadow-pin);
+  font-family: var(--font-data);
   font-size: 12px;
   line-height: 16px;
   white-space: nowrap;
   translate: var(--dx, 0) var(--dy, 0);
   transition: opacity 0.15s;
+  will-change: transform; /* C78: keep the library's transform, on its own layer */
+}
+.pill.stale {
+  box-shadow: inset 0 0 0 1.5px var(--stale), var(--shadow-pin);
+  outline: 1.5px dashed var(--stale);
+  outline-offset: -1.5px;
 }
 .pill .dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 4px;
-  background: var(--dot);
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--pin-tab);
 }
 .pill .nm {
-  font-weight: 500;
+  font-weight: 600;
+  color: var(--pin-code);
 }
 .pill .pr {
   font-weight: 600;
 }
-.pill-deal {
-  height: 30px;
-  border-radius: 15px;
-  background: var(--deal-fill);
-  font-size: 13px;
-  box-shadow: none;
+.pill-deal .dot {
+  background: var(--pin-tab-rare);
+}
+.pill-deal .pr {
+  color: var(--rare-text);
 }
 .pill-selected {
   height: 28px;
-  border-radius: 14px;
-  background: var(--blue-fill);
+  color: var(--pin-on-text);
+  background: var(--pin-on-bg);
+  box-shadow: inset 0 0 0 1px var(--pin-on-line), var(--shadow-pin);
   font-size: 13px;
-  box-shadow: none;
   z-index: 2;
 }
-.pill-deal .dot,
+.pill-selected .nm {
+  color: var(--pin-on-text);
+}
 .pill-selected .dot {
-  background: #fff;
+  background: var(--pin-on-line);
 }
 .pill.pop {
   animation: pop 0.3s ease-out;
@@ -368,24 +379,25 @@ body.card-open .legend {
   width: 11px;
   height: 11px;
   border-radius: 50%;
-  background: var(--blue);
-  box-shadow: 0 0 0 2px #fff, 0 0 0 9px rgba(10, 132, 255, 0.25);
+  background: var(--origin-dot);
+  box-shadow: 0 0 0 2px var(--canvas), 0 0 0 9px var(--globe-halo);
   pointer-events: none;
 }
 .node {
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.55);
+  background: var(--origin-dot);
+  box-shadow: 0 0 0 2px var(--canvas);
   position: relative;
   pointer-events: none;
 }
 .node-num {
   width: 18px;
   height: 18px;
-  background: #1c1c1e;
-  box-shadow: inset 0 0 0 1.6px #fff;
+  color: var(--pin-text);
+  background: var(--pin-bg);
+  box-shadow: inset 0 0 0 1.6px var(--origin-dot);
   font-size: 11px;
   line-height: 18px;
   font-weight: 700;
@@ -399,8 +411,9 @@ body.card-open .legend {
   height: 24px;
   padding: 0 9px;
   border-radius: 12px;
-  background: var(--pill);
-  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.18);
+  color: var(--pin-text);
+  background: var(--pin-bg);
+  box-shadow: inset 0 0 0 1px var(--pin-line);
   font-size: 12px;
   line-height: 24px;
   font-weight: 500;
@@ -414,8 +427,9 @@ body.card-open .legend {
   height: 28px;
   padding: 0 12px;
   border-radius: 14px;
-  background: var(--pill);
-  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.18);
+  color: var(--text-on-chrome);
+  background: var(--chrome);
+  box-shadow: inset 0 0 0 1px var(--chrome-line);
   font-size: 12px;
   font-weight: 500;
   z-index: 5;
@@ -427,11 +441,10 @@ body.card-open .legend {
   left: 0;
   right: 0;
   bottom: 0;
-  border-radius: 12px 12px 0 0;
-  background: var(--sheet);
-  -webkit-backdrop-filter: blur(30px) saturate(1.4);
-  backdrop-filter: blur(30px) saturate(1.4);
-  box-shadow: inset 0 0.5px 0 var(--sep);
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: var(--shadow-sheet);
   touch-action: none;
   will-change: transform;
   display: flex;
@@ -443,7 +456,7 @@ body.card-open .legend {
   width: 36px;
   height: 5px;
   border-radius: 3px;
-  background: rgba(235, 235, 245, 0.3);
+  background: var(--grabber);
   margin: 6px auto 9px;
 }
 .sheet-body {
@@ -476,8 +489,8 @@ body.card-open .legend {
   left: 2px;
   width: calc((100% - 4px) / 3);
   border-radius: 7px;
-  background: var(--control-on);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  background: var(--tab-on-bg);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--ink) 30%, transparent);
   transition: transform 0.25s cubic-bezier(0.3, 0.9, 0.3, 1);
 }
 .seg[data-view="country"] .seg-thumb {
@@ -495,6 +508,7 @@ body.card-open .legend {
 }
 .seg-item.on {
   font-weight: 600;
+  color: var(--tab-on-text);
 }
 .meta {
   display: flex;
@@ -524,7 +538,7 @@ body.card-open .legend {
   width: 7px;
   height: 7px;
   border-radius: 4px;
-  background: #ff9f0a;
+  background: var(--stale);
 }
 .footnote {
   font-size: 13px;
@@ -559,7 +573,7 @@ body.card-open .legend {
   transition: background 0.15s;
 }
 .row:active {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--surface-inset);
   transition-duration: 0.08s;
 }
 .row-compact {
@@ -632,7 +646,7 @@ body.card-open .legend {
   padding: 0 8px;
   border-radius: 6px;
   background: var(--tag);
-  color: #fff;
+  color: var(--text);
   font-size: 12px;
   line-height: 16px;
   font-weight: 500;
@@ -648,16 +662,16 @@ body.card-open .legend {
 }
 .tag-rare {
   background: none;
-  box-shadow: inset 0 0 0 1px rgba(191, 90, 242, 0.7);
+  box-shadow: inset 0 0 0 1px var(--rare);
   color: var(--deal);
   font-weight: 600;
 }
 .tag-unverified {
-  background: rgba(118, 118, 128, 0.14);
+  background: var(--surface-inset);
   color: var(--l2);
 }
 .tag-stop:active {
-  background: rgba(118, 118, 128, 0.36);
+  background: var(--surface-pressed);
 }
 .deal {
   font-size: 13px;
@@ -714,7 +728,7 @@ body.card-open .legend {
   margin: 8px 0;
 }
 .hint b {
-  color: #fff;
+  color: var(--text);
   font-weight: 600;
 }
 .hint-icon {
@@ -723,7 +737,7 @@ body.card-open .legend {
 }
 /* Ground-leg saving vs flying ("saves $X vs flying") */
 .sub.savings {
-  color: #30d158;
+  color: var(--low);
 }
 
 /* Cards */
@@ -771,17 +785,17 @@ body.card-open .legend {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  box-shadow: inset 0 0 0 1.5px rgba(235, 235, 245, 0.6);
+  box-shadow: inset 0 0 0 1.5px var(--hairline-strong);
   display: grid;
   place-items: center;
 }
 .visited-toggle.on .vt-circle {
-  background: #fff;
+  background: var(--knob);
   box-shadow: none;
 }
 .visited-toggle.on .vt-circle::after {
   content: "✓";
-  color: #000;
+  color: var(--surface);
   font-size: 11px;
   font-weight: 700;
 }
@@ -795,7 +809,7 @@ body.card-open .legend {
   font-size: 34px;
   line-height: 40px;
   font-weight: 600;
-  color: #fff;
+  color: var(--text);
 }
 .rl-name {
   font-size: 13px;
@@ -816,7 +830,7 @@ body.card-open .legend {
   right: 0;
   top: 20px;
   height: 1px;
-  background: rgba(235, 235, 245, 0.3);
+  background: var(--hairline-strong);
 }
 .rl-plane {
   position: absolute;
@@ -824,7 +838,7 @@ body.card-open .legend {
   top: 10px;
   transform: translateX(-50%);
   padding: 0 6px;
-  background: rgba(36, 36, 38, 1);
+  background: var(--surface-elevated);
   color: var(--l2);
   font-size: 14px;
   line-height: 20px;
@@ -877,7 +891,7 @@ body.card-open .legend {
   margin: 0;
   font-size: 15px;
   line-height: 21px;
-  color: rgba(235, 235, 245, 0.82);
+  color: var(--text-secondary);
 }
 .facts {
   margin: 8px 0 0;
@@ -922,19 +936,19 @@ body.card-open .legend {
   width: 15px;
   height: 6px;
   border-radius: 3px;
-  background: rgba(255, 255, 255, 0.22);
+  background: var(--surface-pressed);
 }
 .bm b {
   font-size: 10px;
   line-height: 12px;
   font-weight: 500;
-  color: rgba(235, 235, 245, 0.62);
+  color: var(--text-secondary);
 }
 .bm.on i {
-  background: rgba(255, 255, 255, 0.85);
+  background: var(--surface-pressed);
 }
 .bm.on b {
-  color: rgba(235, 235, 245, 0.85);
+  color: var(--text-secondary);
 }
 .bm-text {
   display: none;
@@ -978,7 +992,7 @@ body.card-open .legend {
   border-radius: 8px;
 }
 .opt-btn:active:not(.static) {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--surface-inset);
 }
 .opt-name {
   font-size: 15px;
@@ -1049,16 +1063,17 @@ body.card-open .legend {
   font-weight: 500;
 }
 .mp-cell.today {
-  box-shadow: inset 0 0 0 1px rgba(235, 235, 245, 0.4);
+  box-shadow: inset 0 0 0 1px var(--hairline-strong);
 }
 .mp-cell.in {
-  background: rgba(10, 132, 255, 0.24);
+  background: var(--between);
 }
 .mp-cell.edge {
   background: var(--blue);
   font-weight: 600;
 }
-.done {
+/* Was `.done`, which leaked into Landfall's `.lf-dot.done` as a 44 px red slab (Audit 1, 6). */
+.done-btn {
   color: var(--blue);
   font-size: 17px;
   font-weight: 600;
@@ -1087,20 +1102,21 @@ body.card-open .legend {
 .skeleton i {
   height: 12px;
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--surface-inset);
 }
 .card-sk .sk-row {
   grid-template-columns: 1fr 96px;
 }
 
 .toast {
+  color: var(--text);
   position: fixed;
   left: 50%;
   top: calc(max(var(--sat), 20px) + 48px);
   transform: translate(-50%, -8px);
   padding: 6px 12px;
   border-radius: 14px;
-  background: rgba(44, 44, 46, 0.94);
+  background: var(--surface-elevated);
   font: 500 13px/18px ui-monospace, "SF Mono", monospace;
   opacity: 0;
   pointer-events: none;
@@ -1115,7 +1131,7 @@ body.card-open .legend {
   position: fixed;
   inset: 0;
   /* the iOS startup image's mark, same size and place, so the handoff is invisible (spec 17.3 / 17.4) */
-  background: #000 url(/brand/antipode-mark.svg) center / 108px 108px no-repeat;
+  background: var(--canvas) url(/brand/antipode-mark.svg) center / 108px 108px no-repeat;
   z-index: 50;
   transition: opacity 0.3s;
 }
@@ -1151,7 +1167,7 @@ body.card-open .legend {
 .soft-flag {
   font-size: 13px;
   line-height: 18px;
-  color: #ffd60a;
+  color: var(--error);
   margin: 2px 0 8px;
 }
 .reachable {
@@ -1164,20 +1180,20 @@ body.card-open .legend {
   position: relative;
   width: 14px;
   height: 14px;
-  border: 2px solid #fff;
+  border: 2px solid var(--hairline-strong);
   border-radius: 50%;
   background: transparent;
   padding: 0;
   cursor: pointer;
   pointer-events: auto;
-  box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.14);
+  box-shadow: 0 0 0 6px var(--hairline-strong);
 }
 .antipode-pin::after {
   content: "";
   position: absolute;
   inset: 3px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--knob);
 }
 .antipode-pin .pin-label {
   position: absolute;
@@ -1188,8 +1204,8 @@ body.card-open .legend {
   font-size: 11px;
   line-height: 14px;
   font-weight: 600;
-  color: #fff;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+  color: var(--text);
+  text-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 80%, transparent);
 }
 .antipode-pin.behind {
   opacity: 0;
@@ -1204,7 +1220,7 @@ body.card-open .legend {
   margin: 4px 0 10px;
   padding: 2px 12px 0;
   border-radius: 12px;
-  background: rgba(118, 118, 128, 0.16);
+  background: var(--surface-inset);
 }
 .rare-slot .caption {
   margin: 8px 0 0;
@@ -1215,7 +1231,7 @@ body.card-open .legend {
 .src-link {
   color: inherit;
   text-decoration: underline;
-  text-decoration-color: rgba(235, 235, 245, 0.3);
+  text-decoration-color: var(--hairline-strong);
 }
 .tickets {
   list-style: none;
@@ -1244,7 +1260,7 @@ body.card-open .legend {
 .tag-tickets,
 .tag-limited {
   background: none;
-  box-shadow: inset 0 0 0 1px rgba(235, 235, 245, 0.28);
+  box-shadow: inset 0 0 0 1px var(--hairline-strong);
   color: var(--l3);
   font-weight: 500;
 }
@@ -1295,7 +1311,7 @@ body.card-open .legend {
   border: 0;
   border-radius: 9px;
   background: var(--control);
-  color: #fff;
+  color: var(--text);
   font: inherit;
   font-size: 16px; /* >= 16px: iOS Safari does not zoom the page on focus */
   line-height: 36px;
@@ -1335,8 +1351,9 @@ body.card-open .legend {
   margin-top: 10px;
   padding: 0 2px 0 10px;
   border-radius: 14px;
-  background: var(--pill);
-  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.18);
+  color: var(--text-on-chrome);
+  background: var(--chrome);
+  box-shadow: inset 0 0 0 1px var(--chrome-line);
   font-size: 12px;
   line-height: 16px;
   font-weight: 600;
@@ -1346,7 +1363,7 @@ body.card-open .legend {
   width: 28px;
   height: 28px;
   border-radius: 14px;
-  color: var(--l2);
+  color: var(--text-on-chrome-muted);
   font-size: 17px;
   line-height: 28px;
 }
@@ -1377,6 +1394,7 @@ body.card-open .legend {
 }
 .mchip.on {
   background: var(--blue-fill);
+  color: var(--text-on-primary);
 }
 .mchip.empty {
   color: var(--l3);
@@ -1406,28 +1424,20 @@ body.card-open .legend {
   text-decoration: none;
 }
 
-/* Verify live (FLAGS.verifyLive, ui/src/verify-live.ts) */
-.verify-row { display: flex; align-items: center; gap: 8px; margin: 6px 0 2px; font-size: 13px; }
-.verify-row .verify { padding: 0; }
-.verify-row.live span { color: var(--good, #1f9d55); font-weight: 600; }
-.verify-row.live.changed span { color: var(--warn, #c77700); }
-.verify-row.gone span { color: var(--bad, #c0392b); font-weight: 600; }
-.verify-row.muted span { opacity: 0.7; }
-
 /* Map styles (ui/src/map-style.ts): the Calm globe is pale, so the white markers get dark rings. */
 body.map-calm .antipode-pin {
-  border-color: #1c2a3a;
-  box-shadow: 0 0 0 6px rgba(28, 42, 58, 0.14);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 6px var(--primary);
 }
 body.map-calm .antipode-pin::after {
-  background: #1c2a3a;
+  background: var(--primary);
 }
 body.map-calm .antipode-pin .pin-label {
-  color: #1c2a3a;
-  text-shadow: 0 0 3px rgba(255, 255, 255, 0.9);
+  color: var(--primary);
+  text-shadow: 0 0 3px var(--hairline-strong);
 }
 body.map-calm .node {
-  box-shadow: 0 0 0 2px rgba(10, 112, 255, 0.95);
+  box-shadow: 0 0 0 2px var(--focus-ring);
 }
 
 /* State card "More round trips" (ui/src/state-views.ts): every row carries its own Check live / Compare,
@@ -1493,7 +1503,7 @@ body.map-calm .node {
   margin: -5px -6px 0 0;
   padding: 0 14px 0 11px;
   border-radius: 22px;
-  background: rgba(118, 118, 128, 0.36);
+  background: var(--surface-pressed);
   color: var(--l1);
   font-size: 15px;
   line-height: 20px;

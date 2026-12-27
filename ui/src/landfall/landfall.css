@@ -44,22 +44,22 @@
   flex: 1;
   height: 5px;
   border-radius: 3px;
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--surface-inset);
 }
 .lf-dot.cur {
-  background: rgba(255, 255, 255, 0.55);
+  background: var(--surface-pressed);
 }
 .lf-dot.done.t0 {
-  background: #30d158;
+  background: var(--low);
 }
 .lf-dot.done.t1 {
-  background: #ffd60a;
+  background: var(--stale);
 }
 .lf-dot.done.t2 {
-  background: #ff9f0a;
+  background: var(--stale);
 }
 .lf-dot.done.t3 {
-  background: #ff453a;
+  background: var(--error);
 }
 .lf-dot.anti {
   flex: 1.4;
@@ -103,6 +103,7 @@
 }
 .lf-btn.primary {
   background: var(--blue-fill);
+  color: var(--text-on-primary);
 }
 .lf-btn:disabled {
   background: var(--control);
@@ -140,7 +141,7 @@
   margin-top: 8px;
   padding: 10px 32px 10px 12px;
   border-radius: 12px;
-  background: rgba(127, 127, 127, 0.12);
+  background: var(--surface-inset);
   text-align: left;
 }
 .lf-fly.muted {
@@ -234,11 +235,11 @@
 /* globe markers */
 .node.node-you {
   background: var(--blue);
-  box-shadow: 0 0 0 2px #fff, 0 0 0 8px rgba(10, 132, 255, 0.3);
+  box-shadow: 0 0 0 2px var(--hairline-strong), 0 0 0 8px var(--focus-ring);
 }
 .node.node-answer {
-  background: #30d158;
-  box-shadow: 0 0 0 2px #fff, 0 0 0 8px rgba(48, 209, 88, 0.3);
+  background: var(--low);
+  box-shadow: 0 0 0 2px var(--hairline-strong), 0 0 0 8px var(--low-tint);
 }
 
 /* Home: the row of entry chips (Landfall, Days off, Countries per dollar) */
@@ -261,7 +262,7 @@
   height: 34px;
   padding: 0 14px;
   border-radius: 17px;
-  background: rgba(127, 127, 127, 0.16);
+  background: var(--surface-inset);
   font-size: 15px;
   font-weight: 600;
   white-space: nowrap;
@@ -273,4 +274,13 @@
   font-size: 11px;
   line-height: 15px;
   font-weight: 700;
+  color: var(--text-on-primary);
+}
+
+/* Audit 1, 5.2: Next sits beside the score, so it's on screen at every size. */
+.lf-result .lf-next {
+  width: auto;
+  flex: none;
+  margin: 0 0 0 auto;
+  padding: 0 22px;
 }

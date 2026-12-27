@@ -5,9 +5,7 @@ import { keepFieldVisible } from "./keyboard";
 import type { RouteDraw } from "../globe";
 import type { TripFile, TripResult, TripSpec } from "../../../src/tripbuilder/types";
 import { applyEdit, builderHtml, tipsHtml, carryTokens, checkOrder, chipHtml, editSheetHtml, toggleCode, toggleHome, type EditField } from "./chips";
-import { activePlaces, countryOf, loadTripFile, nameOf, NoPricerError, priceTrip, tripVerifier } from "./engine";
-import { parseTripAttr } from "../verify-live";
-import { FLAGS } from "../../../src/flags";
+import { activePlaces, countryOf, loadTripFile, nameOf, NoPricerError, priceTrip } from "./engine";
 import { blocking, monthWindow, parseSentence, statusText, toSpec, tripLabel, writeSentence, type Parsed } from "./parse";
 import { alertLine, detailHtml, forgetTrip, mergeRefs, rememberTrip, repoRefs, saveUrl, savedRefs, stepAlert, tripJson, tripsListHtml, withAlert, type ListItem, type SavedRef } from "./saved";
 import { addWish, comboPlans, loadWishes, planWish, removeWish, watchSpec, wishesHtml, type WishesModel } from "./wishlist";
@@ -151,7 +149,7 @@ export class TripBuilder {
             })
           );
         }
-        return back + resultsHtml({ ...s.m, live: FLAGS.verifyLive ? tripVerifier() : null });
+        return back + resultsHtml(s.m);
       }
       case "trips":
         return tripsListHtml(s.items) + (s.loading && s.items.length ? `<div class="footnote muted">Loading saved trips…</div>` : "");
@@ -419,16 +417,6 @@ export class TripBuilder {
       case "save":
         if (s.kind === "results") this.save(s.m);
         return true;
-      case "verify": {
-        // Verify live (FLAGS.verifyLive): one live search for the whole trip on show.
-        const v = tripVerifier();
-        const trip = parseTripAttr(t.dataset.trip);
-        if (!FLAGS.verifyLive || !v || !trip) return true;
-        void v.verify(trip, () => {
-          if (this.screen.kind === "results") this.render();
-        });
-        return true;
-      }
       case "retry":
         if (s.kind === "results") void this.price(s.m.spec, s.m.saved, s.m.result);
         return true;

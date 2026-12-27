@@ -105,14 +105,12 @@ describe("flags", () => {
     expect(html).not.toContain("row-age");
   });
 
-  it("liveCheck adds the age and the live link to every row", () => {
+  it("every row carries its price's age; the outside Check live link is gone (A1 2.6, C57)", () => {
     FLAGS.liveCheck = true;
     const html = rowHtml(fare(), 1);
-    expect(html).toContain('<li class="has-live">');
-    expect(html).toContain("seen 2 days ago");
-    expect(html).toContain('class="row-live"');
-    // the link follows the row's button, not inside it
-    expect(html.indexOf("</button>")).toBeLessThan(html.indexOf("row-live"));
+    expect(html).toContain("Cached · 2 days ago");
+    expect(html).not.toContain('class="row-live"');
+    expect(html).not.toContain("Check live");
   });
 
   it("monthPicker adds the chips to the Anywhere list only", () => {

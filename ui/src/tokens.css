@@ -1,0 +1,245 @@
+/*
+ * Antipode colour, type and layout tokens: the only file with colour values in it (Audit 2, 4.1 point 4).
+ * Two themes (build-spec §2, as amended by Audit 2 4.2 and Audit 4 C72, C115 to C126):
+ *   Atlantic Timetable (default, light: cream sheets, navy chrome) and Flight Deck (dark, OLED).
+ * `:root` alone also gets Atlantic, so a missing data-theme attribute is never unstyled (C119).
+ * Every text and background pair used below is checked in tokens.test.ts.
+ */
+:root,
+:root[data-theme="atlantic"] {
+  color-scheme: light;
+
+  /* Canvas & surfaces */
+  --canvas: #07101C;
+  --canvas-chrome: #0A1626;
+  --surface: #F5F0E6;
+  --surface-elevated: #FAF7F0;
+  --surface-inset: #EDE6D8;
+  --surface-pressed: #E4DCCB;
+  --scrim: rgba(7, 16, 28, 0.56);
+  --scrim-half: rgba(7, 16, 28, 0.15);
+
+  /* Borders */
+  --hairline: #DDD6C7;
+  --hairline-strong: #CFC6B4;
+  --perforation: #CBC2B1;
+  --perforation-style: dashed;
+  --focus-ring: #0A1626;
+  --focus-ring-chrome: #DDA84B;
+  --grabber: #918874;
+
+  /* Text */
+  --text: #141922;
+  --text-secondary: #4C5462;
+  --text-tertiary: #5A6270;
+  --text-on-primary: #F5F0E6;
+  --text-on-chrome: #F5F0E6;
+  --text-on-chrome-muted: rgba(245, 240, 230, 0.68);
+  --link: #0A1626;
+
+  /* Chrome over the globe (top bar, map buttons, toast) */
+  --chrome: rgba(10, 22, 38, 0.92);
+  --chrome-line: rgba(221, 168, 75, 0.28);
+
+  /* Accents */
+  --primary: #0A1626;
+  --primary-pressed: #12243A;
+  --accent: #C9922E;            /* brass: navy surfaces only (fails on cream) */
+  --accent-bright: #DDA84B;
+  --rare: #D94E34;              /* tabs, dots and lines */
+  --rare-text: #A83720;         /* every rare word and price */
+  --rare-on: #FFFFFF;           /* on --rare-text, never on --rare */
+  --low: #0E6154;
+  --low-tint: rgba(14, 97, 84, 0.12);
+  --stale: #8A6A32;             /* the dashed outline on a price seen 3 to 6 days ago */
+  --error: #9B1C31;
+  --error-tint: rgba(155, 28, 49, 0.10);
+
+  /* Planner and controls */
+  --bar: #8E8672;
+  --bar-on: #0A1626;
+  --between: rgba(10, 22, 38, 0.10);
+  --chip-on-bg: #141922;
+  --chip-on-text: #F5F0E6;
+  --chip-on-line: #141922;
+  --tab-on-bg: #FAF7F0;
+  --tab-on-text: #141922;
+  --switch-on: #0E6154;
+  --knob: #FFFFFF;
+
+  /* Globe (read by the globe through getComputedStyle; Globe lane) */
+  --globe-ocean-deep: #050C17;
+  --globe-ocean-mid: #0A1626;
+  --globe-ocean-shallow: #102238;
+  --globe-land-low: #213244;
+  --globe-land-high: #2C4156;
+  --globe-coast: #567388;
+  --globe-border: #2E4359;
+  --globe-graticule: rgba(221, 168, 75, 0.11);
+  --globe-rim: rgba(221, 168, 75, 0.34);
+  --globe-halo: rgba(221, 168, 75, 0.12);
+  --globe-label: rgba(221, 168, 75, 0.28);
+  --arc: #AA8542;
+  --arc-active: #DDA84B;
+  --arc-rare: #E5674F;
+  --origin-dot: #DDA84B;
+  --pin-bg: #F5F0E6;
+  --pin-text: #141922;
+  --pin-code: #4A5362;
+  --pin-line: rgba(20, 25, 34, 0.25);
+  --pin-tab: #C9922E;
+  --pin-tab-low: #0E6154;
+  --pin-tab-rare: #D94E34;
+  --pin-on-bg: #0A1626;
+  --pin-on-text: #F5F0E6;
+  --pin-on-line: #DDA84B;
+  --leader: rgba(221, 168, 75, 0.72);
+
+  /* Elevation and shape */
+  --ink: #000000;               /* shadows only */
+  --shadow-sheet: 0 -14px 40px rgba(0, 0, 0, 0.55);
+  --shadow-dock: 0 -10px 36px rgba(0, 0, 0, 0.55);
+  --shadow-pin: 0 4px 14px rgba(0, 0, 0, 0.48);
+  --shadow-pop: 0 12px 40px rgba(0, 0, 0, 0.45);
+  --shadow-card: 0 1px 0 rgba(20, 25, 34, 0.04);
+  --radius-sheet: 24px;
+  --radius-dock: 20px;
+  --radius-card: 14px;
+  --radius-pin: 5px;
+  --radius-control: 11px;
+
+  /* Type: Atlantic puts codes, times, prices and dates in mono (§4.1) */
+  --font-data: var(--font-mono);
+}
+
+:root[data-theme="flight-deck"] {
+  color-scheme: dark;
+
+  --canvas: #05070B;
+  --canvas-chrome: #05070B;
+  --surface: #0E1117;
+  --surface-elevated: #141922;
+  --surface-inset: #161B24;
+  --surface-pressed: #1C2330;
+  --scrim: rgba(5, 7, 11, 0.62);
+  --scrim-half: rgba(5, 7, 11, 0.15);
+
+  --hairline: rgba(255, 255, 255, 0.09);
+  --hairline-strong: rgba(255, 255, 255, 0.14);
+  --perforation: rgba(255, 255, 255, 0.09);
+  --perforation-style: solid;
+  --focus-ring: #0A84FF;
+  --focus-ring-chrome: #4DA3FF;
+  --grabber: rgba(255, 255, 255, 0.36);
+
+  --text: #FFFFFF;
+  --text-secondary: rgba(255, 255, 255, 0.62);
+  --text-tertiary: rgba(255, 255, 255, 0.48);
+  --text-on-primary: #FFFFFF;
+  --text-on-chrome: #FFFFFF;
+  --text-on-chrome-muted: rgba(255, 255, 255, 0.62);
+  --link: #4DA3FF;
+
+  --chrome: rgba(14, 17, 23, 0.92);
+  --chrome-line: rgba(255, 255, 255, 0.14);
+
+  --primary: #0A66E8;           /* fills with white text only; lines, dots and text use --accent */
+  --primary-pressed: #0858CC;
+  --accent: #0A84FF;
+  --accent-bright: #4DA3FF;
+  --rare: #F5A623;
+  --rare-text: #F5A623;
+  --rare-on: #05070B;
+  --low: #30D158;
+  --low-tint: rgba(48, 209, 88, 0.12);
+  --stale: rgba(235, 235, 245, 0.90);
+  --error: #FF453A;
+  --error-tint: rgba(255, 69, 58, 0.10);
+
+  --bar: #5B6D8C;
+  --bar-on: #0A84FF;
+  --between: rgba(10, 132, 255, 0.18);
+  --chip-on-bg: rgba(10, 132, 255, 0.16);
+  --chip-on-text: #4DA3FF;
+  --chip-on-line: #0A84FF;
+  --tab-on-bg: #202735;
+  --tab-on-text: #FFFFFF;
+  --switch-on: #30D158;
+  --knob: #FFFFFF;
+
+  --globe-ocean-deep: #030811;
+  --globe-ocean-mid: #07111E;
+  --globe-ocean-shallow: #0C1A2E;
+  --globe-land-low: #1B2432;
+  --globe-land-high: #243246;
+  --globe-coast: #4F6D99;
+  --globe-border: #2E3F58;
+  --globe-graticule: rgba(130, 175, 235, 0.07);
+  --globe-rim: rgba(10, 132, 255, 0.42);
+  --globe-halo: rgba(10, 132, 255, 0.16);
+  --globe-label: rgba(140, 175, 215, 0.22);
+  --arc: #0A7BED;
+  --arc-active: #4DA3FF;
+  --arc-rare: #F5A623;
+  --origin-dot: #0A84FF;
+  --pin-bg: rgba(14, 17, 23, 0.90);
+  --pin-text: #FFFFFF;
+  --pin-code: rgba(255, 255, 255, 0.72);
+  --pin-line: rgba(255, 255, 255, 0.16);
+  --pin-tab: #0A84FF;
+  --pin-tab-low: #30D158;
+  --pin-tab-rare: #F5A623;
+  --pin-on-bg: #0A66E8;
+  --pin-on-text: #FFFFFF;
+  --pin-on-line: #FFFFFF;
+  --leader: rgba(255, 255, 255, 0.36);
+
+  --ink: #000000;
+  --shadow-sheet: 0 -14px 40px rgba(0, 0, 0, 0.72);
+  --shadow-dock: 0 -8px 36px rgba(0, 0, 0, 0.65);
+  --shadow-pin: 0 4px 14px rgba(0, 0, 0, 0.55);
+  --shadow-pop: 0 12px 40px rgba(0, 0, 0, 0.6);
+  --shadow-card: none;
+  --radius-sheet: 26px;
+  --radius-dock: 24px;
+  --radius-card: 16px;
+  --radius-pin: 999px;
+  --radius-control: 13px;
+
+  --font-data: var(--font-ui);
+}
+
+/* Theme-independent: type stacks and the two safe-area variables (Audit 2, 4.3; C105). Sheet heights live in sheet.ts (C92). */
+:root {
+  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", sans-serif;
+  --font-mono: "SF Mono", ui-monospace, "JetBrains Mono", Menlo, monospace;
+  --safe-top: max(env(safe-area-inset-top, 0px), 20px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --tap: 44px;
+  --cta: 48px;
+
+  /* The names today's CSS uses, kept as aliases so every screen follows the theme. */
+  --bg: var(--canvas);
+  --sheet: var(--surface);
+  --sheet-solid: var(--surface);
+  --pill: var(--chrome);
+  --control: var(--surface-inset);
+  --control-on: var(--surface-pressed);
+  --l1: var(--text);
+  --l2: var(--text-secondary);
+  --l3: var(--text-tertiary);
+  --seen: var(--text-tertiary);
+  --hint: var(--text-secondary);
+  --sep: var(--hairline);
+  --blue: var(--link);
+  --blue-fill: var(--primary);
+  --deal: var(--rare-text);
+  --deal-fill: var(--rare-text);
+  --tag: var(--surface-inset);
+}
+
+/* Tabular numerals on every price, date, time and duration (§4.2). */
+.tnum, .price, .time, .duration, .cal-cell, .grid-cell, .graph-label, .age-tag, time {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}

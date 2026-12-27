@@ -4,6 +4,7 @@
 // Fares: public/api/states.json (src/states.ts): real domestic round trips from home, by state. A state with
 // no real round trip stays grey. Nothing here estimates, sums or invents a price: a state shows one of its
 // own fares or "No fare".
+import { byFitThenFresh } from "../../src/freshness";
 import { geoContains } from "d3-geo";
 import { feature, mesh } from "topojson-client";
 import type { Feature, MultiLineString } from "geojson";
@@ -78,14 +79,14 @@ export const isShowableStateFare = (f: Fare | null | undefined): f is Fare =>
  * Each state's shown fare: its cheapest round trip, or with a date filter its cheapest round trip that
  * matches the dates (null = grey). Every one of the 50 states is in the map.
  */
-export function stateShown(doc: StatesResponse | null, f: DateFilter | null): Map<string, Fare | null> {
+export function stateShown(doc: StatesResponse | null, f: DateFilter | null, now: number = Date.now()): Map<string, Fare | null> {
   const out = new Map<string, Fare | null>();
   for (const s of US_STATES) {
     const e = doc?.states?.[s.code];
     let fare: Fare | null = null;
     if (e) {
       const pool = f ? (e.fares ?? []).filter((x) => matches(x, f)) : [e.cheapestRoundTrip, ...(e.fares ?? [])];
-      for (const x of pool) if (isShowableStateFare(x) && (!fare || x.price < fare.price)) fare = x;
+      for (const x of pool) if (isShowableStateFare(x) && (!fare || byFitThenFresh(x, fare, now) < 0)) fare = x; // C22
     }
     out.set(s.code, fare ? { ...fare, state: s.code } : null);
   }
@@ -93,8 +94,8 @@ export function stateShown(doc: StatesResponse | null, f: DateFilter | null): Ma
 }
 
 /** State fares for the list, cheapest first (one per state). */
-export function stateListFares(shown: Map<string, Fare | null>): Fare[] {
-  return [...shown.values()].filter(isShowableStateFare).sort((a, b) => a.price - b.price || (a.state ?? "").localeCompare(b.state ?? ""));
+export function stateListFares(shown: Map<string, Fare | null>, now: number = Date.now()): Fare[] {
+  return [...shown.values()].filter(isShowableStateFare).sort((a, b) => byFitThenFresh(a, b, now) || (a.state ?? "").localeCompare(b.state ?? "")); // C22
 }
 
 /** Merge state fares into a price-ranked list (stable: on a tie the country stays first). */

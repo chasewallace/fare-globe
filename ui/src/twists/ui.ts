@@ -1,6 +1,7 @@
 // Twists UI (FLAGS.twists, off by default): a "Surprise me" button and a "Weekend escapes" button under the
 // map buttons. Mounted only when the flag is on; main.ts passes in what it needs (host), so this module
 // owns no app state.
+import { ageHtml, ageLabel, showable } from "../age";
 import "./twists.css";
 import { countryName } from "../countries";
 import { esc, extLink } from "../dom";
@@ -35,7 +36,8 @@ export function nextMonths(today: string, n = 12): string[] {
 
 export function surpriseText(c: Candidate): string {
   const f = c.fare;
-  return `Surprise: ${f.destCityName}, ${countryName(c.cc)} · ${formatDateRange(f.depart, f.return)} · ${formatPrice(f.price)} round trip`;
+  const age = ageLabel(f);
+  return `Surprise: ${f.destCityName}, ${countryName(c.cc)} · ${formatDateRange(f.depart, f.return)} · ${formatPrice(f.price)} round trip${age ? ` · ${age.text}` : ""}`;
 }
 
 export function weekendsHtml(list: WeekendEscape[] | null, error = false): string {
@@ -45,10 +47,11 @@ export function weekendsHtml(list: WeekendEscape[] | null, error = false): strin
   if (!list) return html + `<div class="lp-sub">Loading…</div>`;
   if (!list.length) return html + `<div class="lp-sub">No weekend round trips in the stored fares right now.</div>`;
   for (const e of list) {
+    if (!showable(e)) continue; // C16
     html += `<div class="tw-row" role="button" tabindex="0" data-tw="trip" data-cc="${esc(e.cc)}" data-d="${esc(e.depart)}" data-r="${esc(e.return)}">
-      <div class="tw-main"><span>${esc(e.destName)}, ${esc(countryName(e.cc))}</span><span class="tw-price">${esc(formatPrice(e.price))}</span></div>
+      <div class="tw-main"><span>${esc(e.destName)}, ${esc(countryName(e.cc))}</span><span class="tw-price">${esc(formatPrice(e.price))}</span>${ageHtml(e)}</div>
       <div class="tw-sub">${esc(KIND_LABEL[e.kind])} ${esc(formatDateRange(e.depart, e.return))} · ${esc(e.origin)} ⇄ ${esc(e.dest)}</div>
-      ${extLink(e.deepLink, "Check live")}
+      ${extLink(e.deepLink, "Aviasales ↗")}
     </div>`;
   }
   return html;

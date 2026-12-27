@@ -3,7 +3,7 @@
   margin: 8px 0 6px;
   padding: 10px 12px 6px;
   border-radius: 14px;
-  background: rgba(127, 127, 127, 0.1);
+  background: var(--surface-inset);
 }
 .bd-top {
   display: flex;
@@ -33,7 +33,7 @@
   width: 100%;
   height: 32px; /* a thumb that's easy to grab on a phone */
   margin: -6px 0 0;
-  accent-color: #2f7cf6;
+  accent-color: var(--primary);
   touch-action: pan-x;
 }
 .rank-list > li.over-budget {

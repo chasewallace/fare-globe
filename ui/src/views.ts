@@ -4,39 +4,34 @@
 import { allCountries, countryInfo, countryName, countryRegion, NOT_A_DESTINATION } from "./countries";
 import { esc, extLink } from "./dom";
 import {
-  asOfText,
   bestMonthsText,
   checkLinks,
   fetchedText,
   formatDateRange,
   formatDelta,
-  googleFlightsLink,
   formatPopulation,
   formatPrice,
-  isSeenOld,
   joinLanguages,
   monthShort,
-  nights,
-  nightsLabel,
-  optionCheckLiveUrl,
   provenanceText,
-  seenTag,
 } from "./format";
 import { AIRPORT_COORDS, formatKmToGo, kmToGo, ladder } from "./antipode";
 import { countryOfAirport, placeSync } from "./geo";
 import { countryRef, stateDeptUrl, stopoverPrograms, visaText } from "./ref";
-import { optionDelta, pinnedRareFind, rareFindLabel, tagsFor, type Tag } from "./rules";
-import { bandFor, colorFor } from "./scale";
+import { isRareFind, optionDelta, pinnedRareFind, rareFindLabel, tagsFor, type Tag } from "./rules";
 import { postcardButtonHtml } from "./postcard";
 import { FLAGS } from "../../src/flags";
 import { historyFor, historyModel, priceHistoryHtml } from "./history";
-import { NO_WAY_HOME, ticketsLabel, type Shown } from "./shown";
+import { ticketsLabel, type Shown } from "./shown";
 import type { DateFilter, Flex } from "./dates";
 import type { CountryResponse, Coverage, Fare, GlobeResponse, Option, Structure } from "./types";
 import { isVisited } from "./visited";
 import { US_STATES, usStateName } from "../../src/us-states";
-import { activeMonth, monthChipsHtml, rowLiveHtml, type MonthChip } from "./when";
-import { verifyHtml, type VerifyLive } from "./verify-live";
+import { activeMonth, monthChipsHtml, type MonthChip } from "./when";
+import { ageHtml, dayText, seenAtOf, showable, updatedText, type Aged } from "./age";
+import { fareRowPrice, fareSheetHtml, tripOf } from "./fare-sheet";
+import { etDay } from "./et-day";
+import { byFitThenFresh } from "../../src/freshness";
 import { fitsPlace, type Filters, type SortPick } from "./filters/model";
 
 // The one flags list lives in src/flags.ts; re-exported here so existing imports keep working.
@@ -78,33 +73,14 @@ export function fareTags(f: Fare): Tag[] {
 }
 
 /**
- * "Indicative · as of 2h ago" or "Indicative · seen 3 days ago" (muted), plus a "Check live" link.
- * Old fares are never greyed (spec §8, product rule 1).
+ * The age under a price (Audit 1, 2.6; Audit 2, 4.7): `Cached · today`, `Cached · 2 days ago`, dashed from 3 to 6
+ * days. The links that used to sit here moved into the fare sheet's `⋯` (C57, C58). "" when the price is too old.
  */
-export function ageLine(
-  asOf: string | null,
-  seenDaysAgo: number | null | undefined,
-  opts: { url?: string | null; compare?: string | null; extraTags?: Tag[] } = {},
-): string {
-  const old = isSeenOld(seenDaysAgo);
-  const age = old
-    ? `<span class="seen">${esc(seenTag(seenDaysAgo ?? 0).replace(/^Seen/, "seen"))}</span>`
-    : asOf
-      ? `<button type="button" class="age" data-action="age" data-asof="${esc(asOf)}">${esc(asOfText(asOf).replace(/^Indicative · /, ""))}</button>`
-      : "";
-  const tags = opts.extraTags ?? [];
-  return `<div class="ageline"><span>Indicative · </span>${age}${tags.map(tagHtml).join("")}${extLink(
-    opts.url,
-    "Check live",
-    "link checklive",
-  )}${extLink(opts.compare, "Compare", "link compare")}</div>`;
+export function ageLine(f: Aged | null | undefined, extraTags: Tag[] = []): string {
+  const age = ageHtml(f);
+  if (!age && !extraTags.length) return "";
+  return `<div class="ageline">${age}${extraTags.map(tagHtml).join("")}</div>`;
 }
-
-/** Verify live (FLAGS.verifyLive): the device's checker, set by main.ts once the function says it is set up. */
-let liveVerifier: Pick<VerifyLive, "ready" | "state"> | null = null;
-export const setLiveVerifier = (v: Pick<VerifyLive, "ready" | "state"> | null) => {
-  liveVerifier = v;
-};
 
 /** Check live + Compare links for one fare, as ageLine options. */
 export const fareLinks = (f: Fare) => {
@@ -123,7 +99,8 @@ export function kmLine(f: Fare): string {
   return km == null ? "" : `${formatKmToGo(km)} to go`;
 }
 
-export const dot = (price: number | null | undefined) => `<span class="band-dot" style="--c:${colorFor(price)}"></span>`;
+/** Price-band colours are retired (Audit 2, 3.9): price lives on the label. Kept as a no-op for the screens that call it. */
+export const dot = (_price?: number | null) => "";
 
 // ---- home -------------------------------------------------------------------------------------
 
@@ -158,6 +135,14 @@ export interface HomeModel {
   hiddenNote?: string;
   /** the empty state when the filters emptied the list (names the cause and offers fixes) */
   emptyHtml?: string;
+  /** every saved price is over 7 days old (C142): say so, never "No fares" */
+  allOld?: boolean;
+  /** Vercel's login has run out on this phone: the empty states offer `Sign in` (Audit 4, 3.5 point 8) */
+  signedOut?: boolean;
+  /** the dock's chips row (Filters, Any dates, Any stops, Any price, Everywhere) */
+  chips?: string;
+  /** `Everywhere` set to `By train from Union Station`: the train list in place of the flights */
+  trains?: string;
 }
 
 /** Countries tab: hide countries with no trip that fits, the order, and the wishlist (starred + planner wishes). */
@@ -195,22 +180,21 @@ export function ticketsTag(f: Pick<Fare, "trip">): string {
 
 export function homeHtml(m: HomeModel): string {
   const asOf = m.globe?.asOf ?? null;
-  const meta = `<div class="meta"><span class="from">From DCA · IAD · BWI</span>${
-    asOf
-      ? `<button type="button" class="age" data-action="age" data-asof="${esc(asOf)}">${esc(asOfText(asOf))}</button>`
-      : ""
+  const updated = updatedText(asOf);
+  const meta = `<div class="meta">${
+    updated ? `<button type="button" class="age updated" data-action="age" data-asof="${esc(asOf!)}">${esc(updated)}</button>` : `<span class="from">From DCA · IAD · BWI</span>`
   }</div>${
-    m.cached && asOf
-      ? `<div class="warn"><span class="warn-dot"></span>Couldn't refresh · showing ${esc(asOfText(asOf).replace("Indicative · ", ""))}</div>`
-      : ""
+    m.cached && asOf ? `<div class="warn"><span class="warn-dot"></span>Couldn't refresh · prices from ${esc(dayText(asOf))}</div>` : ""
   }`;
   let body = "";
   if (m.view === "dates") body += dateSheet(m.dates, m.flex);
   if (m.view === "anywhere" && FLAGS.monthPicker && m.months) body += monthChipsHtml(m.months, activeMonth(m.dates));
   if (m.error && !m.fares) {
-    body += `<div class="empty"><div class="empty-title">Couldn't load fares</div><div class="empty-sub">${esc(
+    body += `<div class="empty"><div class="empty-title">Prices didn't load</div><div class="empty-sub">${esc(
       m.error,
     )}</div><button type="button" class="link" data-action="retry">Try again</button></div>`;
+  } else if (m.trains) {
+    body += m.trains;
   } else if (m.view === "country") {
     body += countryIndex(m.shown, m.globe?.coverage, m.index) + (m.states ? stateIndex(m.states, m.index) : "");
   } else if (m.loading && !m.fares) {
@@ -220,16 +204,21 @@ export function homeHtml(m: HomeModel): string {
   } else if (m.fares && !m.fares.length && m.filtered) {
     body +=
       m.emptyHtml ??
-      `<div class="empty fb-empty"><div class="empty-title">Nothing fits your filters${m.dates ? " on these dates" : ""}</div><button type="button" class="link" data-action="fb-reset">Reset filters</button></div>`;
+      `<div class="empty fb-empty"><div class="empty-title">No fares match these filters.</div><button type="button" class="link" data-action="fb-reset">Clear filters</button></div>`;
+  } else if (m.fares && !m.fares.length && m.allOld) {
+    // C142: never "No fares" while prices are saved; they're just too old to show. The files stay.
+    body += `<div class="empty"><div class="empty-title">Every saved price is over 7 days old</div>${
+      m.signedOut ? `<button type="button" class="link" data-action="sign-in">Sign in</button>` : `<button type="button" class="link" data-action="retry">Try again</button>`
+    }</div>`;
   } else if (m.fares && !m.fares.length) {
-    body += `<div class="empty"><div class="empty-title">${m.dates ? "Nothing seen for these dates" : "No fares"}</div><div class="empty-sub">${m.dates ? "Try a wider window or another month" : ""}</div></div>`;
+    body += `<div class="empty"><div class="empty-title">${m.dates ? "No price seen for these dates" : "No price seen in the last 7 days"}</div><div class="empty-sub">${m.dates ? "Try a wider window or another month" : ""}</div></div>`;
   } else if (m.fares) {
     const rare = FLAGS.rareFind ? pinnedRareFind(m.fares) : null;
     if (rare && !m.sortLine) body += rareSlotHtml(rare);
     body += (m.sortLine ?? "") + `<ol class="rank-list">${m.fares.map((f, i) => rowHtml(f, i + 1, m.metric?.(f))).join("")}</ol>`;
   }
   const lists = m.view !== "country" && !(m.view === "dates" && !m.dates);
-  return segmented(m.view) + meta + tripEntry() + (m.filterBar ?? "") + (lists ? m.hiddenNote ?? "" : "") + body;
+  return meta + segmented(m.view) + (m.chips ?? "") + tripEntry() + (m.filterBar ?? "") + (lists ? m.hiddenNote ?? "" : "") + body;
 }
 
 /** "Plan a trip" and "Trips" on home, only with the tripBuilder flag on. */
@@ -249,8 +238,10 @@ export function rowHtml(f: Fare, rank: number | null, metric = ""): string {
   const target = f.state ? `data-action="state" data-st="${esc(f.state)}"` : `data-action="open" data-cc="${esc(f.countryCode)}"`;
   // liveCheck: the fare's age on the row, and a live search for the same trip and dates under it (a link
   // can't sit inside the row's button, so it follows it in the same list item).
-  const live = FLAGS.liveCheck ? rowLiveHtml(f) : { age: "", link: "" };
-  return `<li${live.link ? ` class="has-live"` : ""}><button type="button" class="row" ${target}>
+  // The row's age sits under its price (A1 2.6). `Check live` is the in-app check on the card now (C57), so the
+  // row no longer carries an outside "Check live" link (FLAGS.liveCheck's old row link).
+  const age = ageHtml(f);
+  return `<li><button type="button" class="row" ${target}>
     <span class="rank">${rank ?? "·"}</span>
     <span class="main"><span class="name">${esc(f.state ? usStateName(f.state) : countryName(f.countryCode))}</span><span class="sub">${tags
       .filter((t) => t.kind === "deal")
@@ -258,9 +249,9 @@ export function rowHtml(f: Fare, rank: number | null, metric = ""): string {
       .join("")}<span>${sub}</span>${tags
       .filter((t) => t.kind !== "deal")
       .map((t) => `<span class="tag tag-${t.kind}">${esc(t.text)}</span>`)
-      .join("")}${ticketsTag(f)}${weakTag(f)}${live.age}${metric ? `<span class="metric">${esc(metric)}</span>` : ""}</span></span>
-    <span class="right">${dot(f.price)}<span class="price">${esc(formatPrice(f.price))}</span></span>
-  </button>${live.link}</li>`;
+      .join("")}${ticketsTag(f)}${weakTag(f)}${metric ? `<span class="metric">${esc(metric)}</span>` : ""}</span></span>
+    <span class="right"><span class="price">${esc(formatPrice(f.price))}</span>${age}</span>
+  </button></li>`;
 }
 
 /** The one rare-find row above the ranked list: set apart, no rank number. */
@@ -270,7 +261,7 @@ function rareSlotHtml(f: Fare): string {
     f.countryCode,
   )}">
     <span class="main"><span class="name">${esc(countryName(f.countryCode))}</span><span class="sub"><span>${sub}</span></span></span>
-    <span class="right">${dot(f.price)}<span class="price">${esc(formatPrice(f.price))}</span></span>
+    <span class="right"><span class="price">${esc(formatPrice(f.price))}</span>${ageHtml(f)}</span>
   </button></li></ol></div>`;
 }
 
@@ -300,9 +291,9 @@ export function indexOrder<T extends { code: string; name: string; price: number
 }
 
 function indexPrice(f: Fare | null, o?: IndexOptions): string {
-  if (!f) return `<span class="price none">No fare</span>`;
+  if (!f || !showable(f)) return `<span class="price none">No price seen yet</span>`;
   const over = o?.maxPrice != null && f.price > o.maxPrice;
-  return `<span class="price${over ? " over" : ""}"${over ? ` title="Over your price filter"` : ""}>${esc(formatPrice(f.price))}</span>`;
+  return `<span class="price${over ? " over" : ""}"${over ? ` title="Over your price filter"` : ""}>${esc(formatPrice(f.price))}</span>${ageHtml(f)}`;
 }
 
 function countryIndex(shown: Map<string, Shown>, coverage?: Coverage, o?: IndexOptions): string {
@@ -356,19 +347,22 @@ function stateIndex(states: Map<string, Fare | null>, o?: IndexOptions): string 
  * complete trip leaving on or after From and back by To.
  */
 export function dateSheet(f: DateFilter | null, pendingFlex: Flex): string {
-  const today = new Date();
-  const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  const min = iso(today);
-  const max = iso(new Date(today.getFullYear() + 1, today.getMonth() + 1, 0));
+  // Washington's today, not the phone's (C113): a phone in Tokyo must not offer yesterday or skip today.
+  const min = etDay();
+  const [y, mo] = min.split("-").map(Number);
+  const last = new Date(Date.UTC(y + 1, mo, 0));
+  const max = `${last.getUTCFullYear()}-${String(last.getUTCMonth() + 1).padStart(2, "0")}-${String(last.getUTCDate()).padStart(2, "0")}`;
   const flex = f?.flex ?? pendingFlex;
-  const field = (key: "d" | "r", label: string, value: string, lo: string) =>
-    `<label class="df"><span class="df-label">${label}</span><input type="date" class="df-input" data-date="${key}" value="${esc(value)}" min="${lo}" max="${max}"></label>`;
+  const field = (key: "d" | "r", label: string, value: string, lo: string, off = false) =>
+    `<label class="df${off ? " off" : ""}"><span class="df-label">${label}</span><input type="date" class="df-input" data-date="${key}" value="${esc(value)}" min="${lo}" max="${max}"${off ? " disabled" : ""}>${
+      key === "r" && value ? `<button type="button" class="df-x" data-action="clear-return" aria-label="Clear Return">×</button>` : ""
+    }</label>`;
   const win = flex === "window";
   const showReturn = win || flex !== "month";
   const item = (v: Flex, label: string) =>
     `<button type="button" role="radio" aria-checked="${flex === v}" class="seg-item${flex === v ? " on" : ""}" data-action="flex" data-flex="${v}">${label}</button>`;
   return `<div class="date-sheet"><div class="df-row">${field("d", win ? "From" : "Depart", f?.d ?? "", min)}${
-    showReturn ? field("r", win ? "To" : "Return", f?.r ?? "", f?.d ?? min) : ""
+    showReturn ? field("r", win ? "To" : "Return", f?.r ?? "", f?.d ?? min, !f?.d) : ""
   }</div>
     <div class="seg seg-flex" role="radiogroup" aria-label="Date flexibility" data-flex="${flex}"><span class="seg-thumb"></span>${item(0, "Exact")}${item(3, "±3 days")}${item(
       "month",
@@ -417,8 +411,9 @@ export function cardHeader(title: string, sub: string, cc: string | null, closeA
   return `<header class="card-head"><div class="titles"><h2>${esc(title)}</h2><div class="sub">${esc(sub)}</div></div>${starBtn}${visitedBtn}<button type="button" class="close card-close" data-action="${closeAction}" aria-label="Close and go back to the list"><span class="cc-x" aria-hidden="true">×</span>Close</button></header>`;
 }
 
-function cheapestOf(fares: Fare[]): Fare | null {
-  return fares.reduce<Fare | null>((a, f) => (!a || f.price < a.price ? f : a), null);
+/** The card's headline trip: C22's order (fit, then fresh first, then cheapest), not price alone. */
+function cheapestOf(fares: Fare[], now: number = Date.now()): Fare | null {
+  return fares.reduce<Fare | null>((a, f) => (!a || byFitThenFresh(f, a, now) < 0 ? f : a), null);
 }
 
 export function countryHtml(m: CountryModel): string {
@@ -440,35 +435,27 @@ export function countryHtml(m: CountryModel): string {
     return html;
   }
 
-  if (fare) {
-    html += routeLine(fare);
-    const n = nights(fare.depart, fare.return);
-    const band = bandFor(fare.price);
-    html += `<div class="price-row"><div class="pr-left"><div class="dates">${esc(formatDateRange(fare.depart, fare.return, true))}</div><div class="nights">${ticketsTag(fare)}${esc(nightsLabel(n))}${fare.airline ? ` · ${esc(fare.airline)}` : ""}${fare.stops < 0 ? "" : fare.stops ? ` · ${fare.stops} stop${fare.stops > 1 ? "s" : ""}` : " · nonstop"}</div></div>
-      <div class="pr-right"><div class="hero-price">${esc(formatPrice(fare.price))}</div><div class="band">${dot(fare.price)}${esc(
-        band?.label ?? "",
-      )}</div></div></div>`;
-    html += ageLine(asOf, fare.seenDaysAgo, fareLinks(fare));
-    html += verifyHtml(fare, liveVerifier, FLAGS.verifyLive); // FLAGS.verifyLive only; "" until it is set up
-    const km = kmLine(fare);
-    html += `<div class="prov">${weakTag(fare)}${esc(provenanceText(fare))}${km ? ` · <span class="kmgo">${esc(km)}</span>` : ""}</div>`;
-    if (FLAGS.postcard && !fare.oneWay) html += postcardButtonHtml(fare);
-    if (fare.unusual) html += `<div class="soft-flag">Unusually cheap, check live before you plan around it</div>`;
-    const tags = fareTags(fare);
-    if (tags.length) html += `<div class="tags">${tags.map(tagHtml).join("")}</div>`;
-    if (FLAGS.priceHistory) html += priceHistoryHtml(historyModel(historyFor(cc) ?? null, fare, !!dated));
-    html += piecesHtml(fare, asOf);
-  } else if (dated?.nothing) {
-    html += `<div class="nofare"><div class="nofare-title">${esc(dated.nothing)}</div><div class="sub">Clear the dates to see it, or widen the window.</div></div>`;
-  } else if (m.loading) {
-    html += `<div class="skeleton card-sk"><div class="sk-row"><i></i><i></i></div><div class="sk-row"><i></i><i></i></div></div>`;
-  } else if (m.data?.noWayHome ?? m.noWayHome) {
-    html += `<div class="nofare"><div class="nofare-title">${esc(NO_WAY_HOME)}</div><div class="sub">A price needs a real fare home to Washington too. Nothing is estimated.</div></div>`;
+  // The fare sheet (A2 4.6): a price only when seen within 7 days (C16), with its age; Check live either way (C29).
+  const showFare = fare && showable(fare) ? fare : null;
+  const noWayHome = !!(m.data?.noWayHome ?? m.noWayHome);
+  if (fare || !m.loading) {
+    const why = showFare ? null : fare ? "old" : noWayHome ? "no-way-home" : "never";
+    const first = showFare ?? fare;
+    const tail =
+      (showFare && FLAGS.postcard ? postcardButtonHtml(showFare) : "") +
+      (showFare?.unusual ? `<div class="soft-flag">Unusually cheap, check live before you plan around it</div>` : "") +
+      (showFare ? piecesHtml(showFare) : "") +
+      (showFare && FLAGS.priceHistory ? priceHistoryHtml(historyModel(historyFor(cc) ?? null, showFare, !!dated)) : "");
+    html += fareSheetHtml(
+      { fare: showFare, trip: tripOf(fare), why, rare: !!showFare && FLAGS.rareFind && isRareFind(showFare), now: Date.now() },
+      { name: first ? first.destCityName || name : name, code: first?.destAirport ?? null, tail },
+    );
+    if (!showFare && dated?.nothing) html += `<div class="footnote muted">${esc(dated.nothing)}</div>`;
   } else {
-    html += `<div class="nofare"><div class="nofare-title">No recent fare</div><div class="sub">No complete trip from Washington seen lately. The facts below still apply.</div></div>`;
+    html += `<div class="skeleton card-sk"><div class="sk-row"><i></i><i></i></div><div class="sk-row"><i></i><i></i></div></div>`;
   }
   if (m.cached || (m.error && m.data)) {
-    html += `<div class="warn"><span class="warn-dot"></span>Couldn't refresh${asOf ? ` · showing ${esc(asOfText(asOf).replace("Indicative · ", ""))}` : ""}</div>`;
+    html += `<div class="warn"><span class="warn-dot"></span>Couldn't refresh${asOf ? ` · prices from ${esc(dayText(asOf))}` : ""}</div>`;
   }
 
   html += refRows(cc);
@@ -487,21 +474,22 @@ export function countryHtml(m: CountryModel): string {
     html += `<div class="footnote muted">No facts for ${esc(name)} yet.</div>`;
   }
 
-  const others = fares.filter((f) => f !== fare && !(fare && f.destAirport === fare.destAirport && f.depart === fare.depart && f.price === fare.price));
+  const now = Date.now();
+  const others = fares
+    .filter((f) => f !== fare && showable(f, now) && !(fare && f.destAirport === fare.destAirport && f.depart === fare.depart && f.price === fare.price))
+    .sort((a, b) => byFitThenFresh(a, b, now));
   if (others.length || facts?.wikiUrl || fare?.options?.length) {
     if (!m.moreOpen) {
       html += `<button type="button" class="link more" data-action="more">More facts ›</button>`;
     } else {
       html += `<section class="block">`;
-      if (fare?.options?.length) html += optionsList(fare.options, asOf);
+      if (fare?.options?.length && showable(fare)) html += optionsList(fare.options);
       if (others.length) {
-        html += `<div class="caption">Other cities</div><ol class="rank-list">${others
+        html += `<div class="caption">Other flights</div><ol class="rank-list">${others
           .map(
             (f) => `<li class="row static"><span class="main"><span class="name">${esc(f.destCityName)} <span class="code">${esc(f.destAirport)}</span></span><span class="sub">${esc(
               f.originAirport,
-            )} · ${esc(formatDateRange(f.depart, f.return))}${ticketsTag(f) ? ` · ${ticketsTag(f)}` : ""}</span>${ageLine(asOf, f.seenDaysAgo, fareLinks(f))}</span><span class="right">${dot(
-              f.price,
-            )}<span class="price">${esc(formatPrice(f.price))}</span></span></li>`,
+            )} · ${esc(formatDateRange(f.depart, f.return))}${ticketsTag(f) ? ` · ${ticketsTag(f)}` : ""}</span></span><span class="right">${fareRowPrice(f, now)}</span></li>`,
           )
           .join("")}</ol>`;
       }
@@ -512,43 +500,40 @@ export function countryHtml(m: CountryModel): string {
   return html;
 }
 
-function optionsList(options: Option[], asOf: string | null): string {
-  const sorted = [...options].sort((a, b) => a.total - b.total);
+function optionsList(options: Option[]): string {
+  const now = Date.now();
+  // An option is as old as its oldest ticket; one with a ticket over 7 days old isn't a price (C16).
+  const oldest = (o: Option) => o.legs.reduce<string | null>((a, l) => { const t = seenAtOfLeg(l, now); return !a || (t && t < a) ? t : a; }, null);
+  const sorted = options.filter((o) => showable({ seenAt: oldest(o) }, now)).sort((a, b) => a.total - b.total);
   const head = sorted[0] ?? null;
   return `<div class="caption">Ticket options</div><ol class="opt-list">${sorted
     .map((o) => {
       const delta = optionDelta(o, head);
-      return `<li class="opt"><div class="opt-main"><div class="opt-name">${esc(structureName(o))}</div>${ageLine(asOf, maxSeen(o), {
-        url: optionCheckLiveUrl(o),
-      })}</div><div class="opt-right"><span class="opt-total">${esc(formatPrice(o.total))}</span>${
+      return `<li class="opt"><div class="opt-main"><div class="opt-name">${esc(structureName(o))}</div>${ageLine({ seenAt: oldest(o) })}</div><div class="opt-right"><span class="opt-total">${esc(formatPrice(o.total))}</span>${
         delta != null ? `<span class="delta">${esc(formatDelta(delta))}</span>` : ""
       }</div></li>`;
     })
     .join("")}</ol>`;
 }
 
-const maxSeen = (o: Option) => (o.legs.length ? Math.max(...o.legs.map((l) => l.seenDaysAgo ?? 0)) : null);
+const seenAtOfLeg = (l: Fare, now: number) => (l.seenAt ?? (typeof l.seenDaysAgo === "number" ? new Date(now - l.seenDaysAgo * 86_400_000).toISOString() : null));
 
 /**
  * The tickets a "2 tickets" trip is made of: the one-way out and the one-way home, each a real observed
  * fare with its own Check live. A round trip is one ticket, already shown above.
  */
-export function piecesHtml(f: Fare, asOf: string | null): string {
+export function piecesHtml(f: Fare): string {
   if (f.trip?.kind !== "two-one-ways" || f.trip.pieces.length < 2) return "";
   const ticket = (n: number, p: Fare) =>
     `<li class="ticket"><div class="t-row"><span class="t-n">Ticket ${n}</span><span>${esc(p.originAirport)} → ${esc(p.destAirport)} · ${esc(
       formatDateRange(p.depart, null),
-    )}</span><span class="price">${esc(formatPrice(p.price))}</span></div>${ageLine(asOf, p.seenDaysAgo, {
-      url: aviasalesOr(p),
-    })}</li>`;
+    )}</span><span class="price">${esc(formatPrice(p.price))}</span></div>${ageLine(p)}</li>`;
   const sum = f.trip.pieces.map((p) => formatPrice(p.price)).join(" + ");
   return `<section class="block pieces"><div class="caption">2 tickets · ${esc(sum)}</div><ol class="tickets">${f.trip.pieces
     .map((p, i) => ticket(i + 1, p))
     .join("")}</ol><div class="footnote muted">Two separate one-way tickets: if the first is late, the second airline doesn't have to rebook you.</div></section>`;
 }
 
-/** One ticket's Check live: its Aviasales link when it has one, else a one-way Google Flights search. */
-const aviasalesOr = (p: Fare) => checkLinks({ ...p, trip: undefined }).check ?? googleFlightsLink(p);
 
 export function routeLine(f: Fare): string {
   return `<div class="route-line"><div class="rl-end"><div class="code">${esc(f.originAirport)}</div><div class="rl-name">${esc(
@@ -625,6 +610,8 @@ export interface LadderRung {
   name: string; // city name
   cc: string;
   tickets: 1 | 2;
+  /** when the rung's price was seen, so it carries its age */
+  seenAt?: string | null;
 }
 
 /** Fares sorted by km to go (unknown km last). */
@@ -644,7 +631,7 @@ export function ladderRungs(fares: Fare[]): LadderRung[] {
   for (const f of fares) {
     if (f.oneWay) continue; // a bare one-way is never a price
     const km = kmToGo(f, placeLatLng);
-    if (km != null) pts.push({ price: f.price, km, name: f.destCityName, cc: f.countryCode, tickets: f.trip?.kind === "two-one-ways" ? 2 : 1 });
+    if (km != null && showable(f)) pts.push({ price: f.price, km, name: f.destCityName, cc: f.countryCode, tickets: f.trip?.kind === "two-one-ways" ? 2 : 1, seenAt: seenAtOf(f) });
   }
   return ladder(pts);
 }
@@ -661,9 +648,9 @@ export function antipodeHtml(m: AntipodeModel): string {
     html += `<div class="price-row"><div class="pr-left"><div class="dates">Perth · ${esc(perthKmText)}</div><div class="nights">${esc(
       formatDateRange(f.depart, f.return, true),
     )} · ${esc(f.airline)}</div></div><div class="pr-right"><div class="hero-price">${esc(formatPrice(f.price))}</div></div></div>`;
-    html += ageLine(m.asOf, f.seenDaysAgo, fareLinks(f));
+    html += ageLine(f);
     html += `<div class="prov">${esc(provenanceText(f))}</div>`;
-    html += piecesHtml(f, m.asOf);
+    html += piecesHtml(f);
   } else if (m.loading) {
     html += `<div class="skeleton card-sk"><div class="sk-row"><i></i><i></i></div></div>`;
   } else {
@@ -674,7 +661,7 @@ export function antipodeHtml(m: AntipodeModel): string {
       html += `<button type="button" class="row closest" data-action="open" data-cc="${esc(c.countryCode)}"><span class="main"><span class="sub">Closest priced</span><span class="name">${esc(
         c.destCityName,
       )} ${esc(formatPrice(c.price))} ${esc(ticketsLabel(c) || "round trip")}${km ? ` · ${esc(km)}` : ""}</span></span></button>`;
-      html += ageLine(m.asOf, c.seenDaysAgo, fareLinks(c));
+      html += ageLine(c);
     }
   }
   if (FLAGS.ladder && m.ladder.length > 1) html += ladderHtml(m.ladder);
@@ -688,9 +675,9 @@ function ladderHtml(rungs: LadderRung[]): string {
     .map(
       (r) => `<li><button type="button" class="row" data-action="open" data-cc="${esc(r.cc)}"><span class="main"><span class="name">${esc(r.name)}${
         r.tickets === 2 ? ` <span class="tag">2 tickets</span>` : ""
-      }</span><span class="sub">${esc(formatKmToGo(r.km))} to go</span></span><span class="right">${dot(r.price)}<span class="price">${esc(
+      }</span><span class="sub">${esc(formatKmToGo(r.km))} to go</span></span><span class="right"><span class="price">${esc(
         formatPrice(r.price),
-      )}</span></span></button></li>`,
+      )}</span>${ageHtml({ seenAt: r.seenAt })}</span></button></li>`,
     )
     .join("")}</ol></section>`;
 }
