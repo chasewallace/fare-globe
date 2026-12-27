@@ -11,6 +11,14 @@ export default defineConfig({
   root: "ui",
   publicDir: "public",
   base: "/",
+  resolve: {
+    // Audit 3, 2.7: globe.gl imports three.js's WebGPU half and a hexagon library that Antipode never calls.
+    alias: [
+      { find: /^three\/webgpu$/, replacement: fileURLToPath(new URL("./ui/stubs/three-webgpu.js", import.meta.url)) },
+      { find: /^three\/tsl$/, replacement: fileURLToPath(new URL("./ui/stubs/three-tsl.js", import.meta.url)) },
+      { find: /^h3-js$/, replacement: fileURLToPath(new URL("./ui/stubs/h3-js.js", import.meta.url)) },
+    ],
+  },
   build: {
     rollupOptions: {
       output: {
