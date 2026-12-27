@@ -21,13 +21,14 @@ import { ageDays, ageTier, isShowable } from "./freshness";
 import type { Geo } from "./geo";
 import { dealPct, historyKey } from "./history";
 import { indexLegs } from "./join";
+import { changesOf, fitOf, km } from "./itinerary";
 import { monthsFrom } from "./planner";
 import { buildCityOptions, type ApiFare, type TripCtx } from "./trips";
 import { rejectReason } from "./rejects";
 import { buildStatesDoc } from "./states";
 import { buildTripDateFiles, weekStart } from "./dates";
 import { buildGridFiles } from "./date-grid";
-import { cheaperCand, cheapestCand, countryCands, tripFare, weakCountries, type Cand, type TripKind } from "./complete";
+import { candOrder, cheaperCand, cheapestCand, countryCands, tripFare, weakCountries, type Cand, type TripKind } from "./complete";
 import { commercialCountries, countryOf, countryStatus, coverageOf, outboundByCountry, type CountryStatus, type Coverage } from "./coverage";
 import { buildMultiTrips, multiDoc, type MultiStats } from "./multi";
 import type { Fare } from "./types";
@@ -84,6 +85,13 @@ export interface PlannerTarget {
   label: string;
 }
 
+/** C22 and C23 for one fare, from its link: 0 a trip you'd take, 1 times unknown, 2 long, 2+ stops or a road change. */
+export function fitOfFare(f: Fare, geo: Geo): 0 | 1 | 2 {
+  const a = geo.point(f.originAirport ?? f.originCity) ?? geo.city(f.originCity);
+  const b = geo.point(f.destAirport ?? f.destCity) ?? geo.city(f.destCity);
+  return a && b ? fitOf(f.link, km(a, b) * 0.621371, geo) : 1;
+}
+
 /** Internal Fare -> contract Fare. */
 export function apiFare(f: Fare, geo: Geo, now: number, ctx?: { history?: SnapshotInput["history"]; weak?: Set<Fare> }): ApiFare {
   const dest = geo.city(f.destCity);
@@ -105,6 +113,9 @@ export function apiFare(f: Fare, geo: Geo, now: number, ctx?: { history?: Snapsh
     stale: ageTier(f.foundAt, now) > 0, // dashes: 3 to 6 days (C18)
   };
   if (f.link && f.link.startsWith("/")) out.link = f.link;
+  out.fit = f.fit ?? fitOfFare(f, geo);
+  const changes = changesOf(f.link, geo);
+  if (changes) out.changes = changes;
   if (ctx?.weak?.has(f)) out.weak = true; // coverage.ts: single observation and >= 40% above nearby countries
   const hist = ctx?.history?.get(historyKey(f));
   if (hist) {
@@ -128,13 +139,16 @@ export function buildSnapshot(input: SnapshotInput): Snapshot {
     }
     const why = rejectReason(f, geo, now);
     if (why) rejected[why] = (rejected[why] ?? 0) + 1;
-    else fares.push(f);
+    else {
+      f.fit = fitOfFare(f, geo); // on the fare itself, so every later order (and the planner's legs) can read it
+      fares.push(f);
+    }
   }
   const asOf = fares.reduce((m, f) => (f.pulledAt > m ? f.pulledAt : m), "") || generatedAt;
   const head = { generatedAt, asOf };
   const files = new Map<string, unknown>();
   const outByCountry = outboundByCountry(fares, geo, today);
-  const status = countryStatus(outByCountry, geo, input.history);
+  const status = countryStatus(outByCountry, geo, input.history, now);
   const weak = new Set<Fare>();
   for (const s of status.values()) for (const b of [s.rt, s.ow]) if (b?.weak) weak.add(b.fare);
   const toApi = (f: Fare) => apiFare(f, geo, now, { history: input.history, weak });
@@ -155,7 +169,7 @@ export function buildSnapshot(input: SnapshotInput): Snapshot {
   const tripDays = new Map<string, Set<string>>();
   for (const cc of tripCountries) {
     const cands = candsFor(cc);
-    const best = cheapestCand(cands);
+    const best = cheapestCand(cands, now);
     if (best) bestTrip.set(cc, best);
     tripDays.set(cc, new Set(cands.flatMap((c) => c.days)));
   }
@@ -176,16 +190,16 @@ export function buildSnapshot(input: SnapshotInput): Snapshot {
     const inMonth = (d: string) => d.startsWith(m);
     const best = new Map<string, Cand>();
     for (const cc of tripCountries) {
-      const c = cheapestCand(candsFor(cc, inMonth));
+      const c = cheapestCand(candsFor(cc, inMonth), now);
       if (c) best.set(cc, c);
     }
     files.set(`globe/${m}.json`, { ...head, countries: Object.fromEntries(allCountries.map((cc) => [cc, { cheapestTrip: tripOrNull(best.get(cc)) }])) });
   }
-  const rankedTrips = [...bestTrip.values()].sort((a, b) => a.total - b.total || a.cc.localeCompare(b.cc)).slice(0, CHEAPEST_LIMIT).map(toTrip);
+  const rankedTrips = [...bestTrip.values()].sort((a, b) => candOrder(a, b, now) || a.cc.localeCompare(b.cc)).slice(0, CHEAPEST_LIMIT).map(toTrip);
   files.set("cheapest.json", { ...head, fares: rankedTrips });
 
   // Date files: the cheapest complete trip per departure week, per country, one file per departure month.
-  const weekBest = (cc: string, month: string, week: string) => cheapestCand(candsFor(cc, (d) => d.startsWith(month) && weekStart(d) === week));
+  const weekBest = (cc: string, month: string, week: string) => cheapestCand(candsFor(cc, (d) => d.startsWith(month) && weekStart(d) === week), now);
   for (const [m, doc] of buildTripDateFiles(tripCountries, outByCountry, geo, months, generatedAt, weekBest, toTrip)) files.set(`dates/${m}.json`, doc);
   // Date grid files: the cheapest complete trip per (depart, return) pair, per country (src/date-grid.ts).
   for (const [cc, doc] of buildGridFiles(outByCountry, geo, generatedAt, idx)) files.set(`grid/${cc}.json`, doc);
@@ -202,10 +216,10 @@ export function buildSnapshot(input: SnapshotInput): Snapshot {
     const byCity = new Map<string, Cand>();
     for (const c of candsFor(cc)) {
       const city = c.fares[0].destCity;
-      if (cheaperCand(c, byCity.get(city))) byCity.set(city, c);
+      if (cheaperCand(c, byCity.get(city), now)) byCity.set(city, c);
     }
     const rows = [...byCity.values()]
-      .sort((a, b) => a.total - b.total)
+      .sort((a, b) => candOrder(a, b, now)) // C22: fit, then fresh first
       .map((c) => {
         const row: ApiFare = toTrip(c);
         const options = buildCityOptions(ctx, c.fares[0].destCity);

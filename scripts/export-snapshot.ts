@@ -316,7 +316,7 @@ export async function runExport(o: ExportOptions): Promise<ExportReport> {
   }
 }
 
-/** Drop fares/history/ledger older than RETENTION_DAYS and past departures; collapse duplicate fare rows. */
+/** Drop fares/history/ledger older than RETENTION_DAYS and past departures. Every row of a trip stays (C24). */
 export function prune(raw: ReturnType<typeof sqliteD1>["raw"], now: number): void {
   const today = utcDay(now);
   const cutoff = new Date(now - RETENTION_DAYS * DAY_MS).toISOString();
@@ -324,9 +324,8 @@ export function prune(raw: ReturnType<typeof sqliteD1>["raw"], now: number): voi
   raw.exec("BEGIN");
   try {
     raw.prepare("DELETE FROM fares WHERE found_at < ? OR depart_date < ?").run(cutoff, today);
-    // Same route + dates seen with several airlines/stops: keep the cheapest (then freshest) row only.
-    raw.exec(`DELETE FROM fares WHERE rowid IN (SELECT rowid FROM (SELECT rowid, ROW_NUMBER() OVER (
-      PARTITION BY origin_city, dest_city, depart_date, return_date, market ORDER BY price_usd, found_at DESC) rn FROM fares) WHERE rn > 1)`);
+    // No collapsing of a trip's rows here (Audit 4 C24): SQL can't see `fit`, and the fare sheet's `Other flights`
+    // needs the others. The export chooses, in C22's order.
     raw.prepare("DELETE FROM price_history WHERE day < ?").run(cutoffDay);
     raw.prepare("DELETE FROM call_ledger WHERE day < ?").run(cutoffDay);
     raw.prepare("DELETE FROM pull_cursor WHERE day < ?").run(today);

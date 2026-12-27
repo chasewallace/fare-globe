@@ -24,6 +24,7 @@ export function fareToLeg(f: Fare, now: number): CachedLeg {
   if (f.departAt) leg.departAt = f.departAt;
   if (f.durationToMin !== undefined) leg.durationMin = f.durationToMin;
   if (f.link) leg.link = f.link;
+  if (f.fit !== undefined) leg.fit = f.fit;
   return leg;
 }
 

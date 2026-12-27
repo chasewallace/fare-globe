@@ -19,6 +19,8 @@ export interface Fare {
   durationToMin?: number;
   source: FareSource;
   link?: string;
+  /** C22, set by the export from the link (src/itinerary.ts fitOf): 0 a trip you'd take, 1 times unknown, 2 long or 2+ stops */
+  fit?: 0 | 1 | 2;
 }
 
 /** fill = one search cell of the nightly fill (src/search.ts): origin -> destination city, all cached dates, RT or OW. */

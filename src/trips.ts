@@ -3,8 +3,9 @@
 // fares: no half round trips, no ground legs, no unpriced placeholders (Chase, Dec 13: no estimates).
 // headline = cheapest option; every option carries its $ difference from the headline.
 import { COMPLETE_TRIPS, HOME_CITIES, STAY_DAYS } from "./config";
+import { fareBeats } from "./freshness";
 import type { Geo } from "./geo";
-import { bestPair, indexLegs, type LegIndex } from "./join";
+import { bestFreshPair, indexLegs, type LegIndex } from "./join";
 import type { Fare } from "./types";
 import type { Fare as ApiFare, Option as ApiOption, Structure } from "../ui/src/types";
 
@@ -50,11 +51,11 @@ export function buildCityOptions(ctx: TripCtx, city: string): ApiOption[] {
   let rt: Fare | undefined;
   for (const m of ctx.months) {
     const f = idx.rt.get(`${city}|${m}`);
-    if (f && (!rt || f.priceUsd < rt.priceUsd)) rt = f;
+    if (f && fareBeats(f, rt, ctx.now)) rt = f; // C22
   }
   const outs = idx.outOW.get(city) ?? [];
   const ins = idx.inOW.get(city) ?? [];
-  const pick = COMPLETE_TRIPS.oneWayPairs && outs.length && ins.length ? bestPair(outs, ins, STAY_DAYS.min, STAY_DAYS.max) : null;
+  const pick = COMPLETE_TRIPS.oneWayPairs && outs.length && ins.length ? bestFreshPair(outs, ins, STAY_DAYS.min, STAY_DAYS.max, ctx.now) : null;
   const opts: ApiOption[] = [];
   if (rt) opts.push(option("round-trip", "round trip", rt.priceUsd, [ctx.toApi(rt)], gfRoundTrip(homeAirport(rt), rt.destAirport ?? city, rt.departDate, rt.returnDate!)));
   if (pick) {

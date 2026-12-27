@@ -13,6 +13,7 @@
 //   dc-rts     one DC round trip per segment ("two DC round trips"), a night or more at home in between.
 // Separate tickets with unknown times never connect on the same day: the next leg departs the next calendar
 // day or later ("self-transfer, overnight at X, hotel not included").
+import { fareBeats } from "../freshness";
 import { HOME_SEEDS, ROUTE_HOME, TRIP_ENGINE, TRIPS } from "../config";
 import { gfMultiCity, gfRoundTrip } from "../trips";
 import type {
@@ -199,6 +200,7 @@ export function priceTrip(spec: TripSpec, legs: LegSource, places: PlaceIndex, t
     return excl.size ? { ...r, cities: r.cities.filter((c) => !excl.has(c.city)) } : r;
   });
   const win = segmentWindows(segs, today);
+  const now = Date.parse(`${today}T12:00:00Z`); // the legs' ages, for C22's order
   const seen = new Set<CachedLeg>();
   let dataAsOf = "";
   const note = (ls: CachedLeg[]) => {
@@ -228,7 +230,7 @@ export function priceTrip(spec: TripSpec, legs: LegSource, places: PlaceIndex, t
         const f = owFl(l);
         const kk = `${f.depart}|${f.arrive}`;
         const cur = best.get(kk);
-        if (!cur || l.priceUsd < cur.fare.priceUsd) best.set(kk, f);
+        if (fareBeats(l, cur?.fare, now)) best.set(kk, f); // C22: fit, then fresh first
       }
       v = [...best.values()];
       owCache.set(k, v);
@@ -241,7 +243,7 @@ export function priceTrip(spec: TripSpec, legs: LegSource, places: PlaceIndex, t
     for (const l of note(legs.roundTrip(from, to, dFrom, dTo, rFrom, rTo))) {
       const kk = `${l.depart}|${l.return}`;
       const cur = best.get(kk);
-      if (!cur || l.priceUsd < cur.priceUsd) best.set(kk, l);
+      if (fareBeats(l, cur, now)) best.set(kk, l); // C22
     }
     return [...best.values()].map(rtFls);
   };

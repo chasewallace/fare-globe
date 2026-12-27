@@ -25,3 +25,10 @@ export const freshFirst = (a: Priced, b: Priced, now: number) =>
   ageTier(a.seenAt, now) - ageTier(b.seenAt, now) || a.price - b.price || ageMs(a.seenAt, now) - ageMs(b.seenAt, now);
 /** C22: `fit` (0 a trip you'd take, 1 times unknown, 2 long or 2+ stops; absent counts as 1), then freshFirst. */
 export const byFitThenFresh = (a: Priced, b: Priced, now: number) => (a.fit ?? 1) - (b.fit ?? 1) || freshFirst(a, b, now);
+
+/** The same order for the build's own fares (`foundAt`, `priceUsd`). Negative: `a` comes first. */
+type Seen = { foundAt: string; priceUsd: number; fit?: 0 | 1 | 2 };
+export const fareOrder = (a: Seen, b: Seen, now: number) =>
+  byFitThenFresh({ seenAt: a.foundAt, price: a.priceUsd, fit: a.fit }, { seenAt: b.foundAt, price: b.priceUsd, fit: b.fit }, now);
+/** `a` beats `b` (absent `b`: always). */
+export const fareBeats = (a: Seen, b: Seen | undefined, now: number) => !b || fareOrder(a, b, now) < 0;
