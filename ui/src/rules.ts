@@ -1,4 +1,5 @@
 // Product rules for the v1 additions (Dec 13). Pure, unit-tested in rules.test.ts.
+import { byFitThenFresh } from "../../src/freshness";
 import type { Fare, Layover, Option } from "./types";
 
 /** Layover worth exploring: in a third country, 8–23h = "day stop", 24h+ = "stopover". */
@@ -94,10 +95,11 @@ export function tagsFor(
 }
 
 /** Anywhere order: by price only. Rare finds keep their tag but are not pinned to the top (Pushback). */
-export function sortAnywhere(fares: Fare[]): Fare[] {
+export function sortAnywhere(fares: Fare[], now: number = Date.now()): Fare[] {
+  // C22: trips you'd take first, then fresh first (A1's freshFirst), then cheapest; ties keep their order.
   return fares
     .map((f, i) => ({ f, i }))
-    .sort((a, b) => a.f.price - b.f.price || a.i - b.i)
+    .sort((a, b) => byFitThenFresh(a.f, b.f, now) || a.i - b.i)
     .map((x) => x.f);
 }
 

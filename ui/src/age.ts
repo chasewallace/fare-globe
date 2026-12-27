@@ -91,3 +91,21 @@ export function dayText(iso: string | null | undefined): string {
   const t = new Date(iso ?? "");
   return Number.isNaN(t.getTime()) ? "" : t.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" });
 }
+
+/**
+ * C143: rewrite every age on screen in place (each minute, and when the app comes back to the front), without
+ * rebuilding the sheet. A price that has just crossed 7 days loses its age here; the next render drops the price.
+ */
+export function refreshAges(root: ParentNode, now: number = Date.now()): void {
+  for (const el of root.querySelectorAll<HTMLTimeElement>("time.age-tag[datetime]")) {
+    const at = el.getAttribute("datetime")!;
+    const a = el.classList.contains("live") ? ageLabel(null, now, at) : ageLabel({ seenAt: at }, now);
+    if (!a) {
+      el.textContent = "";
+      continue;
+    }
+    if (el.textContent !== a.text) el.textContent = a.text;
+    el.classList.toggle("dashed", a.dashed);
+    el.classList.toggle("live", a.live);
+  }
+}

@@ -1,5 +1,6 @@
+// @vitest-environment happy-dom
 import { describe, expect, it } from "vitest";
-import { ageHtml, ageLabel, dayText, seenAtOf, showable, updatedText } from "./age";
+import { ageHtml, ageLabel, dayText, refreshAges, seenAtOf, showable, updatedText } from "./age";
 
 const now = Date.UTC(2026, 11, 27, 19, 14);
 const H = 3_600_000, D = 24 * H;
@@ -37,5 +38,16 @@ describe("price age (A2 4.7; C16 to C20)", () => {
     expect(updatedText(new Date(now - 3 * H - 60_000).toISOString(), now)).toBe("Prices updated 3 hours ago");
     expect(updatedText(new Date(now - 30_000).toISOString(), now)).toBe("Prices updated just now");
     expect(dayText("2026-12-26T15:00:00Z")).toBe("Dec 26");
+  });
+});
+
+describe("refreshAges (C143)", () => {
+  it("rewrites ages in place as time passes, and drops one past 7 days", () => {
+    const el = document.createElement("div");
+    el.innerHTML = ageHtml(at(2.5 * D), now) + ageHtml(at(6.9 * D), now);
+    refreshAges(el, now + 0.6 * D);
+    const [a, b] = [...el.querySelectorAll("time")];
+    expect([a.textContent, a.classList.contains("dashed")]).toEqual(["Cached · 3 days ago", true]);
+    expect(b.textContent).toBe("");
   });
 });

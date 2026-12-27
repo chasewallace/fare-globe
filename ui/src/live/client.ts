@@ -92,7 +92,7 @@ export class LiveChecker {
     private store: KV | null,
     private post: Post,
     private now: () => number = Date.now,
-    private online: () => boolean = () => navigator.onLine,
+    private online: () => boolean = () => navigator.onLine !== false,
     private wait: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
   ) {
     let saved: { left: number | null; nextAt: number | null } = { left: null, nextAt: null };

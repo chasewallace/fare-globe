@@ -182,8 +182,8 @@ export function liveParts(m: SheetModel): { price: string; line: string; button:
   if (st.status === "off") return { ...base, status: `<div class="fs-status">Live checks aren't set up</div>`, button: link(google, "Open Google Flights") };
   if (st.status === "denied") return { ...base, status: `<div class="fs-status">Enter your passcode to check live</div>`, button: btn("Enter passcode", "open-layers") };
   if (st.status === "limit") {
-    const t = leftText(0, a.nextAt ?? null, m.now);
-    return { ...base, status: `<div class="fs-status">${esc(t.replace("No live checks left", "No live checks left") || "No live checks left today")}</div>`, button: link(google, "Open Google Flights") };
+    const t = a.nextAt ? leftText(0, a.nextAt, m.now) : "No live checks left today";
+    return { ...base, status: `<div class="fs-status">${esc(t)}</div>`, button: link(google, "Open Google Flights") };
   }
   const at = a.checkedAt ?? new Date(st.at).toISOString();
   if (st.status === "none" || !cheapest(a)) {

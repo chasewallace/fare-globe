@@ -1,6 +1,7 @@
 // Antipode (repo: fare-globe): app state and wiring between the globe, the sheet and the data.
 import "./tokens.css";
 import "./styles.css";
+import "./screens.css";
 import "./readout";
 import "./tripbuilder/tripbuilder.css";
 import { applyFlagParam } from "../../src/flags";
@@ -36,7 +37,7 @@ import { airportLatLng, antipodeHtml, byKmToGo, countryHtml, FLAGS, homeHtml, la
 import { capturePasscode, DEVICE_KEY, LiveChecker, leftText, postLive, returnsRequest, liveKey, cheapest } from "./live/client";
 import { liveCtx, requestFor, setLiveCtx, tripOf, type SheetTrip } from "./fare-sheet";
 import { walled, signIn } from "./offline/session";
-import { showable, tierOf } from "./age";
+import { refreshAges, showable, tierOf } from "./age";
 import { byFitThenFresh } from "../../src/freshness";
 import { trainListHtml } from "./trains";
 import { dockChipsHtml, fitsStops, nextPrice, nextStops, STOPS_KEY, readStops, type Stops } from "./dock";
@@ -655,6 +656,7 @@ function render() {
       filterBar: state.filtersOpen ? filterBar(state.view) : "",
       filtered: !!fares && !fares.length && info.unfiltered > 0,
       allOld: info.allOld,
+      signedOut: signedOut(),
       chips: state.view === "country" ? "" : dockChipsHtml({
         filters: f,
         count: filterCount(f, state.view) - (f.maxPrice != null ? 1 : 0) - (f.where !== "all" ? 1 : 0),
@@ -1470,7 +1472,7 @@ const milesBetween = (a: [number, number] | null, b: [number, number] | null) =>
   return Math.round(3958.8 * 2 * Math.asin(Math.sqrt(h)));
 };
 function renderTop() {
-  const o = topEl.querySelector<HTMLElement>(".tb-origins")!, t = topEl.querySelector<HTMLElement>(".tb-trip")!;
+  const o = topEl.querySelector<HTMLElement>(".top-origins")!, t = topEl.querySelector<HTMLElement>(".top-trip")!;
   const c = state.card;
   const f = c?.kind === "country" ? globeFareFor(c.cc) : c?.kind === "state" ? statesShown().get(c.st) ?? null : null;
   if (c && c.kind !== "trip" && c.kind !== "game") {
@@ -1794,7 +1796,9 @@ async function refreshIfStale(force = false) {
   if (state.card?.kind === "country") void openCountry(state.card.cc, { fly: false, dates: state.cardDates });
   void navigator.serviceWorker?.getRegistration().then((r) => r?.update());
 }
-document.addEventListener("visibilitychange", () => (document.hidden ? void (hiddenAt = Date.now()) : void refreshIfStale()));
+document.addEventListener("visibilitychange", () => (document.hidden ? void (hiddenAt = Date.now()) : (refreshAges(document), void refreshIfStale())));
+// C143: ages say how old a price is right now, not when the list was drawn.
+window.setInterval(() => !document.hidden && refreshAges(document), 60_000);
 window.addEventListener("antipode:signed-in", () => void refreshIfStale(true));
 
 boot();

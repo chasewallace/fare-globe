@@ -137,6 +137,8 @@ export interface HomeModel {
   emptyHtml?: string;
   /** every saved price is over 7 days old (C142): say so, never "No fares" */
   allOld?: boolean;
+  /** Vercel's login has run out on this phone: the empty states offer `Sign in` (Audit 4, 3.5 point 8) */
+  signedOut?: boolean;
   /** the dock's chips row (Filters, Any dates, Any stops, Any price, Everywhere) */
   chips?: string;
   /** `Everywhere` set to `By train from Union Station`: the train list in place of the flights */
@@ -205,7 +207,9 @@ export function homeHtml(m: HomeModel): string {
       `<div class="empty fb-empty"><div class="empty-title">Nothing fits your filters${m.dates ? " on these dates" : ""}</div><button type="button" class="link" data-action="fb-reset">Reset filters</button></div>`;
   } else if (m.fares && !m.fares.length && m.allOld) {
     // C142: never "No fares" while prices are saved; they're just too old to show. The files stay.
-    body += `<div class="empty"><div class="empty-title">Every saved price is over 7 days old</div><button type="button" class="link" data-action="retry">Try again</button></div>`;
+    body += `<div class="empty"><div class="empty-title">Every saved price is over 7 days old</div>${
+      m.signedOut ? `<button type="button" class="link" data-action="sign-in">Sign in</button>` : `<button type="button" class="link" data-action="retry">Try again</button>`
+    }</div>`;
   } else if (m.fares && !m.fares.length) {
     body += `<div class="empty"><div class="empty-title">${m.dates ? "No price seen for these dates" : "No price seen in the last 7 days"}</div><div class="empty-sub">${m.dates ? "Try a wider window or another month" : ""}</div></div>`;
   } else if (m.fares) {
@@ -406,8 +410,9 @@ export function cardHeader(title: string, sub: string, cc: string | null, closeA
   return `<header class="card-head"><div class="titles"><h2>${esc(title)}</h2><div class="sub">${esc(sub)}</div></div>${starBtn}${visitedBtn}<button type="button" class="close card-close" data-action="${closeAction}" aria-label="Close and go back to the list"><span class="cc-x" aria-hidden="true">×</span>Close</button></header>`;
 }
 
-function cheapestOf(fares: Fare[]): Fare | null {
-  return fares.reduce<Fare | null>((a, f) => (!a || f.price < a.price ? f : a), null);
+/** The card's headline trip: C22's order (fit, then fresh first, then cheapest), not price alone. */
+function cheapestOf(fares: Fare[], now: number = Date.now()): Fare | null {
+  return fares.reduce<Fare | null>((a, f) => (!a || byFitThenFresh(f, a, now) < 0 ? f : a), null);
 }
 
 export function countryHtml(m: CountryModel): string {
