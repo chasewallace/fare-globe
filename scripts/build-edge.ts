@@ -17,7 +17,6 @@
 import { mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { FRESH } from "../src/config";
 import { ingestRawPulls, type RawPull } from "../src/edge/ingest";
 import { jobPhase, type EdgeJob, type EdgePhase } from "../src/edge/jobs";
 import { planEdgeQueue, type PlanOptions } from "../src/edge/plan";
@@ -162,7 +161,7 @@ export async function buildEdge(o: BuildEdgeOptions): Promise<BuildEdgeReport> {
   let exp: Awaited<ReturnType<typeof runExport>> | null = null;
   let exportError: unknown = null;
   try {
-    exp = await runExport({ dbPath, outDir: o.outDir, maxCalls: 0, pull: false, now, log, maxAgeDays: FRESH.enabled ? FRESH.maxAgeDays : null });
+    exp = await runExport({ dbPath, outDir: o.outDir, maxCalls: 0, pull: false, now, log });
   } catch (e) {
     exportError = e;
     log(`export failed, planning the next pulls anyway: ${(e as Error).message}`);

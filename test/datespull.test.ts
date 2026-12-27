@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseArgs, runExport } from "../scripts/export-snapshot";
-import { DATES_PULL, FRESH } from "../src/config";
+import { DATES_PULL } from "../src/config";
 import { datesTargets, isDatesDue, planDates, targetCells, type DatesTarget } from "../src/datespull";
 import { requestFor } from "../src/fetchers";
 import { createGeo } from "../src/geo";
@@ -118,19 +118,15 @@ describe("dense sweep", () => {
 describe("flags and arguments", () => {
   it("is off by default", () => {
     expect(DATES_PULL.enabled).toBe(false);
-    expect(FRESH.enabled).toBe(false);
     const a = parseArgs([]);
     expect(a.dates).toBe(false);
     expect(a.refresh).toBe(false);
-    expect(a.maxAgeDays).toBeNull();
   });
 
-  it("--dates, --refresh and --fresh turn their parts on; --no-dates and --no-fresh win", () => {
+  it("--dates and --refresh turn their parts on; --no-dates wins", () => {
     expect(parseArgs(["--dates"]).dates).toBe(true);
     expect(parseArgs(["--refresh"])).toMatchObject({ refresh: true, dates: true });
     expect(parseArgs(["--dates", "--no-dates"]).dates).toBe(false);
-    expect(parseArgs(["--fresh"]).maxAgeDays).toBe(FRESH.maxAgeDays);
-    expect(parseArgs(["--fresh", "--no-fresh"]).maxAgeDays).toBeNull();
   });
 });
 
@@ -172,32 +168,32 @@ describe("runExport with the dates phase", () => {
     expect(soon.callsByPhase).toMatchObject({ sweep: 0, legs: 0, returns: 0, fill: 0 });
     expect(soon.calls).toBe(api2.urls.length);
     const asked = api2.urls.length;
-    // a week on, the cells are due again: still only per-route calendars, within refreshMax
-    const api3 = syntheticApi();
-    const later = await runExport({ dbPath: db, outDir: out, maxCalls: 60, pull: true, refresh: true, token: TOKEN, fetchImpl: api3.fetchImpl, clientClock: api3.clientClock, now: () => NOW + DATES_PULL.recheckEmptyDays * DAY_MS, log: () => {} });
-    expect(later.calls).toBeGreaterThan(0);
-    expect(later.calls).toBeLessThanOrEqual(DATES_PULL.refreshMax);
-    expect(later.dates!.refresh).toBe(true);
+    // a week on, the cells are due again: still only per-route calendars, within refreshMax. Every fare from the
+    // night is now over 7 days old and these cells bring back too little for a trip, so that build fails and the
+    // last good site stays up (Audit 4 C16, C27); the pull itself still ran and was logged.
+    const api3 = syntheticApi({ searchedOn: new Date(NOW + (DATES_PULL.recheckEmptyDays - 1) * DAY_MS).toISOString().slice(0, 10) });
+    const lines: string[] = [];
+    await expect(runExport({ dbPath: db, outDir: out, maxCalls: 60, pull: true, refresh: true, token: TOKEN, fetchImpl: api3.fetchImpl, clientClock: api3.clientClock, now: () => NOW + DATES_PULL.recheckEmptyDays * DAY_MS, log: (l) => lines.push(l) })).rejects.toThrow(/zero countries/);
+    expect(api3.urls.length).toBeGreaterThan(0);
+    expect(api3.urls.length).toBeLessThanOrEqual(DATES_PULL.refreshMax);
+    expect(lines.some((l) => l.startsWith("dates (refresh):"))).toBe(true);
     expect(api3.urls.every((u) => u.pathname === "/aviasales/v3/prices_for_dates" && u.searchParams.get("destination") && !u.searchParams.get("departure_at"))).toBe(true);
     expect(night.calls + asked).toBeLessThanOrEqual(850);
     expect(readFileSync(join(out, "globe.json"), "utf8").length).toBeGreaterThan(0);
   });
 });
 
-describe("freshness (FRESH)", () => {
-  it("builds trips only from fares found within the max age, and says so", async () => {
+describe("freshness (src/freshness.ts, Audit 4 C16, C21, C27)", () => {
+  it("builds trips only from fares found in the last 7 days, says so, and fails when nothing is left", async () => {
     const dir = mkdtempSync(join(tmpdir(), "antipode-fresh-"));
     const db = join(dir, "a.sqlite");
     const api = syntheticApi();
     await runExport({ dbPath: db, outDir: join(dir, "api"), maxCalls: 850, pull: true, token: TOKEN, fetchImpl: api.fetchImpl, clientClock: api.clientClock, now: () => NOW, log: () => {} });
-    const later = NOW + 20 * DAY_MS;
-    const all = await runExport({ dbPath: db, outDir: join(dir, "all"), maxCalls: 0, pull: false, now: () => later, log: () => {} });
     const lines: string[] = [];
-    const fresh = await runExport({ dbPath: db, outDir: join(dir, "fresh"), maxCalls: 0, pull: false, maxAgeDays: 30, now: () => later, log: (l) => lines.push(l) });
-    expect(lines.some((l) => l.startsWith("freshness: trips built only from fares found in the last 30 days"))).toBe(true);
-    // every fare is under 30 days old, so nothing is lost; with no max age the line is not logged
-    const globe = (p: string) => JSON.parse(readFileSync(join(dir, p, "globe.json"), "utf8"));
-    expect(Object.keys(globe("fresh").countries).length).toBe(Object.keys(globe("all").countries).length);
-    expect(fresh.files).toBe(all.files);
+    const soon = await runExport({ dbPath: db, outDir: join(dir, "soon"), maxCalls: 0, pull: false, maxAgeDays: 30, now: () => NOW + DAY_MS, log: (l) => lines.push(l) });
+    expect(lines.some((l) => l.startsWith("freshness: trips built only from fares found in the last 7 days"))).toBe(true);
+    expect(soon.files).toBeGreaterThan(0);
+    // Every fare is now over 7 days old: the build fails and the last good site stays up (C27).
+    await expect(runExport({ dbPath: db, outDir: join(dir, "late"), maxCalls: 0, pull: false, now: () => NOW + 8 * DAY_MS, log: () => {} })).rejects.toThrow();
   });
 });

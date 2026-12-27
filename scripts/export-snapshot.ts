@@ -3,11 +3,10 @@
 // documents of docs/api-contract.md into public/api/.
 //
 //   npx tsx scripts/export-snapshot.ts [--db data/antipode.sqlite] [--out public/api] [--max-calls N] [--no-pull] [--nondc | --no-nondc]
-//                                      [--dates | --no-dates] [--refresh] [--fresh | --no-fresh]
+//                                      [--dates | --no-dates] [--refresh]
 //   --dates: dense sweep + per-route date calendars (src/datespull.ts, DATES_PULL); off unless DATES_PULL.enabled.
 //   --refresh: a short daytime run: only the dates phase for the cheapest countries (DATES_PULL.refresh*), then
 //              the export. Implies --dates. Shares the UTC day's ledger with the nightly.
-//   --fresh: build trips only from fares found within FRESH.maxAgeDays; off unless FRESH.enabled.
 //   (--max-calls 0 = --no-pull: offline, export from the existing SQLite only)
 //
 // - Pulls run in two phases (docs/search-plan.md). Phase 1 is the planner queue exactly as the Worker crons
@@ -24,7 +23,8 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { BUDGET, DATES_PULL, FRESH, SEARCH, TRIPS } from "../src/config";
+import { BUDGET, DATES_PULL, SEARCH, TRIPS } from "../src/config";
+import { HIDE_DAYS } from "../src/freshness";
 import { runDates, type DatesResult } from "../src/datespull";
 import type { Coverage } from "../src/coverage";
 import { getLedger, loadFares } from "../src/db";
@@ -84,8 +84,8 @@ export interface ExportOptions {
   dates?: boolean;
   /** Refresh run: skip phase 1, non-DC and the fill; only the dates phase in refresh mode (implies dates). */
   refresh?: boolean;
-  /** Only fares found within this many days build trips (FRESH); null/undefined = no age limit. */
-  maxAgeDays?: number | null;
+  /** Only fares found within this many days build trips. Default and most: HIDE_DAYS (Audit 4 C16, C21). */
+  maxAgeDays?: number;
 }
 
 export interface ExportReport {
@@ -270,10 +270,11 @@ export async function runExport(o: ExportOptions): Promise<ExportReport> {
     const rt = d.raw.prepare("SELECT count(*) n FROM fares WHERE return_date != '' AND depart_date >= ?").get(today) as { n: number };
     if (rt.n === 0) throw new ExportError("no RT fares in the database (one_way=false data missing)");
 
-    // Freshness (FRESH): with a max age, only fares found within it build trips; older ones stay in SQLite.
-    const ageDays = o.maxAgeDays != null && o.maxAgeDays > 0 ? Math.min(o.maxAgeDays, RETENTION_DAYS) : RETENTION_DAYS;
+    // Freshness (src/freshness.ts): only fares found in the last 7 days build trips; older ones stay in SQLite for
+    // the history and the rotation. Nothing over 7 days, or undated, is a price (C16). Fewer days for tests only.
+    const ageDays = o.maxAgeDays != null && o.maxAgeDays > 0 ? Math.min(o.maxAgeDays, HIDE_DAYS) : HIDE_DAYS;
     const fares = await loadFares(d, today, new Date(t - ageDays * DAY_MS).toISOString());
-    if (ageDays < RETENTION_DAYS) log(`freshness: trips built only from fares found in the last ${ageDays} days (${fares.length} fares)`);
+    log(`freshness: trips built only from fares found in the last ${ageDays} days (${fares.length} fares)`);
     const history = await loadHistory(d);
     const snap = buildSnapshot({ fares, geo, now: t, history });
     // Price history per route for the card (src/price-history.ts): public/api/history/CC.json.
@@ -375,7 +376,6 @@ export function parseArgs(argv: string[]) {
     nondc: !argv.includes("--no-nondc") && (NONDC.enabled || argv.includes("--nondc")),
     refresh: argv.includes("--refresh"),
     dates: !argv.includes("--no-dates") && (DATES_PULL.enabled || argv.includes("--dates") || argv.includes("--refresh")),
-    maxAgeDays: !argv.includes("--no-fresh") && (FRESH.enabled || argv.includes("--fresh")) ? FRESH.maxAgeDays : null,
   };
 }
 

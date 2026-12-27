@@ -8,7 +8,7 @@ import { createClient } from "../../scripts/lib/tp";
 export const pfd = (o: string, d: string, depart: string, ret: string | null, price: number, extra: Record<string, unknown> = {}) => ({
   origin: o, destination: d, origin_airport: o === "WAS" ? "IAD" : extra.origin_airport ?? o, destination_airport: d === "WAS" ? "IAD" : extra.destination_airport ?? d,
   price, airline: "AA", flight_number: "1", departure_at: `${depart}T10:00:00-05:00`, return_at: ret ? `${ret}T10:00:00-03:00` : undefined,
-  transfers: 1, return_transfers: ret ? 1 : undefined, duration_to: 660, link: `/search/${o}${depart.slice(8, 10)}${depart.slice(5, 7)}${d}${ret ? ret.slice(8, 10) + ret.slice(5, 7) : ""}1?t=XX`, ...extra,
+  transfers: 1, return_transfers: ret ? 1 : undefined, duration_to: 660, link: `/search/${o}${depart.slice(8, 10)}${depart.slice(5, 7)}${d}${ret ? ret.slice(8, 10) + ret.slice(5, 7) : ""}1?t=XX&search_date=12122026`, ...extra, // dated the day before NOW: undated quotes are dropped (C26)
 });
 
 export const latest = (o: string, d: string, depart: string, price: number, foundAt: string, ret: string | null = null) => ({
@@ -19,6 +19,8 @@ export interface SyntheticOpts {
   noRt?: boolean; // one_way=false returns no rows
   unauthorized?: boolean;
   foundAt?: string;
+  /** the day the prices_for_dates rows say they were searched (default 2026-12-12), as their links carry it */
+  searchedOn?: string;
 }
 
 export function syntheticApi(opts: SyntheticOpts = {}) {
@@ -46,6 +48,13 @@ export function syntheticApi(opts: SyntheticOpts = {}) {
       data = [latest("WAS", "ACC", "2027-03-02", 1150, foundAt, "2027-03-16")];
     } else if (u.pathname === "/aviasales/v3/get_latest_prices" && q("destination") === "WAS" && q("beginning_of_period") === "2027-01-01") {
       data = [latest("SCL", "WAS", "2027-01-22", 390, foundAt), latest("BUE", "WAS", "2027-01-25", 410, foundAt)];
+    }
+    if (opts.searchedOn) {
+      const [y, m, d] = opts.searchedOn.split("-");
+      data = data.map((r) => {
+        const row = r as { link?: string };
+        return row.link ? { ...row, link: row.link.replace(/search_date=\d{8}/, `search_date=${d}${m}${y}`) } : r;
+      });
     }
     return new Response(JSON.stringify({ success: true, currency: "usd", data }), { headers: { "content-type": "application/json" } });
   }) as unknown as typeof fetch;

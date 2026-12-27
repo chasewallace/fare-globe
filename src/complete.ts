@@ -135,6 +135,16 @@ const stripPiece = (f: ApiFare): ApiFare => {
   return rest;
 };
 
+/** The oldest seenAt among a trip's tickets; undefined if any is undated (unknown is never fresh). */
+export function oldestSeen(legs: { seenAt?: string }[]): string | undefined {
+  let oldest: string | undefined;
+  for (const l of legs) {
+    if (!l.seenAt) return undefined;
+    if (!oldest || Date.parse(l.seenAt) < Date.parse(oldest)) oldest = l.seenAt;
+  }
+  return oldest;
+}
+
 /** A complete trip as a contract Fare: price = the whole trip, `trip` = its pieces. */
 export function tripFare(ctx: TripCtx, c: Cand, opts: { weak?: boolean } = {}): ApiFare {
   const legs = c.fares.map((f) => stripPiece(ctx.toApi(f)));
@@ -150,6 +160,7 @@ export function tripFare(ctx: TripCtx, c: Cand, opts: { weak?: boolean } = {}): 
     return: c.ret,
     oneWay: false,
     countryCode: c.cc,
+    seenAt: oldestSeen(legs), // a trip takes its oldest ticket's (A1 2.3 d)
     seenDaysAgo: Math.max(...legs.map((l) => l.seenDaysAgo)),
     stale: legs.some((l) => l.stale),
     trip: { kind: c.kind, pieces: legs, googleFlightsUrl: url },

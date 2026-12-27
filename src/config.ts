@@ -81,7 +81,6 @@ export const SEARCH = {
 export const WEAK = { aboveMedian: 0.4, neighbors: 5, minNeighbors: 3 } as const;
 
 export const BACKOFF_DAYS = [7, 14, 28] as const; // after 1st / 2nd / 3rd+ consecutive empty result
-export const STALE_DAYS = 7; // fare age above this is shown as stale
 /** Complete trips (src/complete.ts): false = round-trip tickets only, no "2 tickets" one-way pairs. */
 export const COMPLETE_TRIPS = { oneWayPairs: true } as const;
 export const STAY_DAYS = { min: 3, max: 21 } as const; // every paired trip, daily or monthly data (issue #11)
@@ -113,7 +112,7 @@ export const GROUND = { minSavingsUsd: 500, maxKm: 2000, maxDetour: 1.5, detourS
  */
 export const TRIP_ENGINE = {
   pairOneWays: true,
-  staleAfterDays: 7, staleUsdPerDay: 5, staleCapDays: 30,
+  staleAfterDays: 3, staleUsdPerDay: 5, staleCapDays: 30,
   selfTransferUsd: 40,
   viaHubs: ["LAX", "SFO", "SEA"],
   maxHubWaitDays: 2, maxRejoinDays: 2, maxHomeGapDays: 3,
@@ -147,14 +146,7 @@ export const DATES_PULL = {
   refreshMax: 60,
 } as const;
 
-/**
- * Freshness (docs/dates-anywhere.md). Fares are cached quotes from other people's searches, 0-7 days old when
- * pulled and kept in SQLite for RETENTION_DAYS. With `enabled`, the export only builds trips from fares found
- * within `maxAgeDays` (every piece of a "2 tickets" trip included), so older quotes are hidden, not shown
- * dimmed. History and the rotation still keep everything. OFF by default (today's behaviour: shown with age).
- * Dec 13 snapshot: round trips from DC reach 99 countries at <= 7 days, 77 at <= 4, 71 at <= 3, 56 at <= 2.
- */
-export const FRESH = { enabled: false, maxAgeDays: 3 } as const;
+// Freshness lives in src/freshness.ts (Audit 4 C21): FRESH_DAYS = 3 and HIDE_DAYS = 7. STALE_DAYS and FRESH are gone.
 
 export const NEAR_MONTHS = 6; // months 0..5 refresh daily, the rest twice a week
 export const MONTHS_AHEAD = 12;

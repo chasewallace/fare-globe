@@ -30,6 +30,9 @@ export function fromPricesForDates(rows: any[], ctx: NormalizeCtx): Fare[] {
   for (const r of rows ?? []) {
     const price = num(r?.price);
     if (!price || price <= 0 || !r.origin || !r.destination || !r.departure_at) continue;
+    // Undated quotes are dropped (Audit 4 C26): a missing date would read as "now", and unknown is not today.
+    const foundAt = searchDateOf(r.link);
+    if (!foundAt) continue;
     out.push({
       originCity: ctx.cityCode(r.origin),
       destCity: ctx.cityCode(r.destination),
@@ -39,7 +42,7 @@ export function fromPricesForDates(rows: any[], ctx: NormalizeCtx): Fare[] {
       stops: num(r.transfers) ?? -1,
       market: ctx.market,
       priceUsd: price,
-      foundAt: searchDateOf(r.link) ?? ctx.pulledAt,
+      foundAt,
       pulledAt: ctx.pulledAt,
       originAirport: r.origin_airport,
       destAirport: r.destination_airport,
@@ -59,6 +62,8 @@ export function fromLatest(rows: any[], ctx: NormalizeCtx): Fare[] {
     const price = num(r?.value);
     if (!price || price <= 0 || !r.origin || !r.destination || !r.depart_date) continue;
     const depart = String(r.depart_date);
+    const foundAt = foundAtIso(r.found_at);
+    if (!foundAt) continue; // undated: dropped (C26)
     out.push({
       originCity: ctx.cityCode(r.origin),
       destCity: ctx.cityCode(r.destination),
@@ -68,7 +73,7 @@ export function fromLatest(rows: any[], ctx: NormalizeCtx): Fare[] {
       stops: num(r.number_of_changes) ?? -1,
       market: ctx.market,
       priceUsd: price,
-      foundAt: foundAtIso(r.found_at) ?? ctx.pulledAt,
+      foundAt,
       pulledAt: ctx.pulledAt,
       departAt: depart.length > 10 ? depart : undefined,
       durationToMin: r.return_date ? undefined : num(r.duration),

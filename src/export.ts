@@ -16,10 +16,11 @@
 //                            DC -> A -> B (-> C) -> DC on one-ways, or a DC round trip with a side trip
 //   grid/CC.json              { generatedAt, country, cells: [depart, return, price, seenDay, dest, origin, pieces?][], names }
 //                            cheapest complete trip (round trip or 2 tickets) per (depart, return) pair (src/date-grid.ts; UI flag dateGrid, off)
-import { DOMESTIC_COUNTRIES, MONTHS_AHEAD, STALE_DAYS } from "./config";
+import { DOMESTIC_COUNTRIES, MONTHS_AHEAD } from "./config";
+import { ageDays, ageTier, isShowable } from "./freshness";
 import type { Geo } from "./geo";
 import { dealPct, historyKey } from "./history";
-import { ageDays, indexLegs } from "./join";
+import { indexLegs } from "./join";
 import { monthsFrom } from "./planner";
 import { buildCityOptions, type ApiFare, type TripCtx } from "./trips";
 import { rejectReason } from "./rejects";
@@ -85,7 +86,6 @@ export interface PlannerTarget {
 
 /** Internal Fare -> contract Fare. */
 export function apiFare(f: Fare, geo: Geo, now: number, ctx?: { history?: SnapshotInput["history"]; weak?: Set<Fare> }): ApiFare {
-  const age = ageDays(f.foundAt, now);
   const dest = geo.city(f.destCity);
   const out: ApiFare = {
     price: Math.round(f.priceUsd),
@@ -100,8 +100,9 @@ export function apiFare(f: Fare, geo: Geo, now: number, ctx?: { history?: Snapsh
     airline: f.airline,
     stops: f.stops,
     market: f.market,
-    seenDaysAgo: age,
-    stale: age > STALE_DAYS, // informational only; nothing is hidden or greyed because of it
+    seenAt: f.foundAt, // the phone works the age out from this (ui/src/static-api.ts withAges)
+    seenDaysAgo: ageDays(f.foundAt, now), // true on the day of the build only; the phone recomputes it
+    stale: ageTier(f.foundAt, now) > 0, // dashes: 3 to 6 days (C18)
   };
   if (f.link && f.link.startsWith("/")) out.link = f.link;
   if (ctx?.weak?.has(f)) out.weak = true; // coverage.ts: single observation and >= 40% above nearby countries
@@ -120,6 +121,11 @@ export function buildSnapshot(input: SnapshotInput): Snapshot {
   const rejected: Record<string, number> = {};
   const fares: Fare[] = [];
   for (const f of input.fares) {
+    // Over 7 days, or undated: not a price any more (C16). The phone checks again, because a build ages too.
+    if (!isShowable(f.foundAt, now)) {
+      rejected["too-old"] = (rejected["too-old"] ?? 0) + 1;
+      continue;
+    }
     const why = rejectReason(f, geo, now);
     if (why) rejected[why] = (rejected[why] ?? 0) + 1;
     else fares.push(f);
