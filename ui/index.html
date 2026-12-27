@@ -2,11 +2,24 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <!-- The tag, then the theme script, byte for byte as build-spec §3.3 prints it (C118): vercel.json pins its hash. -->
+    <meta name="theme-color" content="#0A1626" />
+<script>
+(function () {
+  var pref = "auto";
+  try { pref = localStorage.getItem("antipode.theme") || "auto"; } catch (e) {}
+  if (pref !== "atlantic" && pref !== "flight-deck") pref = "auto";
+  var dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  var theme = pref === "auto" ? (dark ? "flight-deck" : "atlantic") : pref;
+  document.documentElement.setAttribute("data-theme", theme);
+  document.documentElement.setAttribute("data-theme-pref", pref);
+  var meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute("content", theme === "flight-deck" ? "#05070B" : "#0A1626");
+})();
+</script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Antipode</title>
     <meta name="description" content="Cheapest international fares from Washington, on a globe. Indicative prices." />
-    <meta name="theme-color" content="#000000" />
-    <meta name="color-scheme" content="dark" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />

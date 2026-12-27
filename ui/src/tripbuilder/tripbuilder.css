@@ -1,16 +1,16 @@
 /* Trip builder (Design spec 19 tokens, with the overrides in docs/trip-builder-spec.md §7.1).
    Only reachable with ?flags=+tripBuilder. Every class starts with tb- so nothing leaks into the app. */
 .tb {
-  --tb-anchor: rgba(118, 118, 128, 0.24);
-  --tb-home: rgba(118, 118, 128, 0.14);
-  --tb-free: rgba(235, 235, 245, 0.4);
-  --tb-rail: rgba(235, 235, 245, 0.28);
-  --tb-warn: #ff9f0a;
-  --tb-err: #ff453a;
-  --tb-err-text: #ff6961;
-  --tb-down: #30d158;
-  --tb-up: #ff9f0a;
-  --tb-hair: rgba(255, 255, 255, 0.12);
+  --tb-anchor: var(--surface-pressed);
+  --tb-home: var(--surface-inset);
+  --tb-free: var(--hairline-strong);
+  --tb-rail: var(--hairline-strong);
+  --tb-warn: var(--error);
+  --tb-err: var(--error);
+  --tb-err-text: var(--error);
+  --tb-down: var(--low);
+  --tb-up: var(--error);
+  --tb-hair: var(--hairline);
   font-variant-numeric: tabular-nums;
   position: relative;
   /* a long place name breaks inside the word rather than pushing the screen sideways */
@@ -28,7 +28,7 @@
   padding: 0 14px;
   border-radius: 16px;
   background: var(--blue-fill);
-  color: #fff;
+  color: var(--text-on-primary);
   /* longhands: "font: 600 15px/20px inherit" is invalid CSS, so the whole line was dropped */
   font-family: inherit;
   font-size: 15px;
@@ -125,8 +125,8 @@
   height: 14px;
   margin-top: -7px;
   border-radius: 50%;
-  border: 2px solid #fff;
-  background: #000;
+  border: 2px solid var(--hairline-strong);
+  background: var(--canvas);
   box-sizing: border-box;
 }
 .tb-node.origin {
@@ -162,7 +162,7 @@
   cursor: default;
 }
 .tb-chip.tb-home .tb-node {
-  background: #fff;
+  background: var(--knob);
 }
 .tb-chip.tb-unparsed {
   background: none;
@@ -219,8 +219,8 @@
   width: 8px;
   height: 8px;
   margin-top: -4px;
-  border-right: 2px solid rgba(235, 235, 245, 0.5);
-  border-top: 2px solid rgba(235, 235, 245, 0.5);
+  border-right: 2px solid var(--hairline-strong);
+  border-top: 2px solid var(--hairline-strong);
   transform: rotate(45deg);
 }
 .tb-toks {
@@ -237,8 +237,8 @@
   line-height: 16px;
   font-weight: 600;
   letter-spacing: 0.02em;
-  color: rgba(235, 235, 245, 0.64);
-  box-shadow: inset 0 0 0 1px rgba(235, 235, 245, 0.22);
+  color: var(--text-secondary);
+  box-shadow: inset 0 0 0 1px var(--hairline-strong);
   position: relative;
 }
 .tb-tok::before {
@@ -247,9 +247,9 @@
   inset: -11px -3px;
 }
 .tb-tok.on {
-  background: rgba(10, 132, 255, 0.28);
-  box-shadow: inset 0 0 0 1px rgba(10, 132, 255, 0.55);
-  color: #fff;
+  background: var(--between);
+  box-shadow: inset 0 0 0 1px var(--focus-ring);
+  color: var(--text);
 }
 .shake {
   animation: tb-shake 120ms;
@@ -291,8 +291,8 @@
   height: 28px;
   padding: 0 12px;
   border-radius: 14px;
-  box-shadow: inset 0 0 0 1px rgba(235, 235, 245, 0.22);
-  color: #fff;
+  box-shadow: inset 0 0 0 1px var(--hairline-strong);
+  color: var(--text);
   font-size: 12px;
   font-weight: 600;
 }
@@ -320,7 +320,7 @@
   border: 0;
   border-radius: 14px;
   background: var(--tb-anchor);
-  color: #fff;
+  color: var(--text);
   caret-color: var(--blue);
   /* longhands: the shorthand with "inherit" was invalid and dropped, leaving the browser's small default,
      and iOS zooms the page into any field under 16px when it gets focus */
@@ -350,7 +350,7 @@
   padding: 0 14px;
   border-radius: 16px;
   background: var(--blue-fill);
-  color: #fff;
+  color: var(--text-on-primary);
   font-size: 15px;
   font-weight: 600;
   display: inline-flex;
@@ -363,8 +363,8 @@
 .tb-spin {
   width: 14px;
   height: 14px;
-  border: 2px solid rgba(255, 255, 255, 0.35);
-  border-top-color: #fff;
+  border: 2px solid var(--hairline-strong);
+  border-top-color: var(--hairline-strong);
   border-radius: 50%;
   animation: tb-spin 0.8s linear infinite;
 }
@@ -382,11 +382,11 @@
   bottom: 0;
   max-height: 70vh;
   overflow-y: auto;
-  background: #1c1c1e;
+  background: var(--surface-elevated);
   border-radius: 12px 12px 0 0;
   z-index: 50;
   padding-bottom: var(--sab);
-  box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.5);
+  box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--ink) 50%, transparent);
 }
 .tb-ehead {
   display: flex;
@@ -442,7 +442,7 @@
 .tb-stepper button {
   width: 47px;
   font-size: 22px;
-  color: #fff;
+  color: var(--text);
 }
 .tb-stepper button + button {
   border-left: 1px solid var(--sep);
@@ -455,7 +455,7 @@
   border: 0;
   border-radius: 8px;
   background: var(--tb-anchor);
-  color: #fff;
+  color: var(--text);
   font-size: 16px;
   padding: 0 10px;
   color-scheme: dark;
@@ -478,7 +478,7 @@
   align-items: center;
   min-height: 44px;
   font-size: 17px;
-  color: #fff;
+  color: var(--text);
   border-bottom: 0.5px solid var(--tb-hair);
 }
 .tb-check.on .tb-tick::after {
@@ -506,7 +506,7 @@
   margin-top: 8px;
 }
 .tb-why b {
-  color: #fff;
+  color: var(--text);
   font-weight: 600;
   flex: none;
 }
@@ -520,7 +520,7 @@
   white-space: normal;
 }
 .tb-savings {
-  color: #fff;
+  color: var(--text);
 }
 .tb-car {
   width: 14px;
@@ -543,7 +543,7 @@
   top: 12px;
   bottom: 12px;
   width: 1.5px;
-  background: rgba(235, 235, 245, 0.5);
+  background: var(--hairline-strong);
 }
 .tb-node-row {
   position: relative;
@@ -558,13 +558,13 @@
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  border: 2px solid #fff;
-  background: #000;
+  border: 2px solid var(--hairline-strong);
+  background: var(--canvas);
   box-sizing: border-box;
 }
 .tb-node-row.home .tb-ring {
-  background: #fff;
-  box-shadow: inset 0 0 0 3px #1c1c1e;
+  background: var(--knob);
+  box-shadow: inset 0 0 0 3px var(--surface);
 }
 .tb-node-row.explore .tb-ring {
   border-style: dashed;
@@ -655,7 +655,7 @@
   gap: 8px;
   min-height: 36px;
   border-top: 0.5px solid var(--tb-hair);
-  color: #fff;
+  color: var(--text);
   text-align: left;
 }
 .tb-alabel {
@@ -698,7 +698,7 @@
   gap: 12px;
   margin: 12px -16px 0;
   padding: 10px 16px calc(10px + var(--sab));
-  background: rgba(28, 28, 30, 0.96);
+  background: var(--surface-elevated);
   border-top: 0.5px solid var(--tb-hair);
 }
 .tb-sbtotal {
@@ -710,14 +710,14 @@
 .tb-sbtotal b {
   font-size: 20px;
   line-height: 24px;
-  color: #fff;
+  color: var(--text);
 }
 .tb-save {
   height: 32px;
   padding: 0 14px;
   border-radius: 16px;
   background: var(--blue-fill);
-  color: #fff;
+  color: var(--text-on-primary);
   font-size: 15px;
   font-weight: 600;
   display: inline-flex;
@@ -732,6 +732,7 @@
   height: 9px;
   border-radius: 5px 5px 1px 1px;
   background: var(--blue);
+  color: var(--text-on-primary);
 }
 
 /* ---- flex grid ---- */
@@ -761,7 +762,7 @@
   border-radius: 8px;
   font-size: 13px;
   font-weight: 600;
-  color: #fff;
+  color: var(--text);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -772,25 +773,25 @@
 }
 .tb-cell.cheapest {
   background: var(--tb-down);
-  color: #000;
+  color: var(--surface);
 }
 .tb-cell.h1 {
-  background: rgba(48, 209, 88, 0.26);
+  background: var(--low-tint);
 }
 .tb-cell.h2 {
-  background: rgba(48, 209, 88, 0.13);
+  background: var(--low-tint);
 }
 .tb-cell.h3 {
-  background: rgba(118, 118, 128, 0.2);
+  background: var(--surface-pressed);
 }
 .tb-cell.h4 {
-  background: rgba(255, 159, 10, 0.2);
+  background: var(--error-tint);
 }
 .tb-cell.pick {
-  box-shadow: 0 0 0 2px #1c1c1e, 0 0 0 4px var(--blue);
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--blue);
 }
 .tb-cell.preview {
-  outline: 1px solid #fff;
+  outline: 1px solid var(--hairline-strong);
 }
 .tb-legend {
   display: flex;
@@ -837,7 +838,7 @@
   gap: 12px;
   min-height: 72px;
   border-top: 0.5px solid var(--tb-hair);
-  color: #fff;
+  color: var(--text);
   text-align: left;
 }
 .tb-tmain {
@@ -860,11 +861,11 @@
   font-size: 11px;
   line-height: 18px;
   font-weight: 500;
-  color: #fff;
+  color: var(--text);
 }
 .tb-status.below {
   background: none;
-  box-shadow: inset 0 0 0 1px rgba(191, 90, 242, 0.7);
+  box-shadow: inset 0 0 0 1px var(--rare);
   color: var(--deal);
   font-weight: 600;
 }
@@ -873,7 +874,7 @@
   color: var(--l2);
 }
 .tb-spark {
-  color: rgba(235, 235, 245, 0.7);
+  color: var(--text-secondary);
   flex: none;
 }
 .tb-tprice {
@@ -894,7 +895,7 @@
   color: var(--tb-down);
 }
 .tb-chart {
-  color: rgba(255, 255, 255, 0.92);
+  color: var(--text);
   margin: 12px 0;
 }
 .tb-alertline {
@@ -924,7 +925,7 @@
   margin: 8px 0 4px;
   padding: 8px 12px;
   border-radius: 10px;
-  background: rgba(255, 159, 10, 0.14);
+  background: var(--error-tint);
   color: var(--tb-warn);
   font-size: 13px;
   line-height: 18px;
@@ -959,8 +960,8 @@
   min-height: 52px;
   padding: 6px 8px;
   border-radius: 10px;
-  background: rgba(118, 118, 128, 0.18);
-  color: #fff;
+  background: var(--surface-inset);
+  color: var(--text);
   font-size: 12px;
 }
 .tb-mo b {
@@ -969,7 +970,7 @@
 }
 .tb-mo.none {
   color: var(--l2);
-  background: rgba(118, 118, 128, 0.08);
+  background: var(--surface-inset);
 }
 .tb-mo.low b {
   color: var(--tb-down);
@@ -1012,7 +1013,7 @@
   align-items: center;
   gap: 8px;
   min-height: 52px;
-  color: #fff;
+  color: var(--text);
   text-align: left;
 }
 .tb-wopen[aria-disabled="true"] {
@@ -1047,8 +1048,8 @@
   min-height: 32px;
   padding: 4px 12px;
   border-radius: 16px;
-  background: rgba(118, 118, 128, 0.18);
-  color: #fff;
+  background: var(--surface-inset);
+  color: var(--text);
   font-size: 13px;
 }
 

@@ -57,8 +57,8 @@
   left: 0;
   z-index: 1;
   min-width: 62px;
-  /* opaque (the sheet's own colour without its transparency), and it covers the 4 px gap beside it */
-  background: var(--sheet-solid);
+  /* opaque (the sheet's own colour), and it covers the 4 px gap beside it */
+  background: var(--surface);
   box-shadow: 4px 0 0 var(--sheet-solid);
   text-align: left;
   font-weight: 500;
@@ -105,23 +105,23 @@
 }
 /* heat: gap to the cheapest cell shown */
 .date-grid .h0 {
-  background: #30d158;
-  color: #000;
+  background: var(--low);
+  color: var(--surface);
 }
 .date-grid .h1 {
-  background: rgba(48, 209, 88, 0.26);
+  background: var(--low-tint);
 }
 .date-grid .h2 {
-  background: rgba(48, 209, 88, 0.13);
+  background: var(--low-tint);
 }
 .date-grid .h3 {
-  background: rgba(118, 118, 128, 0.2);
+  background: var(--surface-pressed);
 }
 .date-grid .h4 {
-  background: rgba(255, 159, 10, 0.2);
+  background: var(--error-tint);
 }
 .date-grid .dg-cell.on {
-  box-shadow: 0 0 0 2px #1c1c1e, 0 0 0 4px #0a84ff;
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--focus-ring);
 }
 .date-grid .dg-cell:active {
   opacity: 0.7;
@@ -153,7 +153,7 @@
 }
 .date-grid .dg-key.on {
   margin-left: 8px;
-  box-shadow: 0 0 0 1px #1c1c1e, 0 0 0 2px #0a84ff;
+  box-shadow: 0 0 0 1px var(--surface), 0 0 0 2px var(--focus-ring);
 }
 .date-grid .dg-legend-r {
   margin-left: auto;

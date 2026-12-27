@@ -1,5 +1,7 @@
 // Antipode (repo: fare-globe): app state and wiring between the globe, the sheet and the data.
+import "./tokens.css";
 import "./styles.css";
+import "./readout";
 import "./tripbuilder/tripbuilder.css";
 import { applyFlagParam } from "../../src/flags";
 import { historyCache } from "./history/cache";
@@ -13,29 +15,37 @@ import { $, esc } from "./dom";
 import { fetchedText, formatPrice } from "./format";
 import { countryAt, loadPlaces, loadWorld, nearestCountry, ORIGIN, placeSync, type World } from "./geo";
 import { GlobeView, type GlobeViewOptions, type Pill } from "./globe";
-import { createPainter, type CountryStyle, type Painter } from "./paint";
-import { fillFor, gameFill, lookFor, MAP_STYLES, outlineFor, readMapStyle, readPriceTint, saveMapStyle, savePriceTint, textureUrl, thumbUrl, type MapStyle } from "./map-style";
+import type { GlobeRoute } from "./routes";
+import { readMapStyle, saveMapStyle } from "./map-style";
+import { startTheme, THEME_CHOICES } from "./theme";
 import { resolveOfflineFlag, showFreshness, startOffline, stopOffline } from "./offline";
 import { isRareFind } from "./rules";
 import { datedShown, filteredShown, homeList } from "./selection";
-import { cheapCutoff, colorFor, GLOBE_OLD_FARE_DAYS, isDeal } from "./scale";
+import { isDeal } from "./scale";
 import { Sheet } from "./sheet";
-import { textureWidthFor } from "./texture";
 import { createLeaderboard } from "./leaderboard";
 import { TripBuilder } from "./tripbuilder/controller";
 import { connectRealPlanner } from "./tripbuilder/connect";
-import { setTripVerifier } from "./tripbuilder/engine";
 import { gridDatesFile, gridSectionHtml, loadGrid, onGridAction, resetGridCache } from "./date-grid";
-import { commitReturn, nextTabDates, primeReturn, renderKeepingDateSheet, unprimeReturn } from "./date-sheet";
+import { commitReturn, nextTabDates, primeReturn, renderKeepingDateSheet } from "./date-sheet";
 import { chipText, DEFAULT_FLEX, matches, monthsFor, nothingText, parseFilter, parseFlex, undatedCheapest, writeFilter, type DateFilter, type DatesFile, type Flex } from "./dates";
 import { shownFor, shownMap, type Shown } from "./shown";
 import { countriesInMonth, monthFilter, upcomingMonths, type MonthChip } from "./when";
 import type { Fare, GlobeResponse } from "./types";
-import { airportLatLng, antipodeHtml, byKmToGo, countryHtml, FLAGS, homeHtml, ladderRungs, setLiveVerifier, type AntipodeModel, type CountryModel, type View } from "./views";
-import { capturePasscode, parseTripAttr, VerifyLive } from "./verify-live";
+import { airportLatLng, antipodeHtml, byKmToGo, countryHtml, FLAGS, homeHtml, ladderRungs, type AntipodeModel, type CountryModel, type View } from "./views";
+import { capturePasscode, DEVICE_KEY, LiveChecker, leftText, postLive, returnsRequest, liveKey, cheapest } from "./live/client";
+import { liveCtx, requestFor, setLiveCtx, tripOf, type SheetTrip } from "./fare-sheet";
+import { walled, signIn } from "./offline/session";
+import { showable, tierOf } from "./age";
+import { byFitThenFresh } from "../../src/freshness";
+import { trainListHtml } from "./trains";
+import { dockChipsHtml, fitsStops, nextPrice, nextStops, STOPS_KEY, readStops, type Stops } from "./dock";
+import { filterCount, MAX_PRICES } from "./filters/model";
+import { usStateName } from "../../src/us-states";
+import { stateHtml, trainDates } from "./state-views";
+import { returnProblem, settleReturn } from "./date-sheet";
 import type { StatesResponse } from "./types";
 import { loadStatesGeo, mergeByPrice, stateAt, stateListFares, stateShown, type StatesGeo } from "./states";
-import { stateHtml } from "./state-views";
 import {
   importVisited,
   isVisited,
@@ -49,7 +59,7 @@ import {
   visitedSet,
   type VisitedEntry,
 } from "./visited";
-import { beenThereCount, beenThereSet, withBeenThere } from "./twists/been-there";
+import { beenThereCount, beenThereSet } from "./twists/been-there";
 import { mountTwists } from "./twists/ui";
 import { createLandfall } from "./landfall";
 import { etDay } from "./et-day";
@@ -163,7 +173,14 @@ const state = {
   /** the filter bar's chip panel is open */
   filtersOpen: false,
   /** what the filters hide from the Anywhere/Dates list, worked out with it (relist) */
-  listInfo: { hiddenByLength: 0, unfiltered: 0, fixes: [] as Fix[] },
+  listInfo: { hiddenByLength: 0, unfiltered: 0, fixes: [] as Fix[], allOld: false },
+  /** the dock's `Any stops` chip (kept on this device) */
+  stops: readStops(safeStorage()) as Stops,
+  /** `Everywhere` set to `By train from Union Station`: the list shows the ten train states (Audit 4, 2.5) */
+  trainList: false,
+  placeOpen: false,
+  /** the dock's search field: places whose name has these letters */
+  query: "",
 };
 /** Dates in effect right now: an open trip's own dates, else the current tab's. */
 function dates(): DateFilter | null {
@@ -207,16 +224,15 @@ const layersPop = $("#layers")!;
 const fixtureChip = $("#fixture-chip")!;
 
 let world: World | null = null;
-let painter: Painter | null = null;
-let baseImage: CanvasImageSource | null = null;
 /** US state shapes, loaded only when FLAGS.usStates is on */
 let statesGeo: StatesGeo | null = null;
 const statesOn = () => FLAGS.usStates && !!statesGeo;
-/** Map style and the "Price colors" switch (ui/src/map-style.ts), read before the first paint so there's no flash. */
-let mapStyle: MapStyle = readMapStyle(safeStorage());
-let priceTint = readPriceTint(safeStorage());
-const look = () => lookFor(mapStyle, priceTint);
+/** Map style: Globe or Satellite (C82), kept per device. The globe draws it (Globe lane); the old "Prices" and "Calm" read as Globe. */
+type GlobeStyle = "globe" | "satellite";
+let mapStyle: GlobeStyle = readMapStyle(safeStorage()) === "satellite" ? "satellite" : "globe";
 document.body.classList.add(`map-${mapStyle}`);
+/** Optional until the Globe lane adds it (cross-lane request): the globe's own Globe / Satellite switch. */
+type StyledGlobe = GlobeView & { setMapStyle?: (s: GlobeStyle) => void };
 
 const globeOptions: GlobeViewOptions = {
   onTap: (lat, lng) => {
@@ -236,24 +252,53 @@ const globeOptions: GlobeViewOptions = {
   },
   onContextLost: () => rebuildGlobe(),
 };
-let globe = new GlobeView($("#globe")!, globeOptions);
-globe.setLook(look());
-
-/** A lost WebGL context that never came back: build a new globe and put everything back on it. */
-function rebuildGlobe() {
-  const snap = globe.snapshot();
-  globe.destroy();
-  globe = new GlobeView($("#globe")!, globeOptions);
-  globe.restore(snap);
-  globe.setLook(look());
-  if (painter) globe.setTextureCanvas(painter.canvas);
-  console.info("[antipode] WebGL context lost; globe rebuilt");
+/** Every call does nothing and every question gets a harmless answer, so nothing else has to check (Audit 3, 2.6). */
+const noGlobe = (): GlobeView => {
+  const nil: any = new Proxy(() => {}, { get: (_, k) => (k === Symbol.toPrimitive ? () => 0 : nil), set: () => true, apply: () => nil });
+  return nil;
+};
+let globeOff = false;
+function makeGlobe(): GlobeView {
+  try {
+    const g = new GlobeView($("#globe")!, globeOptions);
+    globeOff = false;
+    return g;
+  } catch {
+    globeOff = true;
+    return noGlobe();
+  } finally {
+    document.body.classList.toggle("no-globe", globeOff); // CSS shows "The globe can't run here. Everything else works."
+  }
 }
+let globe = makeGlobe();
+let theme = startTheme(document, safeStorage(), (t) => globe.setTheme(t));
+(globe as StyledGlobe).setMapStyle?.(mapStyle);
+
+/** A lost WebGL context that never came back, or none at launch: build a new globe and put everything back on it. */
+function rebuildGlobe() {
+  const wasOff = globeOff;
+  const snap = wasOff ? null : globe.snapshot();
+  if (!wasOff) globe.destroy();
+  globe = makeGlobe();
+  if (globeOff) return void (wasOff || openListFull());
+  if (snap) globe.restore(snap);
+  globe.setTheme(theme.pref() === "auto" ? (document.documentElement.dataset.theme === "flight-deck" ? "flight-deck" : "atlantic") : theme.pref() as "atlantic" | "flight-deck");
+  (globe as StyledGlobe).setMapStyle?.(mapStyle);
+  globe.setSheetTop(sheet.top());
+  updatePills();
+  updateRoutes();
+  console.info("[antipode] globe rebuilt");
+}
+/** No WebGL (C88): the list opens at full, and says why the globe is missing. */
+function openListFull() {
+  if (!state.card) sheet.snap("full");
+}
+// iOS can refuse new contexts after losing one until the app is killed: try again each time it comes back.
+document.addEventListener("visibilitychange", () => void (!document.hidden && globeOff && rebuildGlobe()));
 
 sheet.onChange((d, top) => {
   globe.setSheetTop(top);
   globe.setPaused(d === "full");
-  updateRotation();
 });
 
 // A swipe down on a destination card goes back to the list (the half-height home sheet) instead of
@@ -265,93 +310,13 @@ sheet.onCollapse(() => {
   return true;
 });
 
-function updateRotation() {
-  globe.setRotateAllowed(!state.card && sheet.detent !== "full");
+/** Routes in the globe's scene (Globe lane, C71 to C74): the home globe's pinned places; a card draws its own one route. */
+function updateRoutes() {
+  globe.setRoutes(state.card ? [] : homeRoutes());
 }
-
-// ---- texture ------------------------------------------------------------------------------------
-function loadImage(src: string): Promise<HTMLImageElement> {
-  return new Promise((res, rej) => {
-    const img = new Image();
-    img.decoding = "async";
-    img.onload = () => res(img);
-    img.onerror = rej;
-    img.src = src;
-  });
-}
-
-/** A style's base at 2048 (quick on a phone). A style whose file won't load falls back to the dark base. */
-async function loadBase(style: MapStyle): Promise<HTMLImageElement> {
-  try {
-    return await loadImage(textureUrl(style, 2048));
-  } catch (e) {
-    if (style === "prices") throw e;
-    return loadImage(textureUrl("prices", 2048));
-  }
-}
-
-/** On a big screen, swap in the 4096 base once it arrives, unless the style changed meanwhile. */
-let baseSeq = 0;
-function upgradeBase(style: MapStyle) {
-  const seq = baseSeq;
-  if (!painter || painter.canvas.width <= 2048) return;
-  loadImage(textureUrl(style, 4096))
-    .then((big) => {
-      if (seq !== baseSeq) return;
-      baseImage = big;
-      repaint();
-    })
-    .catch(() => {});
-}
-
-/** Switch the globe's map style; only the active base stays in memory. */
-async function setMapStyle(next: MapStyle) {
-  if (next === mapStyle) return;
-  document.body.classList.replace(`map-${mapStyle}`, `map-${next}`);
-  mapStyle = next;
-  saveMapStyle(safeStorage(), next);
-  globe.setLook(look());
-  renderLegend();
-  renderLayers();
-  const seq = ++baseSeq;
-  if (!painter) return; // boot loads the saved style's base
-  const img = await loadBase(next).catch(() => null);
-  if (seq !== baseSeq) return;
-  if (img) baseImage = img;
-  repaint();
-  upgradeBase(next);
-}
-
-function setPriceTint(on: boolean) {
-  priceTint = on;
-  savePriceTint(safeStorage(), on);
-  renderLegend();
-  repaint();
-}
-
-function textureWidth(): number {
-  const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
-  return textureWidthFor({ userAgent: navigator.userAgent, devicePixelRatio: window.devicePixelRatio, deviceMemory: mem });
-}
-
-let paintQueued = false;
+/** Stand-in for the old texture repaint: everything on the globe that follows the prices. */
 function repaint() {
-  if (paintQueued) return;
-  paintQueued = true;
-  requestAnimationFrame(() => {
-    paintQueued = false;
-    if (!painter || !baseImage) return;
-    painter.paint(baseImage, styleFor(), statesOn() ? stateStyle() : undefined, look().paint);
-    globe.setTextureCanvas(painter.canvas);
-  });
-}
-
-function highlighted(): Set<string> {
-  const c = state.card;
-  if (!c) return new Set();
-  if (c.kind === "country") return new Set([c.cc]);
-  if (c.kind === "state" || c.kind === "trip" || c.kind === "game") return new Set();
-  return new Set(["AU"]);
+  updateRoutes();
 }
 
 /** Each country's cheapest complete trip from DC back to DC that fits the trip-length filter (and the dates). */
@@ -396,22 +361,29 @@ async function loadMonths() {
 }
 
 /**
- * Verify live (FLAGS.verifyLive, docs/verify-live.md): take a #verify=<passcode> from the address once, then ask
- * /api/verify whether it is set up. Until it says so, the card shows only "Check live".
+ * Live checks (Audit 4 P0.18): only a tap searches. The passcode is typed once in the layers menu (or arrives in a
+ * `#verify=` link in Safari); POST /api/live does the rest. Searches left show in the layers menu.
  */
-let liveVerifier: VerifyLive | null = null;
-async function setUpVerifyLive() {
-  if (!FLAGS.verifyLive) return;
-  const store = safeStorage();
-  capturePasscode(location.hash, store, () => history.replaceState(null, "", location.pathname + location.search));
-  liveVerifier = new VerifyLive(store, async (body) => {
-    const r = await fetch("/api/verify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-    return { status: r.status, json: await r.json().catch(() => null) };
-  });
-  setLiveVerifier(liveVerifier);
-  setTripVerifier(liveVerifier); // the trip planner's whole-trip cards use the same checker
-  if (await liveVerifier.ping()) render();
+const live = new LiveChecker(safeStorage(), postLive(walled));
+const signedOut = () => !!document.querySelector("#signin-bar:not([hidden])");
+setLiveCtx({ checker: live, signedOut, online: () => navigator.onLine, pickedOut: new Map(), pickedHome: new Map() });
+function setUpLive() {
+  capturePasscode(location.hash, safeStorage(), () => history.replaceState(null, "", location.pathname + location.search));
 }
+/** The trip the open card checks live: its cached fare's airport and dates, even when that price is too old to show. */
+function cardTrip(): SheetTrip | null {
+  const c = state.card;
+  if (c?.kind === "country") {
+    const d = dates();
+    let fares = (c.data?.fares ?? []).filter((f) => !f.oneWay);
+    if (d) fares = fares.filter((x) => matches(x, d));
+    const f = d ? globeFareFor(c.cc) : fares.reduce<Fare | null>((a, x) => (!a || x.price < a.price ? x : a), null) ?? globeFareFor(c.cc);
+    return tripOf(f);
+  }
+  if (c?.kind === "state") return tripOf(statesShown().get(c.st) ?? null);
+  return null;
+}
+const redrawCard = () => (state.card?.kind === "country" || state.card?.kind === "state") && render();
 
 function monthChips(): MonthChip[] | null {
   if (!FLAGS.monthPicker) return null;
@@ -545,33 +517,6 @@ function renderChip() {
   if (f) chipEl.innerHTML = `<span>${esc(chipText(f))}</span><button type="button" class="chip-x" data-chip="clear" aria-label="Clear dates">×</button>`;
 }
 
-function styleFor(): (cc: string) => CountryStyle {
-  const map = shown();
-  const overlay = FLAGS.visited && overlayOn();
-  const visited = overlay ? withBeenThere(visitedSet(), FLAGS.twists) : new Set<string>();
-  const prices = [...map].filter(([cc, s]) => s.fare && !NOT_A_DESTINATION.has(cc)).map(([, s]) => s.fare!.price);
-  const cutoff = overlay ? cheapCutoff(prices) : null;
-  const hl = highlighted();
-  const mode = state.card?.kind ?? null;
-  const budget = budgetNow();
-  const lk = look();
-  // Landfall: one neutral land colour, so the globe shows borders and nothing else.
-  if (mode === "game") return () => ({ fill: gameFill(lk), hatch: false, outline: null });
-  return (cc) => {
-    const fare = NOT_A_DESTINATION.has(cc) ? null : map.get(cc)?.fare ?? null;
-    let alpha = fare ? 0.58 : 0.4;
-    let outline: CountryStyle["outline"] = fare && fare.seenDaysAgo > GLOBE_OLD_FARE_DAYS && !mode ? "old" : null;
-    if (mode === "country") alpha = hl.has(cc) ? 0.82 : fare ? 0.44 : 0.3;
-    if (mode === "state") alpha = fare ? 0.44 : 0.3;
-    if (mode === "country" && hl.has(cc)) outline = "selected";
-    if (fare && !within(fare.price, budget)) return { fill: fillFor(lk, colorFor(fare.price), 0.13), hatch: false, outline: null }; // over budget: faded
-    const isV = visited.has(cc);
-    if (isV) alpha *= 0.55;
-    else if (cutoff != null && fare && fare.price <= cutoff && !mode) outline = "cheap";
-    return { fill: fillFor(lk, colorFor(fare?.price), alpha), hatch: isV, outline: outlineFor(lk, outline) };
-  };
-}
-
 /** Each US state's shown fare (round trips only; date-matched when dates are set). */
 function statesShown(flt: Filters = state.filters): Map<string, Fare | null> {
   const shown = stateShown(state.statesDoc, dates());
@@ -589,72 +534,86 @@ function statesShown(flt: Filters = state.filters): Map<string, Fare | null> {
   return shown;
 }
 
-/** Fill for each state, painted over the US: the fare color, or grey with no real round trip. */
-function stateStyle(): (st: string) => CountryStyle {
-  const map = statesShown();
-  const mode = state.card?.kind ?? null;
-  const sel = state.card?.kind === "state" ? state.card.st : null;
-  const lk = look();
-  return (st) => {
-    const fare = map.get(st) ?? null;
-    let alpha = fare ? 0.58 : 0.4;
-    if (mode && mode !== "state") alpha = fare ? 0.44 : 0.3;
-    if (mode === "state") alpha = st === sel ? 0.82 : fare ? 0.44 : 0.3;
-    return { fill: fillFor(lk, colorFor(fare?.price), alpha), hatch: false, outline: st === sel ? "selected" : null };
-  };
-}
-
 // ---- pills ---------------------------------------------------------------------------------------
 const PILL_OFFSETS: Record<string, [number, number]> = { IS: [24, -40], MX: [38, 0], GB: [0, 7] };
 
+/** Where a fare's pin goes: its airport (C79), or the country's anchor when the airport isn't placed (C67). */
+function pinAt(f: Fare, cc: string): [number, number] | null {
+  const ap = airportLatLng(f.destAirport);
+  if (ap) return ap;
+  const sh = world?.shapes.get(cc);
+  return sh ? [sh.anchor[1], sh.anchor[0]] : null;
+}
+/** The home globe's priced places in pin order (C76): rare, then the cheapest, then C22's order. Only prices seen within 7 days. */
+function pinnedFares(): { cc: string; f: Fare }[] {
+  const now = Date.now();
+  const budget = budgetNow();
+  const rare = (f: Fare) => FLAGS.rareFind && (isRareFind(f) || (FLAGS.deals && isDeal(f.pctBelowUsual)));
+  const all = [...shown()]
+    .filter(([cc, s]) => s.fare && showable(s.fare, now) && !NOT_A_DESTINATION.has(cc) && world!.shapes.has(cc) && within(s.fare.price, budget) && fitsPlace(state.filters, { countries: [cc] }))
+    .map(([cc, s]) => ({ cc, f: s.fare! }));
+  const low = all.reduce<number>((m, x) => Math.min(m, x.f.price), Infinity);
+  return all.sort((a, b) => Number(rare(b.f)) - Number(rare(a.f)) || Number(b.f.price === low) - Number(a.f.price === low) || byFitThenFresh(a.f, b.f, now)).slice(0, 60);
+}
+/** Routes for the home globe: one to each of the first 12 pinned places, rare ones marked (C71 to C74). */
+function homeRoutes(): GlobeRoute[] {
+  if (!state.globe || !world) return [];
+  return pinnedFares()
+    .slice(0, 12)
+    .flatMap(({ cc, f }) => {
+      const to = pinAt(f, cc);
+      return to ? [{ key: cc, from: [ORIGIN.lat, ORIGIN.lng] as [number, number], to, kind: (FLAGS.rareFind && isRareFind(f) ? "rare" : "default") as GlobeRoute["kind"] }] : [];
+    });
+}
+
+type StalePill = Pill & { stale?: boolean }; // dashes for a price seen 3 to 6 days ago (cross-lane: Globe draws the class)
 function updatePills() {
   const g = state.globe;
   if (!g || !world || state.card?.kind === "trip" || state.card?.kind === "game") {
     globe.setPills([]);
     return;
   }
+  const now = Date.now();
   const selected = state.card?.kind === "country" ? state.card.cc : null;
-  const budget = budgetNow();
-  const fares = [...shown()]
-    .filter(([cc, s]) => s.fare && !NOT_A_DESTINATION.has(cc) && world!.shapes.has(cc) && within(s.fare.price, budget) && fitsPlace(state.filters, { countries: [cc] }))
-    .map(([cc, s]) => ({ cc, f: s.fare! }))
-    .sort((a, b) => a.f.price - b.f.price)
-    .slice(0, 60);
-  const pills: Pill[] = fares.map(({ cc, f }, i) => {
-    const [lng, lat] = world!.shapes.get(cc)!.anchor;
-    const deal = FLAGS.deals && isDeal(f.pctBelowUsual);
+  const pills: StalePill[] = pinnedFares().map(({ cc, f }, i) => {
+    const [lat, lng] = pinAt(f, cc)!;
+    const rare = FLAGS.rareFind && (isRareFind(f) || (FLAGS.deals && isDeal(f.pctBelowUsual)));
     const off = PILL_OFFSETS[cc];
     return {
       cc,
       lat,
       lng,
-      name: countryShort(cc),
+      name: f.destAirport || countryShort(cc),
       price: formatPrice(f.price),
-      color: colorFor(f.price),
-      kind: cc === selected ? "selected" : deal ? "deal" : "default",
-      rank: cc === selected ? -2 : deal ? -1 : i,
+      color: rare ? "var(--pin-tab-rare)" : i === 0 ? "var(--pin-tab-low)" : "var(--pin-tab)",
+      kind: cc === selected ? "selected" : rare ? "deal" : "default",
+      rank: cc === selected ? -2 : rare ? -1 : i,
       dx: off?.[0],
       dy: off?.[1],
+      stale: tierOf(f, now) === 1,
     };
   });
   if (statesOn() && fitsPlace(state.filters, { state: "DC", countries: [] })) {
     const sel = state.card?.kind === "state" ? state.card.st : null;
-    // State pills rank after every country pill, so a crowded US never hides a country's price.
-    stateListFares(statesShown()).forEach((f, j) => {
-      const sh = statesGeo!.shapes.get(f.state!);
-      if (!sh) return;
-      const [lng, lat] = sh.anchor;
-      const me = f.state === sel;
-      pills.push({ cc: `US-${f.state}`, lat, lng, name: f.state!, price: formatPrice(f.price), color: colorFor(f.price), kind: me ? "selected" : "default", rank: me ? -2 : 1000 + j });
-    });
+    // State pills rank after every country pill, so a crowded US never hides a country's price (C77).
+    stateListFares(statesShown())
+      .filter((f) => showable(f, now))
+      .forEach((f, j) => {
+        const sh = statesGeo!.shapes.get(f.state!);
+        if (!sh) return;
+        const [lng, lat] = sh.anchor;
+        const me = f.state === sel;
+        pills.push({ cc: `US-${f.state}`, lat, lng, name: f.state!, price: formatPrice(f.price), color: "var(--pin-tab)", kind: me ? "selected" : "default", rank: me ? -2 : 1000 + j, stale: tierOf(f, now) === 1 });
+      });
     if (sel && !pills.some((p) => p.cc === `US-${sel}`)) {
+      // C29: the place you've picked keeps its pin, with its code alone.
       const sh = statesGeo!.shapes.get(sel);
-      if (sh) pills.push({ cc: `US-${sel}`, lat: sh.anchor[1], lng: sh.anchor[0], name: sel, price: "No fare", color: colorFor(null), kind: "selected", rank: -2 });
+      if (sh) pills.push({ cc: `US-${sel}`, lat: sh.anchor[1], lng: sh.anchor[0], name: sel, price: "", color: "var(--pin-tab)", kind: "selected", rank: -2 });
     }
   }
   if (selected && !pills.some((p) => p.cc === selected) && world.shapes.has(selected)) {
     const [lng, lat] = world.shapes.get(selected)!.anchor;
-    pills.push({ cc: selected, lat, lng, name: countryShort(selected), price: "No fare", color: colorFor(null), kind: "selected", rank: -2 });
+    pills.push({ cc: selected, lat, lng, name: countryShort(selected), price: "", color: "var(--pin-tab)", kind: "selected", rank: -2 });
   }
   globe.setPills(pills);
 }
@@ -691,8 +650,19 @@ function render() {
       view: state.view,
       shown: shown(),
       dates: dates(),
-      filterBar: filterBar(state.view),
+      filterBar: state.filtersOpen ? filterBar(state.view) : "",
       filtered: !!fares && !fares.length && info.unfiltered > 0,
+      allOld: info.allOld,
+      chips: state.view === "country" ? "" : dockChipsHtml({
+        filters: f,
+        count: filterCount(f, state.view) - (f.maxPrice != null ? 1 : 0) - (f.where !== "all" ? 1 : 0),
+        dates: dates(),
+        stops: state.stops,
+        place: state.trainList ? "train" : f.where,
+        placeOpen: state.placeOpen,
+        showing: fares && info.unfiltered > fares.length ? { shown: fares.length, of: info.unfiltered } : null,
+      }),
+      trains: state.trainList && state.view !== "country" ? trainListHtml(usStateName, trainDays().out, trainDays().back) : "",
       emptyHtml: listEmptyHtml(),
       sortLine: sortLineHtml(f, state.view),
       metric: listMetric(),
@@ -712,7 +682,7 @@ function render() {
     if (state.view === "anywhere") bodyEl.querySelector(".meta")?.insertAdjacentHTML("afterend", exploreHtml({ landfall: FLAGS.landfall ? landfall.chipText() : null, daysOff: FLAGS.daysOff, leaderboard: FLAGS.leaderboard }));
     // Budget dial over the list (Anywhere and Dates).
     if (FLAGS.budget && state.view !== "country") {
-      bodyEl.querySelector(":scope > .rank-list")?.insertAdjacentHTML("beforebegin", dialHtml(dialPrices(), state.filters.maxPrice, (p) => colorFor(p)));
+      bodyEl.querySelector(":scope > .rank-list")?.insertAdjacentHTML("beforebegin", dialHtml(dialPrices(), state.filters.maxPrice, () => "var(--link)"));
       applyBudgetToList(budgetNow());
     }
   } else if (c.kind === "country") {
@@ -733,6 +703,9 @@ function render() {
   renderLegend();
   fixtureChip.classList.toggle("hidden", !usingFixtures());
 }
+
+/** Train rows fill in a picked day (Exact or ±3), never a month or a window. */
+const trainDays = () => trainDates(dates());
 
 /** The shared filter bar for a screen (Scope: anywhere, dates, country, board, daysoff). */
 function filterBar(scope: Scope): string {
@@ -758,17 +731,25 @@ function rowCountries(f: Fare): string[] {
 }
 
 /** The Anywhere/Dates list for some filters: place-filtered, still cheapest first (no sort, no price). */
-function listFaresFor(flt: Filters): Fare[] {
+function listFaresFor(flt: Filters, opts: { old?: boolean } = {}): Fare[] {
   if (!state.globe) return [];
+  const now = Date.now();
   const ranked = homeList(shownWith(dates(), flt));
   const all = !statesOn() || !state.statesDoc ? ranked : mergeByPrice(ranked, stateListFares(statesShown(flt)));
-  return all.filter((f) => fitsPlace(flt, { state: f.state, countries: rowCountries(f) }));
+  const q = state.query.trim().toLowerCase();
+  const named = (f: Fare) => !q || (f.state ? usStateName(f.state) : countryName(f.countryCode)).toLowerCase().includes(q) || (f.destCityName ?? "").toLowerCase().includes(q);
+  return all.filter((f) => (opts.old || showable(f, now)) && fitsPlace(flt, { state: f.state, countries: rowCountries(f) }) && fitsStops(f.stops, state.stops) && named(f));
 }
 
 /** The list in the chosen order. Rows with no number (an airport we can't place) go last. */
 function sortList(fares: Fare[], flt: Filters): Fare[] {
   const s = flt.listSort;
   const byPrice = (a: Fare, b: Fare) => a.price - b.price;
+  // C22: trips you'd take first, then fresh first; a sort you pick yourself beats it.
+  if (s.key === "price" && !s.desc) {
+    const now = Date.now();
+    return [...fares].sort((a, b) => byFitThenFresh(a, b, now));
+  }
   if (s.key === "perMile") return sortByValue(fares, (f) => centsPerMile(f.price, tripMiles(f, placeLatLng)), s.desc, byPrice);
   if (s.key === "distance") return sortByValue(fares, (f) => awayMiles(f, placeLatLng), s.desc, byPrice);
   return s.desc ? sortByValue(fares, (f) => f.price, true) : fares;
@@ -802,6 +783,8 @@ function relist() {
     hiddenByLength: n > 0 && lengthHides > 0 ? lengthHides : 0,
     unfiltered: n > 0 ? n : listFaresFor({ ...anyLength, where: "all", regions: [] }).length,
     fixes: n > 0 ? [] : listFixes(f),
+    // C142: nothing left only because every saved price is over 7 days old
+    allOld: n === 0 && listFaresFor(defaultFilters(), { old: true }).length > 0 && listFaresFor({ ...defaultFilters(), maxNights: null }).length === 0,
   };
 }
 
@@ -849,22 +832,9 @@ function applyFilters(next: Filters) {
   refreshAll();
 }
 
-function anyOld(): boolean {
-  const g = state.globe;
-  return !!g && [...shown().values()].some((s) => (s.fare?.seenDaysAgo ?? 0) > GLOBE_OLD_FARE_DAYS);
-}
-
+/** The legend lives in the layers menu now (build-spec §3.2 as amended): no price colours, so it's three swatches. */
 function renderLegend() {
-  const overlay = FLAGS.visited && overlayOn();
-  const scale = look().colors
-    ? `<div class="lg-bars">${["#30D158", "#A4D63C", "#FFD60A", "#FF9F0A", "#FF453A"].map((c) => `<i style="background:${c}"></i>`).join("")}</div>
-    <div class="lg-axis"><span>$300</span><span>$800</span><span>$1,100+</span></div>
-    <div class="lg-item"><i class="sw none"></i>No fare</div>
-    ${anyOld() ? `<div class="lg-item"><i class="sw old"></i>Seen over a week ago</div>` : ""}`
-    : `<div class="lg-item">Prices on the labels · tap a country for its fare</div>`;
-  legendEl.innerHTML = `<div class="lg-cap">Cheapest whole trip from DC · Indicative</div>
-    ${scale}
-    ${overlay ? `<div class="lg-item"><i class="sw hatch"></i>Visited</div><div class="lg-item"><i class="sw outline"></i>Cheap, not visited</div>` : ""}`;
+  legendEl.innerHTML = "";
 }
 
 let toastTimer = 0;
@@ -952,7 +922,6 @@ async function openCountry(cc: string, opts: { fly?: boolean; dates?: DateFilter
   sheet.snap("half");
   repaint();
   updatePills();
-  updateRotation();
   if (opts.fly !== false) flyToCountry(cc);
   if (FLAGS.priceHistory)
     void loadHistory(cc).then(() => {
@@ -986,7 +955,6 @@ async function openAntipode() {
   sheet.snap("half");
   repaint();
   updatePills();
-  updateRotation();
   globe.flyTo(ANTIPODE.lat, ANTIPODE.lng, globe.altitudeForRadius(2600));
   const [au, , progress] = await Promise.allSettled([
     api.country("AU", null),
@@ -1027,7 +995,6 @@ function openState(st: string) {
   sheet.snap("half");
   repaint();
   updatePills();
-  updateRotation();
   flyToState(st);
 }
 
@@ -1050,16 +1017,7 @@ async function loadStates() {
   if (geo.status === "fulfilled") statesGeo = geo.value;
   else console.warn("[antipode] US states shapes didn't load", geo.reason);
   if (doc.status === "fulfilled") state.statesDoc = doc.value.data;
-  applyStatesOverlay();
   refreshAll();
-}
-
-function applyStatesOverlay() {
-  if (!painter || !statesGeo) return;
-  painter.setOverlay(
-    [...statesGeo.shapes.values()].map((s) => ({ id: s.st, features: s.features })),
-    statesGeo.borders,
-  );
 }
 
 function flyToCountry(cc: string, fly = true) {
@@ -1090,7 +1048,6 @@ function closeCard() {
   sheet.snap("half");
   repaint();
   updatePills();
-  updateRotation();
   if (state.savedPov) globe.flyTo(state.savedPov.lat, state.savedPov.lng, state.savedPov.altitude);
   state.savedPov = null;
 }
@@ -1134,7 +1091,6 @@ function openLandfall() {
   sheet.snap("half");
   repaint();
   updatePills();
-  updateRotation();
   landfall.show();
   render();
 }
@@ -1177,7 +1133,6 @@ function openTripBuilder(screen: "builder" | "trips" | "wishes") {
   else if (screen === "wishes") void ready.then(() => tripBuilder.openWishes());
   else tripBuilder.openBuilder();
   updatePills();
-  updateRotation();
 }
 
 // ---- events --------------------------------------------------------------------------------------
@@ -1201,7 +1156,43 @@ bodyEl.addEventListener("click", (e) => {
     case "fb-toggle":
       state.filtersOpen = !state.filtersOpen;
       render();
+      if (state.filtersOpen) sheet.snap("full");
       break;
+    case "chip-dates":
+      // `Any dates` opens the date panel (A2 4.4): exact, ±3 days, a month or a window.
+      if (state.view !== "dates") {
+        state.view = "dates";
+        syncUrl();
+        if (dates()) void loadDates();
+        else refreshAll();
+      }
+      sheet.snap("full");
+      break;
+    case "chip-stops":
+      state.stops = nextStops(state.stops);
+      try {
+        if (state.stops == null) safeStorage()?.removeItem(STOPS_KEY);
+        else safeStorage()?.setItem(STOPS_KEY, String(state.stops));
+      } catch {
+        /* private mode */
+      }
+      refreshAll();
+      break;
+    case "chip-price":
+      applyFilters({ ...state.filters, maxPrice: nextPrice(state.filters.maxPrice, MAX_PRICES) });
+      break;
+    case "chip-where":
+      state.placeOpen = !state.placeOpen;
+      render();
+      break;
+    case "set-place": {
+      const p = t.dataset.place;
+      state.placeOpen = false;
+      state.trainList = p === "train";
+      // US states come after countries when Everywhere shows both, and alone when it's set to US (C77).
+      applyFilters(setFilter(state.filters, "where", p === "intl" || p === "us" ? p : "all"));
+      break;
+    }
     case "fb-set":
       applyFilters(setFilter(state.filters, t.dataset.key ?? "", t.dataset.val));
       break;
@@ -1264,16 +1255,68 @@ bodyEl.addEventListener("click", (e) => {
     case "retry":
       loadHome();
       break;
-    case "verify": {
-      // Verify live (FLAGS.verifyLive): one live search for the trip on this card.
-      const trip = parseTripAttr(t.dataset.trip);
-      if (!FLAGS.verifyLive || !liveVerifier || !trip) return;
+    case "check-live": {
+      const trip = cardTrip();
+      if (!trip) return;
       e.preventDefault();
-      void liveVerifier.verify(trip, () => {
-        if (state.card?.kind === "country") render();
-      });
+      void live.check(requestFor(trip), redrawCard);
       break;
     }
+    case "live-hide": {
+      const trip = cardTrip();
+      if (trip) live.hide(requestFor(trip));
+      render();
+      break;
+    }
+    case "live-pick-out":
+    case "live-pick-home": {
+      const trip = cardTrip();
+      const lc = liveCtx();
+      if (!trip || !lc) return;
+      const req = requestFor(trip);
+      const i = Number(t.dataset.i ?? 0);
+      if (a === "live-pick-out") {
+        lc.pickedOut.set(liveKey(req), i);
+        render();
+        sheet.snap("half");
+      } else {
+        const out = live.fresh(req);
+        const flights = (out?.flights ?? []).filter((x) => x.price > 0).sort((x, y) => x.price - y.price);
+        const chosen = flights[Math.min(lc.pickedOut.get(liveKey(req)) ?? 0, flights.length - 1)];
+        if (chosen?.next) lc.pickedHome.set(liveKey(returnsRequest(req, chosen.next)), i);
+        render();
+      }
+      break;
+    }
+    case "live-home": {
+      // A round trip's second search: the flights home for the flight out you picked (A2 4.7).
+      const trip = cardTrip();
+      const lc = liveCtx();
+      if (!trip || !lc) return;
+      const req = requestFor(trip);
+      const out = live.fresh(req);
+      const flights = (out?.flights ?? []).filter((x) => x.price > 0).sort((x, y) => x.price - y.price);
+      const chosen = flights[Math.min(lc.pickedOut.get(liveKey(req)) ?? 0, flights.length - 1)] ?? cheapest(out);
+      if (chosen?.next) void live.check(returnsRequest(req, chosen.next), redrawCard);
+      break;
+    }
+    case "sign-in":
+      signIn();
+      break;
+    case "open-layers":
+      openLayers();
+      break;
+    case "pick-dates":
+      // `Pick a date` on a train row, `Change dates` after a live check: the date panel (Dates tab).
+      if (state.card) closeCard();
+      state.view = "dates";
+      syncUrl();
+      render();
+      sheet.snap("full");
+      break;
+    case "clear-return":
+      if (state.tabDates.dates) setTabDates("dates", { ...state.tabDates.dates, r: null });
+      break;
     case "when-month": {
       // Anywhere by month (FLAGS.monthPicker): "" = any time (clears the filter), else the whole month.
       if (!FLAGS.monthPicker) return;
@@ -1349,7 +1392,13 @@ bodyEl.addEventListener("change", (e) => {
   if (key !== "d" && key !== "r") return;
   if (key === "r") commitReturn(t);
   const next = nextTabDates(state.tabDates.dates, key, t.value, state.flex);
-  if (next !== undefined) setTabDates("dates", next);
+  if (next !== undefined) return setTabDates("dates", next);
+  // A3 3.4: a Return before Depart (or before any Depart) is refused, and says why.
+  const why = key === "r" ? returnProblem(state.tabDates.dates, t.value) : "";
+  if (why) {
+    t.value = state.tabDates.dates?.r ?? "";
+    toast(why);
+  }
 });
 // Return opens on the Depart month: an empty Return holds the Depart day while its picker is open.
 const departDay = () => state.tabDates.dates?.d ?? null;
@@ -1357,9 +1406,18 @@ const returnField = (e: Event) => {
   const t = e.target as HTMLInputElement | null;
   return t?.dataset?.date === "r" ? t : null;
 };
-bodyEl.addEventListener("pointerdown", (e) => void (returnField(e) && primeReturn(returnField(e)!, departDay())), true);
-bodyEl.addEventListener("focusin", (e) => void (returnField(e) && primeReturn(returnField(e)!, departDay())));
-bodyEl.addEventListener("focusout", (e) => void (returnField(e) && unprimeReturn(returnField(e)!)));
+// Audit 1, 5.4: prime on touch only, so tabbing through on a desktop never sets a Return. When the picker closes,
+// what the field shows is the answer: picking the Depart day (which sends no `change` on iOS) keeps it.
+bodyEl.addEventListener("pointerdown", (e) => {
+  const f = returnField(e);
+  if (f && (e as PointerEvent).pointerType === "touch") primeReturn(f, departDay());
+}, true);
+bodyEl.addEventListener("focusout", (e) => {
+  const f = returnField(e);
+  const day = f && settleReturn(f);
+  const next = day ? nextTabDates(state.tabDates.dates, "r", day, state.flex) : undefined;
+  if (next !== undefined) setTabDates("dates", next);
+});
 
 onVisitedChange(() => {
   repaint();
@@ -1384,17 +1442,44 @@ let layersNote = "";
 
 function renderLayers() {
   const on = overlayOn();
-  const tiles = MAP_STYLES.map(
-    (m) => `<button type="button" class="lp-style${m.id === mapStyle ? " on" : ""}" role="radio" aria-checked="${m.id === mapStyle}" data-style="${m.id}">
-      <img src="${thumbUrl(m.id)}" alt="" width="70" height="50" decoding="async"><span>${m.label}</span></button>`,
+  const tick = (yes: boolean) => `<span class="lp-tick" aria-hidden="true">${yes ? "✓" : ""}</span>`;
+  const styleRow = (id: GlobeStyle, label: string) =>
+    `<button type="button" class="lp-choice${mapStyle === id ? " on" : ""}" role="radio" aria-checked="${mapStyle === id}" data-style="${id}">${tick(mapStyle === id)}<span>${label}</span></button>`;
+  const pref = theme.pref();
+  // C121: three rows with a tick; `Atlantic Timetable` doesn't fit a 3-way control at 280 wide.
+  const themeRows = THEME_CHOICES.map(
+    (c) => `<button type="button" class="lp-choice${pref === c.id ? " on" : ""}" role="radio" aria-checked="${pref === c.id}" data-theme-pick="${c.id}">${tick(pref === c.id)}<span>${c.label}</span></button>`,
   ).join("");
+  const left = leftText(live.left.left, live.left.nextAt);
+  const store = safeStorage();
+  const hasPass = !!live.pass();
+  const hasKey = !!store?.getItem(DEVICE_KEY);
+  const adults = live.adults();
   layersPop.innerHTML = `<div class="lp-title">Map</div>
-    <div class="lp-styles" role="radiogroup" aria-label="Map style">${tiles}</div>
-    ${
-      mapStyle === "prices"
-        ? ""
-        : `<label class="lp-row"><span>Price colors</span><input type="checkbox" class="switch" data-layer="tint" ${priceTint ? "checked" : ""}></label>`
-    }
+    <div class="lp-group" role="radiogroup" aria-label="Map style">${styleRow("globe", "Globe")}${styleRow("satellite", "Satellite")}</div>
+    <div class="lp-title">Theme</div>
+    <div class="lp-group" role="radiogroup" aria-label="Theme">${themeRows}</div>
+    <div class="lp-legend" aria-label="Legend">
+      <div class="lg-item"><i class="sw rare"></i>Rare find · check live</div>
+      <div class="lg-item"><i class="sw low"></i>Lowest price</div>
+      <div class="lg-item"><i class="sw old"></i>Seen 3 to 6 days ago</div>
+    </div>
+    <div class="lp-title">Live checks</div>
+    ${left ? `<div class="lp-sub lp-left">${esc(left)}</div>` : ""}
+    <form class="lp-form" data-layer-form="pass">
+      <label class="lp-field"><span>Passcode</span><input type="password" name="pass" autocomplete="current-password" placeholder="${hasPass ? "Saved on this phone" : "Five words"}"></label>
+      <button type="submit" class="lp-link strong">${hasPass ? "Change" : "Save"}</button>
+    </form>
+    <div class="lp-row"><span>Travellers</span><span class="lp-step"><button type="button" class="lp-btn" data-layer="adults-" aria-label="One fewer">−</button><b>${adults}</b><button type="button" class="lp-btn" data-layer="adults+" aria-label="One more">+</button></span></div>
+    <details class="lp-key"><summary>Device key (optional)</summary>
+      <form class="lp-form" data-layer-form="key">
+        <label class="lp-field"><span>Vercel bypass secret</span><input type="password" name="key" autocomplete="off" placeholder="${hasKey ? "Saved on this phone" : "Only if Sign in doesn't bring you back"}"></label>
+        <button type="submit" class="lp-link strong">${hasKey ? "Change" : "Save"}</button>
+        ${hasKey ? `<button type="button" class="lp-link" data-layer="forget-key">Forget it</button>` : ""}
+      </form>
+      <div class="lp-sub">It renews your sign-in by itself. It opens every deployment of the site, and stays on this phone.</div>
+    </details>
+    <div class="lp-title">Places you've been</div>
     <label class="lp-row"><span>Visited overlay</span><input type="checkbox" class="switch" data-layer="overlay" ${on ? "checked" : ""} ${
       FLAGS.visited ? "" : "disabled"
     }></label>
@@ -1408,7 +1493,20 @@ function renderLayers() {
         : `<button type="button" class="lp-link" data-layer="export">⬆ Export visited…</button>
            <button type="button" class="lp-link" data-layer="import">⬇ Import visited…</button>`
     }
-    ${layersNote ? `<div class="lp-sub">${esc(layersNote)}</div>` : ""}`;
+    ${layersNote ? `<div class="lp-sub" role="status">${esc(layersNote)}</div>` : ""}`;
+}
+function setMapStyle(next: GlobeStyle) {
+  if (next === mapStyle) return;
+  document.body.classList.replace(`map-${mapStyle}`, `map-${next}`);
+  mapStyle = next;
+  saveMapStyle(safeStorage(), next === "satellite" ? "satellite" : "prices");
+  (globe as StyledGlobe).setMapStyle?.(next);
+  renderLayers();
+}
+function openLayers() {
+  layersPop.classList.add("open");
+  layersBtn.classList.add("on");
+  renderLayers();
 }
 
 const fileInput = document.createElement("input");
@@ -1433,7 +1531,12 @@ fileInput.addEventListener("change", async () => {
 
 layersPop.addEventListener("click", async (e) => {
   const tile = (e.target as HTMLElement).closest<HTMLElement>("[data-style]");
-  if (tile) return void setMapStyle(tile.dataset.style as MapStyle);
+  if (tile) return void setMapStyle(tile.dataset.style === "satellite" ? "satellite" : "globe");
+  const pick = (e.target as HTMLElement).closest<HTMLElement>("[data-theme-pick]");
+  if (pick) {
+    theme.set(pick.dataset.themePick === "atlantic" || pick.dataset.themePick === "flight-deck" ? pick.dataset.themePick : "auto");
+    return void renderLayers();
+  }
   const t = (e.target as HTMLElement).closest<HTMLElement>("[data-layer]");
   if (!t) return;
   switch (t.dataset.layer) {
@@ -1459,12 +1562,39 @@ layersPop.addEventListener("click", async (e) => {
       pendingImport = null;
       renderLayers();
       break;
+    case "adults-":
+    case "adults+":
+      live.setAdults(live.adults() + (t.dataset.layer === "adults+" ? 1 : -1));
+      renderLayers();
+      redrawCard();
+      break;
+    case "forget-key":
+      safeStorage()?.removeItem(DEVICE_KEY);
+      layersNote = "Device key removed from this phone";
+      renderLayers();
+      break;
   }
+});
+// The passcode and the device key: typed once, kept on this phone, never shown again (both are password fields).
+layersPop.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const form = e.target as HTMLFormElement;
+  const field = form.querySelector("input") as HTMLInputElement | null;
+  const v = field?.value.trim() ?? "";
+  if (!v) return;
+  if (form.dataset.layerForm === "pass") {
+    live.setPass(v);
+    layersNote = "Passcode saved on this phone";
+  } else if (form.dataset.layerForm === "key") {
+    safeStorage()?.setItem(DEVICE_KEY, v);
+    layersNote = "Device key saved on this phone";
+  }
+  renderLayers();
+  redrawCard();
 });
 layersPop.addEventListener("change", (e) => {
   const t = e.target as HTMLInputElement;
   if (t.dataset.layer === "overlay") setOverlay(t.checked);
-  if (t.dataset.layer === "tint") setPriceTint(t.checked);
 });
 
 layersBtn.addEventListener("click", (e) => {
@@ -1489,20 +1619,16 @@ async function boot() {
   loadHome();
   loadDates(); // the tab's dates from the URL (?m= / ?d=...) survive a PWA restart
   loadMonths(); // month chips (FLAGS.monthPicker) and the trip-length filter
-  setUpVerifyLive(); // FLAGS.verifyLive only
+  setUpLive();
   loadStates(); // FLAGS.usStates only
   // Airports are what price per mile and distance sort on: re-sort once they're in.
   loadPlaces().then(() => (state.card ? render() : state.filters.listSort.key !== "price" ? refreshAll() : undefined));
   try {
-    const [w, img] = await Promise.all([loadWorld(), loadBase(mapStyle)]);
-    world = w;
-    baseImage = img;
-    painter = createPainter(w, textureWidth());
-    applyStatesOverlay();
+    world = await loadWorld(); // country shapes: what a tap on the globe opens (the picture is the globe's own, C83)
     repaint();
     updatePills();
     $("#splash")?.classList.add("gone");
-    upgradeBase(mapStyle);
+    if (globeOff) openListFull();
   } catch (e) {
     console.error(e);
     toast("Couldn't load the map");

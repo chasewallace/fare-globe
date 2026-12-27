@@ -4,7 +4,7 @@
   margin: 8px 0 6px;
   padding: 8px 10px;
   border-radius: 14px;
-  background: rgba(127, 127, 127, 0.1);
+  background: var(--surface-inset);
 }
 .fb-top {
   display: flex;
@@ -26,6 +26,7 @@
 }
 .fb-toggle.active {
   background: var(--blue-fill);
+  color: var(--text-on-primary);
 }
 .fb-count {
   display: inline-block;
@@ -33,7 +34,7 @@
   margin-left: 4px;
   padding: 0 5px;
   border-radius: 9px;
-  background: rgba(255, 255, 255, 0.25);
+  background: var(--surface-pressed);
   font-size: 12px;
   text-align: center;
 }
@@ -61,6 +62,7 @@
   border-radius: 16px;
   background: var(--blue-fill);
   font-size: 13px;
+  color: var(--text-on-primary);
 }
 .fb-pill.sort {
   background: var(--control);
@@ -131,6 +133,7 @@
 .fb-chip.on {
   background: var(--blue-fill);
   font-weight: 600;
+  color: var(--text-on-primary);
 }
 .fb-chip.static {
   display: inline-flex;
@@ -194,9 +197,10 @@
   font-size: 13px;
 }
 .star-toggle.on {
-  background: #8a6d00;
+  background: var(--stale);
+  color: var(--surface);
 }
 .star-dot {
   margin-left: 4px;
-  color: #ffd60a;
+  color: var(--error);
 }
