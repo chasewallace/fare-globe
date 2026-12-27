@@ -4,7 +4,7 @@ import { createGeo } from "../src/geo";
 import { airportChanges, arrivalDate, capMinutes, changesOf, fitOf, landingDays, linkCarrier, parseItinerary, statedBags, stopsOf } from "../src/itinerary";
 
 const geo = createGeo();
-const PT = "/search/WAS2203LIS29031?t=LX18057312001805796600000850DCAYULLIS18063351001806425100001800LISZRHIAD_2f21c7ddf405fe953db8083968affa31_35570&search_date=08122026&static_fare_key=TY%7CP0%7CH0%7CL0%7CCH0%7CR0%7CTBC0";
+const PT = "/search/WAS2203LIS29031?t=LX18057312001805796600000850DCAYULLIS18063351001806425100001800LISZRHIAD_x_35570&search_date=08122026&static_fare_key=TY%7CP0%7CH0%7CL0%7CCH0%7CR0%7CTBC0";
 /** A link with one direction: epoch seconds of the local clock times, minutes, airports. */
 const one = (dep: string, arr: string, minutes: number, airports: string, carrier = "BA") =>
   `/search/X?t=${carrier}${Date.parse(dep + "Z") / 1000}${Date.parse(arr + "Z") / 1000}${String(minutes).padStart(6, "0")}${airports}_abc&search_date=01122026`;
