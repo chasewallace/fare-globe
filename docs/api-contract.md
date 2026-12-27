@@ -1,7 +1,7 @@
 # Fare Globe API contract (v1)
 
 Worker serves static UI + JSON. All prices USD, indicative. Every response has `asOf` (ISO time of last pull).
-Fare object: `{ price: number, depart: "YYYY-MM-DD", return: "YYYY-MM-DD"|null, oneWay: bool, originAirport: "IAD", destAirport: "LIS", destCity: "LIS", destCityName, countryCode: "PT", airline: "TP", stops: 0, market: "us", seenDaysAgo: number, stale: bool (>7d) }`
+Fare object: `{ price: number, depart: "YYYY-MM-DD", return: "YYYY-MM-DD"|null, oneWay: bool, originAirport: "IAD", destAirport: "LIS", destCity: "LIS", destCityName, countryCode: "PT", airline: "TP", stops: 0, market: "us", seenAt: ISO, seenDaysAgo: number, stale: bool, fit?: 0|1|2, changes?: [string, string][][] }`. See "Release 2" below for the ages, the order and the links.
 
 **Every price is a complete trip from DC back to DC (Dec 13, see "Complete trips" below), from real observed fares only. Nothing is estimated.**
 
@@ -39,8 +39,7 @@ Option (city rows in /api/country), optional: `options: Option[]` compares a cit
 - "Free stopover possible" comes from the static table ui/data/stopover-programs.json, matched on airline and a connecting hub.
 - Visa badges are for US passports, from the static file ui/data/countries-ref.json. Best months come from the same file. Every entry carries a source URL and a checkedOn date; anything unsourced is "unknown".
 - "Cheap, not visited" = the cheapest 25% of the current per-country fares. Visited is kept on the device; export format `{ version, exportedAt, visited: [{ iso2, visitedOn? }] }`; import merges by default.
-- Old fares are never hidden or greyed in lists or cards. The globe alone paints fares last seen more than 7 days ago at lower opacity (one constant, `GLOBE_OLD_FARE_DAYS`).
-- The UI no longer uses `stale`.
+- Superseded by Release 2 (below): a price over 7 days old, or undated, is not shown anywhere.
 
 ## Trip types (Dec 13, superseded)
 Replaced the same day by Complete trips above: there is one price per country (the complete trip), no Round trip / One way toggle and no "one-way" label. Every country with a complete trip is on the globe and in the Anywhere list, with no row cap (`ui/src/selection.ts`, tested on the real globe.json in `ui/src/selection.test.ts`).
@@ -81,3 +80,38 @@ No price includes a ground leg any more (no real price for a bus or ferry). The 
 - No links in the file (an Aviasales link is ~500 bytes). The UI builds a Google Flights search for the same route and dates (multi-city for 2 tickets).
 - UI (`ui/src/date-grid/`, on with `?flags=dateGrid`): a section on the country card, depart dates down and return dates across for one departure month at a time (opens on the month with the cheapest trip, ‹ › step between months that have cells). Each cell shows the price and its age ("5d", "seen 5 days ago" in its label), shaded by how many dollars it is above the cheapest cell (spec-19 §19.3.6: cheapest solid green, then ≤$40, ≤$100, ≤$200, more); a pair with nothing stored shows "—". The model also takes `axis: "nights"` (trip length across) and `month: "all"` for the trip builder's flex-date grid. A 2 tickets cell's label says so. Tapping a cell sets the date filter to those exact dates. The loaded grid cells are also fed to the date matcher, so the tapped trip is found even when it isn't its week's cheapest in the date files.
 - The grid model and view (`model.ts`, `view.ts`) take plain `{ depart, return, price, seenAt, label? }` cells and a grid id, so the trip builder's flex-date grid can reuse them.
+
+## Release 2 (Audit 4, Dec 27)
+
+### True ages (C16 to C21)
+- `seenAt` (ISO) is on every fare: when someone saw the price. A trip takes its oldest ticket's. `src/freshness.ts`
+  holds the only limits: `FRESH_DAYS = 3`, `HIDE_DAYS = 7`. `STALE_DAYS` and `FRESH` are gone.
+- The export builds only from fares found in the last 7 days; undated quotes are dropped when they arrive
+  (`src/normalize.ts`). If nothing is left the build fails and the last site stays up (C27).
+- The phone works the age out as each file loads (`withAges()` in `ui/src/static-api.ts`): `seenDaysAgo` and
+  `stale` become getters from `seenAt` (older files: from `generatedAt` and the frozen number). Anything over 7
+  days is hidden on the globe, the list, country files, `/states`, `/dates` and the planner's legs.
+- `stale` means 3 days or more (dashes: `3 days ago` to `6 days ago`). `seenDaysAgo` and `stale` stay in the
+  files until every screen reads `seenAt`.
+
+### One order (C22 to C25)
+- `fit`: 0 a trip you'd take (at most one stop each way, no direction longer than its distance at 480 mph plus
+  10 hours, no change of airports by road), 1 times unknown (no readable link), 2 otherwise. From the link
+  (`src/itinerary.ts`: `stopsOf()` counts a change of airports by road as a change, not a stop).
+- `changes`: airports changed by road, one list per direction, absent when there are none.
+- Everywhere a price is chosen or listed: `fit`, then fresh first (seen in the last 3 days beats older,
+  however cheap), then cheapest (`byFitThenFresh`). The export's `prune()` keeps every row of a trip.
+
+### Links (C59, C60, C66)
+- Every Google Flights link comes from `src/gflights.ts`: Google's own `tfs` format with the airports each
+  ticket really flies. A round trip home to another airport is multi-city. `?q=` stays as the fallback.
+- `Mixed airlines` when the link's carrier isn't the card's (`isMixedAirline`).
+- Landing days come from the link (`arrivalDate`, `landingDays`); `duration_to` leaves out layovers.
+- `src/rejects.ts` drops a fare whose own link flies another day or airport (`link-mismatch`).
+
+### Live checks
+- `POST /api/live`: [live-checks.md](live-checks.md). Body and answer: `ui/src/live/contract.ts`.
+
+### Trains (Audit 4, section 2)
+- `src/rail.ts`: Amtrak's pre-filled search from Union Station, one link per direction, never a price.
+  [rail.md](rail.md).

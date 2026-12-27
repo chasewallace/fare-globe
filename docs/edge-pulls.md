@@ -39,6 +39,13 @@ Actions minutes ran out. With this on, the GitHub workflows can stay off for goo
   alert error is logged and never fails the build.
 - Preview builds (pull requests) read D1 with `--dry-run`: they show today's fares but write nothing back,
   plan nothing and send no alerts. Only the production build does.
+- **Previews need their own D1 settings (Audit 4 C10).** Prices hide after 7 days, so a preview built from the
+  committed December snapshot is empty. Give Preview `DATA_SOURCE=d1`, `CF_ACCOUNT_ID`, `CF_D1_DATABASE_ID` and a
+  **second, read-only** `CF_API_TOKEN` (D1, Read). Never the SerpApi key, the passcode or the writing token.
+- **Merging doesn't deploy the Worker (C12).** After a release that touches `src/worker.ts`, `src/edge/` or
+  `EDGE`, run `npx wrangler deploy` yourself.
+- **Every price is at most 7 days old (C16, C27).** The export builds only from fares found in the last 7 days.
+  If none is left, the build fails and Vercel keeps the last good site; the phone hides what has aged since.
 
 - The plan also covers the non-DC pull the nightly ran between phase 1 and the fill: saved trips' route needs
   (`trips/`, through the trip engine) and wishlist hop pairs (`data/extra-pairs.json`, when it says `enabled`),
@@ -46,7 +53,8 @@ Actions minutes ran out. With this on, the GitHub workflows can stay off for goo
   the Worker already claimed count against it. Edit the pairs file and push: the next build picks it up.
 
 NONDC's own Hawaii origins (off by default) are planned only if `NONDC.enabled` is turned on. Live checks
-(`api/verify.ts`) are separate and unchanged.
+(`api/live.ts`, [live-checks.md](live-checks.md)) are separate: the build only asks D1 for their `list`
+answers, files them as fares and never copies the live tables.
 
 ## Dry run (no keys, no account)
 
