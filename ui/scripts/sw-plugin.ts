@@ -32,6 +32,7 @@ export function serviceWorkerPlugin(): Plugin {
       const files = new Set<string>(["/"]);
       for (const name of Object.keys(bundle)) {
         if (name.startsWith("assets/fixtures/") || name.endsWith(".map")) continue;
+        if (/^assets\/satellite-[\w-]+\.jpg$/.test(name)) continue; // Satellite's picture loads when picked (C82); the worker caches it then
         files.add("/" + name);
       }
       try {
