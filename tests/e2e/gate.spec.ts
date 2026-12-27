@@ -48,6 +48,13 @@ test("the globe draws nothing once you leave it alone, and wakes on the first ta
   await page.waitForTimeout(5000);
   expect(await drawn()).toBe(before);
   await page.addStyleTag({ content: ".pill { display: none }" }); // so the tap lands on the country, not on a pin
+  // C80 opens the nearest city dot within 22 pt first, and near the limb a US state's dot can sit 20 pt from Mexico.
+  // Clear the pins and their dots too, then let the globe fall asleep again, so the tap still lands on a sleeping globe.
+  await app(page, (a) => a.globe().setPills([]));
+  await page.waitForTimeout(3000);
+  const asleep = await drawn();
+  await page.waitForTimeout(1500);
+  expect(await drawn()).toBe(asleep);
   const at = await app(page, (a) => ([["BR", -10, -55], ["MX", 24, -102], ["CA", 56, -106]] as [string, number, number][])
     .map(([cc, lat, lng]) => ({ cc, ...a.globe().g.getScreenCoords(lat, lng, 0) }))
     .find((p) => p.y > 90 && p.y < document.getElementById("sheet")!.getBoundingClientRect().top - 15)!);
