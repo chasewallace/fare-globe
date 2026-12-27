@@ -204,7 +204,7 @@ export function homeHtml(m: HomeModel): string {
   } else if (m.fares && !m.fares.length && m.filtered) {
     body +=
       m.emptyHtml ??
-      `<div class="empty fb-empty"><div class="empty-title">Nothing fits your filters${m.dates ? " on these dates" : ""}</div><button type="button" class="link" data-action="fb-reset">Reset filters</button></div>`;
+      `<div class="empty fb-empty"><div class="empty-title">No fares match these filters.</div><button type="button" class="link" data-action="fb-reset">Clear filters</button></div>`;
   } else if (m.fares && !m.fares.length && m.allOld) {
     // C142: never "No fares" while prices are saved; they're just too old to show. The files stay.
     body += `<div class="empty"><div class="empty-title">Every saved price is over 7 days old</div>${

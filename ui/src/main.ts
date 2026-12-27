@@ -821,8 +821,9 @@ function listFixes(f: Filters): Fix[] {
 /** The empty list's message: the cause in words, the fixes, Reset all. */
 function listEmptyHtml(): string {
   const parts = changedParts(state.filters, state.view).filter((p) => p.key !== "sort");
-  const why = parts.length ? `Nothing fits: ${parts.map((p) => p.text).join(", ")}` : `Nothing fits the default trip length (up to 3 weeks)`;
-  return nothingFitsHtml(why + (dates() ? ", on these dates" : ""), state.listInfo.fixes);
+  // C30: `No fares match these filters.` and `Clear filters`, with the one-tap fixes that bring places back.
+  const why = parts.length ? parts.map((p) => p.text).join(", ") : "the default trip length (up to 3 weeks)";
+  return nothingFitsHtml("No fares match these filters.", state.listInfo.fixes, `${why}${dates() ? ", on these dates" : ""}`);
 }
 
 /** Fixes for an empty board (counts come from the board itself, so only the labels here). */
