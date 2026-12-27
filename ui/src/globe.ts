@@ -147,6 +147,8 @@ export class GlobeView {
   private layoutTimers = new Set<number>();
   private interacting = false;
   private offsetY = 0;
+  /** Half the height of the band between the top bar and the sheet, in px (setSheetTop). */
+  private zoneHalf = 0;
   private paused = false;
   private seenDeal = new Set<string>();
   // Sleep (A3 2.3)
@@ -402,6 +404,7 @@ export class GlobeView {
     const top = Math.max(safeTop, 20) + 40;
     const zoneCenter = (top + sheetTopPx) / 2;
     const next = zoneCenter - window.innerHeight / 2;
+    this.zoneHalf = Math.max(0, (sheetTopPx - top) / 2);
     if (Math.abs(next - this.offsetY) < 0.5) return;
     this.offsetY = next;
     this.applyOffset();
@@ -463,8 +466,9 @@ export class GlobeView {
     let spread = 0;
     for (const p of points) spread = Math.max(spread, angle([lat, lng], p));
     // A point `spread` degrees from center sits at sin(spread)·R from the middle; keep it inside ~70%.
-    const zoneH = Math.max(200, window.innerHeight / 2 - Math.abs(this.offsetY));
-    const maxR = Math.min(window.innerWidth * 0.42, zoneH * 0.8);
+    // Keep both ends inside the band above the sheet, not the whole screen (C87 on a short Safari tab too)
+    const zoneH = this.zoneHalf > 0 ? this.zoneHalf : Math.max(200, window.innerHeight / 2 - Math.abs(this.offsetY));
+    const maxR = Math.max(40, Math.min(window.innerWidth * 0.42, zoneH * 0.75, zoneH - 32)); // a pin is 24 pt tall around its dot, plus a margin
     const s = Math.max(Math.sin(Math.min(spread, 80) * DEG), 0.12);
     const r = Math.min(480, Math.max(this.minRadius(), (maxR / s) * extra));
     this.flyTo(lat, lng, this.altitudeForRadius(r), ms);

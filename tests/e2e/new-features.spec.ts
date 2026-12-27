@@ -46,6 +46,13 @@ async function tapGlobe(page: Page) {
   await page.mouse.click(pt.x, pt.y);
 }
 
+/** Explore chips sit at the end of the list (Release 2). A finger raises the sheet to full first (C98), then scrolls. */
+async function tapExplore(page: import("@playwright/test").Page, action: string) {
+  await page.evaluate(() => (window as any).antipode.sheet.snap("full"));
+  await page.waitForTimeout(500);
+  await page.locator(`.ex-chip[data-action=${action}]`).click();
+}
+
 test.describe("explore chips", () => {
   test("show on the Anywhere list, fit, and are big enough to tap", async ({ page }) => {
     await openApp(page);
@@ -66,7 +73,7 @@ test.describe("Landfall", () => {
     await page.addInitScript(() => localStorage.removeItem("antipode.landfall.v1"));
     await openApp(page);
     test.skip(!(await hasWebGL(page)), "no WebGL in this WebKit build");
-    await page.locator(".ex-chip[data-action=landfall]").click();
+    await tapExplore(page, "landfall");
     await expect(page.locator(".lf-title, h2").first()).toContainText("Landfall #");
     await sheetSettled(page);
     await noSidewaysScroll(page);
@@ -105,7 +112,7 @@ test.describe("Landfall", () => {
 test.describe("Fewest days off", () => {
   test("ranks trips, changes with the chips, and opens a trip with its dates", async ({ page }) => {
     await openApp(page);
-    await page.locator(".ex-chip[data-action=days-off]").click();
+    await tapExplore(page, "days-off");
     await expect(page.locator("#sheet-body h2")).toHaveText("Fewest days off");
     await expect(page.locator(".do-list .do-row").first()).toBeVisible({ timeout: 30_000 });
     for (const h of await tapHeights(page, ".do-chip")) expect(h).toBeGreaterThanOrEqual(MIN_TAP);
@@ -159,7 +166,8 @@ test.describe("trip postcard", () => {
     await page.locator("#sheet-body .rank-list .row[data-cc]").first().click(); // a country: state cards have no postcard
     const btn = page.locator(".pc-btn");
     await expect(btn).toBeVisible({ timeout: 20_000 });
-    expect((await btn.boundingBox())!.height).toBeGreaterThanOrEqual(MIN_TAP);
+    // the card may re-render once more after it opens: poll until it settles (A1 5.1)
+    await expect.poll(async () => (await btn.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(MIN_TAP);
     await btn.click();
     const img = page.locator(".pc-overlay .pc-img");
     await expect(img).toBeVisible({ timeout: 20_000 });
