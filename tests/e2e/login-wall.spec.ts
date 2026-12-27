@@ -74,7 +74,8 @@ for (const mode of ["302", "401", "403"])
     await expect(page.locator(rows).first()).toBeVisible({ timeout: 30_000 });
     await expect(page.locator(`${bar}:not([hidden])`)).toHaveCount(0);
     expect(new URL(page.url()).search).toBe("");
-    await expect.poll(() => label(page)).toBeNull(); // fresh again
+    // fresh again. The 739-file offline save can hold the network past the worker's 2.5 s wait on a slow box: give it time
+    await expect.poll(() => label(page), { timeout: 30_000 }).toBeNull();
     expect(await savedFiles(page)).toBe(had);
   });
 

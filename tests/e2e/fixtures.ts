@@ -65,12 +65,27 @@ function emulateStandalone(inset: SafeArea) {
   }) as typeof window.getComputedStyle;
 }
 
+/** Every policy report the page raises reaches the console, in WebKit and in Chromium alike. */
+function reportPolicy() {
+  document.addEventListener("securitypolicyviolation", (e) =>
+    console.error(`[csp] ${e.violatedDirective} blocked ${e.blockedURI || "inline"} at ${e.sourceFile || "?"}:${e.lineNumber || 0}`),
+  );
+}
+const POLICY = /^\[csp\]|Content Security Policy|Refused to (load|execute|apply|connect|create|frame)/i;
+
 export const test = base.extend<Options>({
   standalone: [null, { option: true }],
   page: async ({ page, standalone }, use) => {
+    // Audit 4 P0.12: the suite runs with vercel.json's headers on, and any policy report fails the test.
+    const reports: string[] = [];
+    page.on("console", (m) => {
+      if (POLICY.test(m.text())) reports.push(m.text());
+    });
+    await page.addInitScript(reportPolicy);
     await page.addInitScript(shiftDate, SHIFT);
     if (standalone) await page.addInitScript(emulateStandalone, standalone);
     await use(page);
+    expect(reports, "Content-Security-Policy reports").toEqual([]);
   },
 });
 export { expect };
@@ -85,6 +100,12 @@ export async function openApp(page: Page, query = "") {
   await page.goto(`/${query}`);
   await expect(page.locator("#splash")).toHaveClass(/gone/, { timeout: 30_000 });
   await expect(page.locator("#sheet-body .rank-list .row").first()).toBeVisible({ timeout: 30_000 });
+}
+
+/** Open the app at an address that never shows the fare list (Landfall's deep link): wait for the splash only. */
+export async function openAt(page: Page, query: string) {
+  await page.goto(`/${query}`);
+  await expect(page.locator("#splash")).toHaveClass(/gone/, { timeout: 30_000 });
 }
 
 /** True when the page could create a WebGL context (headless WebKit on some Linux boxes can't). */

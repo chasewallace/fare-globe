@@ -138,3 +138,30 @@ export function outlineFor<T extends string | null>(look: Look, outline: T): T |
 
 /** Landfall's one neutral land color: only on the dark base, where borders alone are hard to see. */
 export const gameFill = (look: Look) => (look.style === "prices" ? withAlpha("#8e9aaf", 0.34) : null);
+
+// ---- Release 2 (Audit 4 C82, C83): two styles, `Globe` and `Satellite`, and no fare colours on the land. ----
+// Everything above stays until main.ts stops painting (Audit 4 5.3); the globe ignores the painted texture already.
+import type { GlobeStyle } from "./globe-skin";
+export type { GlobeStyle };
+
+export const GLOBE_STYLES: { id: GlobeStyle; label: string }[] = [
+  { id: "globe", label: "Globe" },
+  { id: "satellite", label: "Satellite" },
+];
+
+/** The saved style, with Release 1's names read as theirs: Satellite stays Satellite, Prices and Calm become Globe. */
+export function readGlobeStyle(store: Store): GlobeStyle {
+  try {
+    return store?.getItem(STYLE_KEY) === "satellite" ? "satellite" : "globe";
+  } catch {
+    return "globe";
+  }
+}
+
+export function saveGlobeStyle(store: Store, s: GlobeStyle) {
+  try {
+    store?.setItem(STYLE_KEY, s);
+  } catch {
+    /* private mode: kept for this session only */
+  }
+}

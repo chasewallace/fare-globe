@@ -11,5 +11,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "scripts", "test", "api"]
+  "include": ["src", "scripts", "test", "api", "tests/unit"]
 }
