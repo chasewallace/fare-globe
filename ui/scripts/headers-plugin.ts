@@ -42,7 +42,7 @@ export function vercelHeadersPlugin(vercelJson: string): Plugin {
           // Content-Type comes from the file served; the rest as vercel.json says.
           if (k.toLowerCase() !== "content-type") res.setHeader(k, v);
         }
-        const to = url.pathname.startsWith("/api/") ? rewriteFor(cfg, url.pathname) : null;
+        const to = url.pathname.startsWith("/api/") && !url.pathname.endsWith(".json") ? rewriteFor(cfg, url.pathname) : null;
         if (to && to !== url.pathname && to.endsWith(".json")) req.url = to + url.search;
         next();
       });
