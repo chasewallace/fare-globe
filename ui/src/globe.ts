@@ -1,6 +1,8 @@
 // globe.gl wrapper: the baked texture, price pills, the origin dot, route arcs and ground legs,
 // idle rotation, fly-to and the "↑ Washington · IAD" edge chip.
 import Globe, { type GlobeInstance } from "globe.gl";
+import type { GlobeRoute } from "./routes";
+import type { GlobeTheme } from "./globe-skin";
 import { CanvasTexture, MeshBasicMaterial, SRGBColorSpace } from "three";
 import { geoInterpolate } from "d3-geo";
 import { ANTIPODE } from "./antipode";
@@ -388,6 +390,11 @@ export class GlobeView {
   }
 
   // ---- pills -----------------------------------------------------------------------------------
+
+  /** Release 2 interface (Audit 4, 5.3): up to 12 routes in the scene. Globe fills this in; until then it does nothing. */
+  setRoutes(_routes: GlobeRoute[]): void {}
+  /** Release 2 interface: Atlantic Timetable or Flight Deck colours on the globe. */
+  setTheme(_theme: GlobeTheme): void {}
 
   setPills(pills: Pill[]) {
     this.pills = pills;
