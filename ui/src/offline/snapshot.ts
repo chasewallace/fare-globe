@@ -26,7 +26,7 @@ export interface SnapshotIndex {
 export type SaveResult =
   | { status: "saved"; generatedAt: string; bytes: number; fetched: number }
   | { status: "current"; generatedAt: string }
-  | { status: "incomplete"; generatedAt: string; failed: number }
+  | { status: "incomplete"; generatedAt: string; failed: number; lastError?: string }
   | { status: "unavailable"; reason: string };
 
 type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
@@ -70,6 +70,7 @@ export async function saveSnapshot(cachesApi: CacheStorage, doFetch: Fetch): Pro
 
   let failed = 0;
   let fetched = 0;
+  let lastError = "";
   const todo = [...index.files];
   async function worker() {
     for (let f = todo.shift(); f; f = todo.shift()) {
@@ -79,15 +80,18 @@ export async function saveSnapshot(cachesApi: CacheStorage, doFetch: Fetch): Pro
         if (!res.ok || !(res.headers.get("content-type") ?? "").includes("json")) throw new Error(`HTTP ${res.status}`);
         const text = await res.text();
         JSON.parse(text); // a login page or half a file must never count towards a complete copy
-        await cache.put(f.url, new Response(text, { status: 200, headers: res.headers }));
+        // Only the type is kept. Copying every header of a fetched answer is what WebKit refused on CI (Dec 27):
+        // the cache stayed empty there while Chromium saved every file.
+        await cache.put(f.url, new Response(text, { status: 200, headers: { "content-type": res.headers.get("content-type") ?? "application/json" } }));
         fetched++;
-      } catch {
+      } catch (e) {
         failed++;
+        lastError = `${f.url}: ${e instanceof Error ? `${e.name}: ${e.message}` : String(e)}`;
       }
     }
   }
   await Promise.all(Array.from({ length: PARALLEL }, worker));
-  if (failed) return { status: "incomplete", generatedAt: index.generatedAt, failed };
+  if (failed) return { status: "incomplete", generatedAt: index.generatedAt, failed, lastError };
 
   await cache.put(
     COMPLETE_MARKER,

@@ -58,7 +58,7 @@ function save() {
   saving = saveSnapshot(caches, (u, i) => fetch(u, i))
     .then((r) => {
       lastSave = r;
-      if (r.status === "unavailable" || r.status === "incomplete") console.info("[antipode] offline snapshot", r);
+      if (r.status === "unavailable" || r.status === "incomplete") console.info("[antipode] offline snapshot", JSON.stringify(r));
       return r;
     })
     .finally(() => (saving = null));
