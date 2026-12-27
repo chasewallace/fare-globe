@@ -326,6 +326,7 @@ export class GlobeView {
     this.setRoutes(s.routes ?? []);
     this.setPills(s.pills);
     this.setPaused(s.paused);
+    this.scheduleLayout(120); // once the new camera has drawn a frame, so pins are chosen where they really are
   }
 
   /** Tear down after a lost WebGL context; a fresh GlobeView takes its place. */
@@ -398,8 +399,11 @@ export class GlobeView {
     const safeTop = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--sat")) || 0;
     const top = Math.max(safeTop, 20) + 40;
     const zoneCenter = (top + sheetTopPx) / 2;
-    this.offsetY = zoneCenter - window.innerHeight / 2;
+    const next = zoneCenter - window.innerHeight / 2;
+    if (Math.abs(next - this.offsetY) < 0.5) return;
+    this.offsetY = next;
     this.applyOffset();
+    this.scheduleLayout(60); // the pins moved on screen: choose again once the camera has its new offset
   }
 
   private applyOffset() {
