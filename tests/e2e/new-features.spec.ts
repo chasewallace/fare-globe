@@ -2,7 +2,7 @@
 // and the explore chips on the Anywhere list. Real taps where a person would tap; layout checks for overlap,
 // tap-target size and sideways scrolling at each iPhone size.
 import type { Page } from "@playwright/test";
-import { expect, hasWebGL, openApp, sheetSettled, test } from "./fixtures";
+import { expect, hasWebGL, openApp, openAt, sheetSettled, test } from "./fixtures";
 
 const MIN_TAP = 32; // px, smallest tap target allowed on the new controls (Apple's guide is 44 for rows)
 
@@ -16,8 +16,26 @@ async function tapHeights(page: Page, selector: string): Promise<number[]> {
   return page.locator(selector).evaluateAll((els) => els.filter((e) => (e as HTMLElement).offsetParent).map((e) => e.getBoundingClientRect().height));
 }
 
-/** Tap the globe at the point now facing the camera, above the sheet. */
+/** Tap the globe at the point now facing the camera, above the sheet. Waits until the camera holds still for two
+ * frames first, or a tap while it turns can land on the map buttons (A1 5.1). */
 async function tapGlobe(page: Page) {
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          new Promise<boolean>((resolve) => {
+            const g = (window as any).antipode.globe().g;
+            const a = g.pointOfView();
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() => {
+                const b = g.pointOfView();
+                resolve(Math.abs(a.lat - b.lat) + Math.abs(a.lng - b.lng) + Math.abs(a.altitude - b.altitude) < 1e-4);
+              }),
+            );
+          }),
+      ),
+    )
+    .toBe(true);
   const pt = await page.evaluate(() => {
     const g = (window as any).antipode.globe().g;
     const pov = g.pointOfView();
@@ -43,6 +61,7 @@ test.describe("explore chips", () => {
 
 test.describe("Landfall", () => {
   test("a whole day: five taps on the globe, reveals, score and share line", async ({ page, context }) => {
+    test.slow(); // up to 43 s here against a 60 s limit (A1 5.1)
     await context.grantPermissions(["clipboard-read", "clipboard-write"]).catch(() => {});
     await page.addInitScript(() => localStorage.removeItem("antipode.landfall.v1"));
     await openApp(page);
@@ -77,7 +96,7 @@ test.describe("Landfall", () => {
   });
 
   test("deep link opens today's puzzle", async ({ page }) => {
-    await openApp(page, "#/landfall");
+    await openAt(page, "#/landfall"); // the game never shows the fare list, so wait for the splash only
     await expect(page.locator("#sheet-body")).toContainText("Landfall #");
     await expect(page.locator("#sheet-body")).toContainText("Where is");
   });
@@ -96,15 +115,15 @@ test.describe("Fewest days off", () => {
     await page.locator(".do-chip[data-cap=any]").click();
     await expect(page.locator(".do-chip[data-cap=any]")).toHaveClass(/on/);
     expect(await page.locator(".do-list .do-row").count()).toBeGreaterThanOrEqual(before);
-    await page.locator(".do-chip[data-sort=longest]").click();
-    await expect(page.locator(".do-chip[data-sort=longest]")).toHaveClass(/on/);
+    await page.locator(".do-chip[data-sort=value]").click(); // `longest` became `value`
+    await expect(page.locator(".do-chip[data-sort=value]")).toHaveClass(/on/);
 
     const row = page.locator(".do-list .do-row").first();
-    const d = await row.getAttribute("data-d");
     await row.click();
     await expect(page.locator("body")).toHaveClass(/card-open/);
+    // The trip's dates show on the date chip. Card dates left the address in #65.
     await expect(page.locator(".date-chip")).not.toHaveClass(/hidden/);
-    expect(new URL(page.url()).searchParams.get("d")).toBe(d);
+    expect(new URL(page.url()).searchParams.get("d")).toBeNull();
   });
 });
 
@@ -123,7 +142,7 @@ test.describe("budget dial", () => {
     const visible = await page.locator("#sheet-body .rank-list > li:not(.over-budget)").count();
     expect(visible).toBeLessThan(rows);
     expect(visible).toBeGreaterThan(0);
-    await expect(page.locator(".bd-more")).toContainText("more over $");
+    await expect(page.locator(".rank-list > .over-divider")).toHaveText(/^Over \$[\d,]+ · \d+$/); // .bd-more became this in #68
     await noSidewaysScroll(page);
 
     // Remembered after a reload; "Any price" clears it.
@@ -137,17 +156,18 @@ test.describe("budget dial", () => {
 test.describe("trip postcard", () => {
   test("makes a 1080 x 1350 picture from a country card", async ({ page }) => {
     await openApp(page);
-    await page.locator("#sheet-body .rank-list .row").first().click();
+    await page.locator("#sheet-body .rank-list .row[data-cc]").first().click(); // a country: state cards have no postcard
     const btn = page.locator(".pc-btn");
     await expect(btn).toBeVisible({ timeout: 20_000 });
     expect((await btn.boundingBox())!.height).toBeGreaterThanOrEqual(MIN_TAP);
     await btn.click();
     const img = page.locator(".pc-overlay .pc-img");
     await expect(img).toBeVisible({ timeout: 20_000 });
-    const size = await img.evaluate((el: HTMLImageElement) => ({ w: el.naturalWidth, h: el.naturalHeight, shown: el.getBoundingClientRect() }));
-    expect(size).toMatchObject({ w: 1080, h: 1350 });
+    const read = () => img.evaluate((el: HTMLImageElement) => ({ w: el.naturalWidth, h: el.naturalHeight, bottom: el.getBoundingClientRect().bottom }));
+    await expect.poll(async () => { const s = await read(); return [s.w, s.h]; }).toEqual([1080, 1350]);
     const vp = page.viewportSize()!;
-    expect(size.shown.bottom).toBeLessThanOrEqual(vp.height);
+    // Read while the card may still re-render: poll until it settles (A1 5.1).
+    await expect.poll(async () => (await read()).bottom <= vp.height).toBe(true);
     const share = await page.locator(".pc-share").boundingBox();
     expect(share!.y + share!.height).toBeLessThanOrEqual(vp.height);
     await page.screenshot({ path: test.info().outputPath("postcard.png") });

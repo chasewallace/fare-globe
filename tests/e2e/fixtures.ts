@@ -102,6 +102,12 @@ export async function openApp(page: Page, query = "") {
   await expect(page.locator("#sheet-body .rank-list .row").first()).toBeVisible({ timeout: 30_000 });
 }
 
+/** Open the app at an address that never shows the fare list (Landfall's deep link): wait for the splash only. */
+export async function openAt(page: Page, query: string) {
+  await page.goto(`/${query}`);
+  await expect(page.locator("#splash")).toHaveClass(/gone/, { timeout: 30_000 });
+}
+
 /** True when the page could create a WebGL context (headless WebKit on some Linux boxes can't). */
 export async function hasWebGL(page: Page): Promise<boolean> {
   return page.evaluate(() => {
