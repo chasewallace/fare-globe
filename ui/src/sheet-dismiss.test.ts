@@ -48,21 +48,23 @@ describe("destination card dismissal (iPhone Safari)", () => {
     expect(el.dataset.detent).toBe("half");
   });
 
-  it("with no card open (guard says no), the home sheet still collapses as before", () => {
+  it("with no card open (guard says no), the home sheet still goes down to the dock", () => {
     const { sheet, content } = makeSheet();
     sheet.snap("half", false);
     const guard = vi.fn(() => false);
     sheet.onCollapse(guard);
     drag(content, 300, window.innerHeight - 4);
     expect(guard).toHaveBeenCalledTimes(1);
-    expect(sheet.detent).toBe("collapsed");
+    expect(sheet.detent).toBe("dock");
   });
 
-  it("every path to collapsed goes through the guard, not just a drag", () => {
+  it("every path to the dock goes through the guard, not just a drag", () => {
     const { sheet } = makeSheet();
     sheet.snap("half", false);
     sheet.onCollapse(() => true);
-    sheet.snap("collapsed", false);
+    sheet.snap("dock", false);
+    expect(sheet.detent).toBe("half");
+    sheet.snap("collapsed", false); // the Release 1 name still works
     expect(sheet.detent).toBe("half");
     sheet.snap("full", false);
     expect(sheet.detent).toBe("full"); // other detents are untouched
