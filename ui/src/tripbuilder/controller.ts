@@ -23,6 +23,8 @@ export interface TripHost {
   /** leave the trip builder (back to home) */
   close(): void;
   toast(text: string): void;
+  /** false once the planner has been closed: a late answer must not draw over the list */
+  open?(): boolean;
   today(): string;
   openUrl(url: string): void;
   online(): boolean;
@@ -161,6 +163,7 @@ export class TripBuilder {
   }
 
   private render() {
+    if (this.host.open?.() === false) return;
     this.host.body.innerHTML = `<div class="tb">${this.html()}</div>`;
   }
 

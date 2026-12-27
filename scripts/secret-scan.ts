@@ -5,16 +5,18 @@
 //       the Anthropic key prefix, and the literal value of each secret below that is set in the environment
 //   - 32-char hex strings in tracked files (snapshot excluded)
 //   - spike-output/ never tracked
-// Secrets compared by value (set the ones you have; TRAVELPAYOUTS_TOKEN is required):
+// Secrets compared by value (set the ones you have; none is required):
 //   TRAVELPAYOUTS_TOKEN, SERPAPI_KEY, IGNAV_KEY, VERIFY_PASSCODE, NTFY_TOPIC, DEPLOY_HOOK_URL, CF_API_TOKEN
 // Before going public, fetch every branch first so the scan sees all of them:
 //   git fetch origin '+refs/heads/*:refs/remotes/origin/*'
 // Run: npx tsx scripts/secret-scan.ts   (exit 1 on any finding)
 import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { SECRET_NAMES, shapesIn } from "./lib/secret-shapes";
 
 const git = (...args: string[]) => execFileSync("git", args, { encoding: "utf8", maxBuffer: 512 * 1024 * 1024 });
 const anthropicPrefix = ["sk", "ant", ""].join("-"); // split so this file does not match itself
-const SECRET_NAMES = ["TRAVELPAYOUTS_TOKEN", "SERPAPI_KEY", "IGNAV_KEY", "VERIFY_PASSCODE", "NTFY_TOPIC", "DEPLOY_HOOK_URL", "CF_API_TOKEN"] as const;
 // Values shorter than this would match by chance (and a passcode that short should be changed anyway).
 const MIN_LEN = 8;
 let failed = false;
@@ -39,6 +41,7 @@ const batch = spawnSync("git", ["cat-file", "--batch"], { input: ids.join("\n") 
 if (batch.status !== 0) throw new Error("git cat-file failed");
 const out = batch.stdout as Buffer;
 
+const shaped = new Set<string>();
 const hits = new Map<string, Set<string>>(needles.map((n) => [n.name, new Set<string>()]));
 let pos = 0;
 let scanned = 0;
@@ -55,16 +58,24 @@ while (pos < out.length) {
       if (n.value === anthropicPrefix && pathOf.get(sha) === "scripts/secret-scan.ts") continue;
       if (body.includes(n.value)) hits.get(n.name)!.add(type === "commit" ? `commit ${sha.slice(0, 7)}` : `${pathOf.get(sha)} @ blob ${sha.slice(0, 7)}`);
     }
+    const path = type === "commit" ? "commit" : pathOf.get(sha);
+    if (path !== "package-lock.json") for (const s of shapesIn(body.toString("latin1"))) shaped.add(`${s}: ${path} @ ${sha.slice(0, 7)}`);
   }
   pos = end + 1;
 }
 const refs = git("for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes").split("\n").filter(Boolean).length;
 console.log(`scanned ${scanned} objects (every file version and commit message reachable from ${refs} refs)`);
 for (const n of needles) report(`${n.name} value anywhere in git history`, [...hits.get(n.name)!]);
-if (!secrets.some((s) => s.name === "TRAVELPAYOUTS_TOKEN")) {
-  failed = true;
-  console.log("FAIL  TRAVELPAYOUTS_TOKEN not set, cannot compare against history");
-}
+report("anything shaped like a secret, in git history", [...shaped]);
+
+// What the phone downloads: no shape, no value and no name of a secret. dist/api is fares.
+const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(dir, e.name)) : [join(dir, e.name)]));
+if (existsSync("dist")) {
+  report("secrets or their names in dist/", files("dist").filter((f) => !f.startsWith(join("dist", "api"))).flatMap((f) => {
+    const text = readFileSync(f, "latin1");
+    return [...shapesIn(text), ...SECRET_NAMES.filter((n) => text.includes(n)), ...secrets.filter((x) => x.value.length >= MIN_LEN && text.includes(x.value)).map((x) => `value of ${x.name}`)].map((h) => `${h}: ${f}`);
+  }));
+} else console.log("skip  dist/ isn't built yet");
 const unset = SECRET_NAMES.filter((n) => !secrets.some((s) => s.name === n));
 if (unset.length) console.log(`note  not compared (not set here): ${unset.join(", ")}`);
 

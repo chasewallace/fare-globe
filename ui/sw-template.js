@@ -39,19 +39,35 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-async function apiNetworkFirst(request) {
+const NAV_WAIT = 1500; // then open the saved app
+const API_WAIT = 2500; // then show the saved prices
+const within = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("slow")), ms))]);
+// Vercel's login wall answers 401 or 403, or redirects to vercel.com. Asked for by hand, that redirect is readable
+// ("opaqueredirect"). Followed, it fails cross-origin and looks exactly like having no signal.
+const walled = (res) => res.type === "opaqueredirect" || res.status === 401 || res.status === 403;
+
+async function apiNetworkFirst(event) {
+  const { request } = event;
   const cache = await caches.open(API);
-  try {
-    const res = await fetch(request);
-    if (res.ok) await cache.put(request, res.clone());
-    return res;
-  } catch (err) {
-    const hit = newer(await cache.match(request), await offlineMatch(request));
-    if (!hit) throw err;
-    const headers = new Headers(hit.headers);
-    headers.set("x-fare-globe-cache", "hit");
-    return new Response(await hit.blob(), { status: 200, headers });
-  }
+  const net = fetch(new Request(request, { redirect: "manual" })).then(async (res) => {
+    if (walled(res)) return { res, wall: true };
+    if (!res.ok || !(res.headers.get("content-type") || "").includes("json")) return { res, good: res.status === 404 };
+    const text = await res.text();
+    JSON.parse(text); // half a file throws here, so it never replaces a good copy
+    const copy = () => new Response(text, { status: 200, headers: res.headers });
+    await cache.put(request, copy());
+    return { res: copy(), good: true };
+  });
+  event.waitUntil(net.catch(() => {})); // a slow answer still lands in the cache
+  let got;
+  try { got = await within(net, API_WAIT); } catch { /* slow, cut off or no network */ }
+  if (got?.good) return got.res;
+  const hit = newer(await cache.match(request), await offlineMatch(request));
+  if (!hit && got?.wall) return new Response('{"status":"signed-out"}', { status: 401, headers: { "content-type": "application/json", "x-fare-globe-cache": "signed-out" } });
+  if (!hit) return got ? got.res : (await net).res;
+  const headers = new Headers(hit.headers);
+  headers.set("x-fare-globe-cache", got?.wall ? "signed-out" : "hit");
+  return new Response(await hit.blob(), { status: 200, headers });
 }
 
 // The saved snapshot (FLAGS.offline): only a cache whose download finished counts.
@@ -87,7 +103,7 @@ async function cacheFirst(request, cacheName) {
 
 async function staleWhileRevalidate(event, request) {
   const cache = await caches.open(RUNTIME);
-  const hit = await cache.match(request);
+  const hit = (await cache.match(request)) || (await caches.match(request)); // the first launch saved it in the shell cache
   const refresh = fetch(request).then(async (res) => {
     // same-origin responses are "basic" in a browser ("default" when built by hand, as in the tests)
     if (res.ok && (res.type === "basic" || res.type === "default")) await cache.put(request, res.clone());
@@ -99,15 +115,19 @@ async function staleWhileRevalidate(event, request) {
   return hit;
 }
 
-async function navigation(request) {
+async function navigation(event) {
+  const net = fetch(event.request);
+  event.waitUntil(net.catch(() => {}));
   try {
-    return await fetch(request);
-  } catch (err) {
-    const hit = (await caches.match("/index.html")) || (await caches.match("/"));
-    if (hit) return hit;
-    throw err;
-  }
+    const res = await within(net, NAV_WAIT);
+    if (res.ok) return res;
+  } catch { /* slow or no network */ }
+  // Bad answer, no answer, or signed out: open the saved app. Its banner offers the sign-in.
+  return (await caches.match("/index.html")) || (await caches.match("/")) || net;
 }
+// The app lives at "/". Anything else, a tap on "Sign in", and the way back from Vercel's login all go
+// straight to the network, however slow it is.
+const isApp = (url) => (url.pathname === "/" || url.pathname === "/index.html") && !["signin", "_vercel_jwt"].some((k) => url.searchParams.has(k));
 
 self.addEventListener("fetch", (event) => {
   const { request } = event;
@@ -115,9 +135,9 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/")) {
-    event.respondWith(apiNetworkFirst(request));
+    event.respondWith(apiNetworkFirst(event));
   } else if (request.mode === "navigate") {
-    event.respondWith(navigation(request));
+    if (isApp(url)) event.respondWith(navigation(event));
   } else {
     event.respondWith(url.pathname.startsWith("/assets/") ? cacheFirst(request, SHELL) : staleWhileRevalidate(event, request));
   }

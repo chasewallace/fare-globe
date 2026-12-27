@@ -3,6 +3,7 @@
 // showFreshness() whenever the home globe loads.
 import "./offline.css";
 import { badgeFor } from "./freshness";
+import { setSavedOn } from "./session";
 import { removeOfflineData, saveSnapshot, type SaveResult } from "./snapshot";
 
 export { resolveOfflineFlag } from "./flag";
@@ -27,7 +28,7 @@ function badge(): HTMLElement {
 
 function paint() {
   if (!generatedAt) return;
-  const offline = servedFromCache || !navigator.onLine;
+  const offline = !navigator.onLine;
   const b = badgeFor(generatedAt, offline, Date.now());
   const el = badge();
   el.textContent = b.text;
@@ -47,6 +48,7 @@ export function showFreshness(data: unknown, cached: boolean, sample: boolean) {
   const g = (data as { generatedAt?: unknown } | null)?.generatedAt;
   generatedAt = typeof g === "string" ? g : null;
   servedFromCache = cached;
+  setSavedOn(generatedAt ? new Date(generatedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" }) : "");
   if (!generatedAt) badgeEl?.classList.add("hidden");
   paint();
 }

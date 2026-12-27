@@ -4,6 +4,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     include: ["test/**/*.test.ts", "ui/src/**/*.test.ts"],
+    setupFiles: ["test/clock.setup.ts"],
     // The export and acceptance tests build a whole snapshot and take ~2 s alone; under load (a slow
     // runner, parallel branches) they passed 5 s. A timeout is not a test result, so give them room.
     testTimeout: 20_000,

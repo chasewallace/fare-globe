@@ -2,6 +2,7 @@
 import "./styles.css";
 import "./tripbuilder/tripbuilder.css";
 import { applyFlagParam } from "../../src/flags";
+import { historyCache } from "./history/cache";
 import { loadHistory } from "./history/load";
 import { ANTIPODE } from "./antipode";
 import { loadProgress } from "./progress/load";
@@ -24,7 +25,7 @@ import { createLeaderboard } from "./leaderboard";
 import { TripBuilder } from "./tripbuilder/controller";
 import { connectRealPlanner } from "./tripbuilder/connect";
 import { setTripVerifier } from "./tripbuilder/engine";
-import { gridDatesFile, gridSectionHtml, loadGrid, onGridAction } from "./date-grid";
+import { gridDatesFile, gridSectionHtml, loadGrid, onGridAction, resetGridCache } from "./date-grid";
 import { commitReturn, nextTabDates, primeReturn, renderKeepingDateSheet, unprimeReturn } from "./date-sheet";
 import { chipText, DEFAULT_FLEX, matches, monthsFor, nothingText, parseFilter, parseFlex, undatedCheapest, writeFilter, type DateFilter, type DatesFile, type Flex } from "./dates";
 import { shownFor, shownMap, type Shown } from "./shown";
@@ -376,7 +377,7 @@ async function loadDates(f: DateFilter | null = dates()) {
   const need = monthsFor(f).filter((m) => !state.dateFiles.has(m));
   if (need.length) {
     const got = await Promise.allSettled(need.map((m) => api.dates(m)));
-    got.forEach((r, i) => state.dateFiles.set(need[i], r.status === "fulfilled" ? r.value.data : null));
+    got.forEach((r, i) => r.status === "fulfilled" && state.dateFiles.set(need[i], r.value.data)); // a failure isn't remembered
   }
   refreshAll();
 }
@@ -390,7 +391,7 @@ async function loadMonths() {
   const need = upcomingMonths().filter((m) => !state.dateFiles.has(m));
   if (!need.length) return;
   const got = await Promise.allSettled(need.map((m) => api.dates(m)));
-  got.forEach((r, i) => state.dateFiles.set(need[i], r.status === "fulfilled" ? r.value.data : null));
+  got.forEach((r, i) => r.status === "fulfilled" && state.dateFiles.set(need[i], r.value.data));
   refreshAll();
 }
 
@@ -791,6 +792,7 @@ function listMetric(): ((f: Fare) => string) | undefined {
 
 /** Recompute the list and what the filters hide from it (one pass per change, not per render). */
 function relist() {
+  if (!state.globe) return void (state.fares = null); // couldn't load: never an empty list, which reads as "No fares"
   const f = state.filters;
   state.fares = state.globe ? sortList(listFaresFor(f), f) : [];
   const n = state.fares.length;
@@ -1144,7 +1146,9 @@ const tripBuilder = new TripBuilder({
     sheet.setHalfHeight(px);
     sheet.snap(detent);
   },
+  open: () => state.card?.kind === "trip",
   route: (r, fit) => {
+    if (r && state.card?.kind !== "trip") return;
     globe.setRoute(r);
     if (fit && fit.length > 1) globe.fit(fit, 900, 0.9);
   },
@@ -1529,6 +1533,24 @@ function mountTwistsUi() {
     toast,
   });
 }
+
+/** iOS doesn't reload a Home Screen app. Back after 15 minutes, on a new day, or signed in again: load everything afresh. */
+let loadedOn = etDay(), hiddenAt = 0;
+async function refreshIfStale(force = false) {
+  if (!force && etDay() === loadedOn && Date.now() - hiddenAt < 15 * 60_000) return;
+  loadedOn = etDay();
+  state.dateFiles.clear();
+  historyCache.clear();
+  resetGridCache();
+  await loadHome();
+  void loadMonths();
+  void loadStates();
+  if (dates()) void loadDates();
+  if (state.card?.kind === "country") void openCountry(state.card.cc, { fly: false, dates: state.cardDates });
+  void navigator.serviceWorker?.getRegistration().then((r) => r?.update());
+}
+document.addEventListener("visibilitychange", () => (document.hidden ? void (hiddenAt = Date.now()) : void refreshIfStale()));
+window.addEventListener("antipode:signed-in", () => void refreshIfStale(true));
 
 boot();
 

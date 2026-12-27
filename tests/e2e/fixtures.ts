@@ -1,5 +1,23 @@
 // Shared setup for the iPhone e2e suite (Playwright WebKit). See README.md for what this can and can't prove.
+import { readFileSync } from "node:fs";
 import { test as base, expect, type Page } from "@playwright/test";
+
+/** The app runs an hour after its own snapshot, whatever today is. Only Date moves: page.clock would also stop the globe. */
+const built = JSON.parse(readFileSync(new URL("../../public/api/globe.json", import.meta.url), "utf8")).generatedAt as string;
+const SHIFT = Date.parse(built) + 3_600_000 - Date.now();
+function shiftDate(ms: number) {
+  const Real = Date;
+  class Shifted extends Real {
+    constructor(...a: unknown[]) {
+      if (a.length) super(...(a as [number]));
+      else super(Shifted.now());
+    }
+    static now() {
+      return Real.now() + ms;
+    }
+  }
+  globalThis.Date = Shifted as DateConstructor;
+}
 
 export interface SafeArea {
   top: number;
@@ -50,6 +68,7 @@ function emulateStandalone(inset: SafeArea) {
 export const test = base.extend<Options>({
   standalone: [null, { option: true }],
   page: async ({ page, standalone }, use) => {
+    await page.addInitScript(shiftDate, SHIFT);
     if (standalone) await page.addInitScript(emulateStandalone, standalone);
     await use(page);
   },

@@ -33,6 +33,8 @@ import { sqliteD1 } from "./lib/sqlite-d1";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 /** Tables the Worker writes; the build never diffs them (see step 6). */
 const EDGE_TABLES = new Set(["pull_queue", "raw_pulls", "edge_calls", "edge_state", "_migrations"]);
+/** Written by taps while a build runs (migrations/0008_live.sql). The build neither copies nor writes these back: it asks D1. */
+const LIVE_TABLES = new Set(["live_spend", "live_answers", "watches"]);
 
 export interface BuildEdgeOptions {
   rest: D1Rest;
@@ -119,7 +121,7 @@ export async function buildEdge(o: BuildEdgeOptions): Promise<BuildEdgeReport> {
   mkdirSync(o.workDir, { recursive: true });
   const dbPath = join(o.workDir, "edge.sqlite");
   let local = sqliteD1(dbPath);
-  const tables = localTables(local.raw).filter((t) => t.name !== "_migrations");
+  const tables = localTables(local.raw).filter((t) => t.name !== "_migrations" && !LIVE_TABLES.has(t.name));
 
   // 2. D1 -> local. `before` is what D1 holds now, for the diff in step 6.
   const before = new Map<string, Row[]>();
@@ -156,7 +158,15 @@ export async function buildEdge(o: BuildEdgeOptions): Promise<BuildEdgeReport> {
   local.raw.close();
 
   // 4. Export (prunes, vacuums and closes its own connection).
-  const exp = await runExport({ dbPath, outDir: o.outDir, maxCalls: 0, pull: false, now, log, maxAgeDays: FRESH.enabled ? FRESH.maxAgeDays : null });
+  // A failed export still plans the next pulls (Audit 1, 2.4). Failing first would leave the Worker nothing to fetch, for good.
+  let exp: Awaited<ReturnType<typeof runExport>> | null = null;
+  let exportError: unknown = null;
+  try {
+    exp = await runExport({ dbPath, outDir: o.outDir, maxCalls: 0, pull: false, now, log, maxAgeDays: FRESH.enabled ? FRESH.maxAgeDays : null });
+  } catch (e) {
+    exportError = e;
+    log(`export failed, planning the next pulls anyway: ${(e as Error).message}`);
+  }
   const env = o.env ?? process.env;
   // The nightly's alert steps: errors are logged, never fail the build (continue-on-error in the workflow).
   let alerts: BuildEdgeReport["alerts"];
@@ -200,7 +210,7 @@ export async function buildEdge(o: BuildEdgeOptions): Promise<BuildEdgeReport> {
   const written = { upserts: 0, deletes: 0, statements: 0 };
   const statements: string[] = [];
   for (const tb of localTables(local.raw)) {
-    if (EDGE_TABLES.has(tb.name)) continue;
+    if (EDGE_TABLES.has(tb.name) || LIVE_TABLES.has(tb.name)) continue;
     const after = local.raw.prepare(`SELECT * FROM "${tb.name}"`).all() as Row[];
     const diff = diffTable(tb.name, tb.cols, tb.pk, before.get(tb.name) ?? [], after);
     written.upserts += diff.upserts;
@@ -212,6 +222,8 @@ export async function buildEdge(o: BuildEdgeOptions): Promise<BuildEdgeReport> {
   statements.push(`DELETE FROM pull_queue WHERE claimed_at IS NULL OR day < ${sqlLiteral(day)}`);
   statements.push(...insertStatements("pull_queue", ["day", "seq", "job_key", "url", "job_json"], plan.rows as unknown as Row[]));
   statements.push(`INSERT OR REPLACE INTO edge_state (key, value) VALUES ('last_build_at', ${sqlLiteral(String(t))})`);
+  // last_build_at moves on a failed export too, because the Worker's hook rule needs it. This one moves only after a good one.
+  if (exp) statements.push(`INSERT OR REPLACE INTO edge_state (key, value) VALUES ('last_good_at', ${sqlLiteral(String(t))})`);
   written.statements = statements.length;
   if (dryRun) log(`dry run: ${statements.length} statements not sent (${written.upserts} rows to write, ${written.deletes} to delete)`);
   else {
@@ -219,6 +231,7 @@ export async function buildEdge(o: BuildEdgeOptions): Promise<BuildEdgeReport> {
     log(`D1: wrote ${written.upserts} rows, deleted ${written.deletes}, ${statements.length} statements`);
   }
 
+  if (!exp) throw exportError; // Vercel keeps the last good site
   return {
     migrationsApplied,
     seeded,

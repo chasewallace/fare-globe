@@ -3,6 +3,7 @@
 // (static-api.ts). ?fixtures=1 serves bundled sample data instead; in `npm run dev` the UI also falls back
 // to the sample data when /api is unreachable.
 import { createStaticApi, snapshotUrl } from "./static-api";
+import { noteSession } from "./offline/session";
 import type { DatesFile } from "./dates";
 import type { CheapestResponse, CountryResponse, GlobeResponse, Range, StatesResponse } from "./types";
 
@@ -41,10 +42,11 @@ async function fetchSnapshot<T>(name: string, onCached: () => void): Promise<T |
     } catch (err) {
       throw new Unreachable(String(err));
     }
+    noteSession(res);
     if (res.status === 404) return null;
     const type = res.headers.get("content-type") ?? "";
     if (!res.ok || !type.includes("json")) throw new Unreachable(`HTTP ${res.status} for ${name}`);
-    if (res.headers.get("x-fare-globe-cache") === "hit") onCached();
+    if (res.headers.get("x-fare-globe-cache")) onCached();
     return (await res.json()) as T;
   } finally {
     clearTimeout(timer);

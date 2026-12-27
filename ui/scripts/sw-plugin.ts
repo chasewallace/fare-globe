@@ -1,8 +1,8 @@
 // Vite plugin: emits sw.js from ui/sw-template.js with the app-shell precache list and a version
 // hash filled in at build time. Fixture chunks (sample data) are never precached.
 import { createHash } from "node:crypto";
-import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join, relative, sep } from "node:path";
+import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { join, relative, resolve, sep } from "node:path";
 import type { Plugin, ResolvedConfig } from "vite";
 
 // iOS fetches startup images itself; the icon masters are not referenced by the app.
@@ -21,6 +21,7 @@ function walk(dir: string, base = dir): string[] {
 
 export function serviceWorkerPlugin(): Plugin {
   let config: ResolvedConfig;
+  let list: string[] = [];
   return {
     name: "fare-globe-sw",
     apply: "build",
@@ -41,13 +42,15 @@ export function serviceWorkerPlugin(): Plugin {
       } catch {
         /* no public dir */
       }
-      const list = [...files].sort();
-      const version = createHash("sha256").update(list.join("\n")).digest("hex").slice(0, 12);
+      list = [...files].sort();
+    },
+    // Once index.html is on disk. The version covers what is in the files: a new theme script or icon has no new name.
+    closeBundle() {
+      const out = resolve(config.root, config.build.outDir), hash = createHash("sha256");
+      for (const f of list) hash.update(f).update(readFileSync(join(out, f === "/" ? "index.html" : f)));
       const template = readFileSync(join(config.root, "sw-template.js"), "utf8");
-      const source = template
-        .replace("__PRECACHE__", JSON.stringify(list))
-        .replace("__VERSION__", JSON.stringify(version));
-      this.emitFile({ type: "asset", fileName: "sw.js", source });
+      const version = hash.update(template).digest("hex").slice(0, 12);
+      writeFileSync(join(out, "sw.js"), template.replace("__PRECACHE__", () => JSON.stringify(list)).replace("__VERSION__", JSON.stringify(version)));
     },
   };
 }

@@ -36,5 +36,6 @@ export default defineConfig<Options>({
     // Safari tab on an SE: 667 minus the toolbars leaves about 548 px. The tightest layout we support.
     { name: "iphone-se-safari", use: { ...iPhoneSE, viewport: { width: 375, height: 548 } } },
     { name: "iphone-se-home-screen", use: { ...iPhoneSE, standalone: { top: 20, bottom: 0 } } },
+    { name: "iphone-17-pro-max-home-screen", use: { ...devices["iPhone 17 Pro Max"], viewport: { width: 440, height: 956 }, standalone: { top: 62, bottom: 34 } } },
   ],
 });
