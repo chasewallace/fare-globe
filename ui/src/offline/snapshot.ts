@@ -46,7 +46,8 @@ export function isIndex(x: unknown): x is SnapshotIndex {
   );
 }
 
-const init = (): RequestInit => ({ cache: "no-store", headers: { [BYPASS_HEADER]: "1" } });
+// redirect: "manual": a login redirect fails here instead of fetching the login host (blocked by connect-src, and never saved)
+const init = (): RequestInit => ({ cache: "no-store", redirect: "manual", headers: { [BYPASS_HEADER]: "1" } });
 
 export async function saveSnapshot(cachesApi: CacheStorage, doFetch: Fetch): Promise<SaveResult> {
   let index: unknown;

@@ -39,7 +39,8 @@ async function fetchSnapshot<T>(name: string, onCached: () => void): Promise<T |
   try {
     let res: Response;
     try {
-      res = await fetch(snapshotUrl(name), { signal: ctrl.signal, headers: { accept: "application/json" } });
+      // redirect: "manual": a login redirect reads as signed out, never as a fetch to the login host (A4 3.5, C138)
+      res = await fetch(snapshotUrl(name), { signal: ctrl.signal, redirect: "manual", headers: { accept: "application/json" } });
     } catch (err) {
       throw new Unreachable(String(err));
     }
