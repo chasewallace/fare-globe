@@ -46,6 +46,7 @@ export interface CachedLeg {
   departAt?: string; durationMin?: number;  // only when the source had them
   priceUsd: number; airline: string; stops: number;
   foundAt: string; seenDaysAgo: number; link?: string;
+  fit?: 0 | 1 | 2;                          // C22, from the export (src/itinerary.ts)
 }
 export interface LegSource {
   oneWay(from: CityCode, to: CityCode, departFrom: ISODate, departTo: ISODate): CachedLeg[];

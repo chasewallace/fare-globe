@@ -3,11 +3,10 @@
 // documents of docs/api-contract.md into public/api/.
 //
 //   npx tsx scripts/export-snapshot.ts [--db data/antipode.sqlite] [--out public/api] [--max-calls N] [--no-pull] [--nondc | --no-nondc]
-//                                      [--dates | --no-dates] [--refresh] [--fresh | --no-fresh]
+//                                      [--dates | --no-dates] [--refresh]
 //   --dates: dense sweep + per-route date calendars (src/datespull.ts, DATES_PULL); off unless DATES_PULL.enabled.
 //   --refresh: a short daytime run: only the dates phase for the cheapest countries (DATES_PULL.refresh*), then
 //              the export. Implies --dates. Shares the UTC day's ledger with the nightly.
-//   --fresh: build trips only from fares found within FRESH.maxAgeDays; off unless FRESH.enabled.
 //   (--max-calls 0 = --no-pull: offline, export from the existing SQLite only)
 //
 // - Pulls run in two phases (docs/search-plan.md). Phase 1 is the planner queue exactly as the Worker crons
@@ -24,7 +23,8 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { BUDGET, DATES_PULL, FRESH, SEARCH, TRIPS } from "../src/config";
+import { BUDGET, DATES_PULL, SEARCH, TRIPS } from "../src/config";
+import { HIDE_DAYS } from "../src/freshness";
 import { runDates, type DatesResult } from "../src/datespull";
 import type { Coverage } from "../src/coverage";
 import { getLedger, loadFares } from "../src/db";
@@ -38,6 +38,8 @@ import { runPullInvocation, utcDay } from "../src/pipeline";
 import { scheduledRemaining } from "../src/planner";
 import { runFillPhase, saveCountryStatus } from "../src/search";
 import { createClient } from "./lib/tp";
+import { wrongPlaces, type Places } from "./lib/place-check";
+import geoJson from "../data/geo.json";
 import { sqliteD1 } from "./lib/sqlite-d1";
 import { NONDC } from "../src/config";
 import { runNonDc, type NonDcResult } from "../src/nondc";
@@ -84,8 +86,8 @@ export interface ExportOptions {
   dates?: boolean;
   /** Refresh run: skip phase 1, non-DC and the fill; only the dates phase in refresh mode (implies dates). */
   refresh?: boolean;
-  /** Only fares found within this many days build trips (FRESH); null/undefined = no age limit. */
-  maxAgeDays?: number | null;
+  /** Only fares found within this many days build trips. Default and most: HIDE_DAYS (Audit 4 C16, C21). */
+  maxAgeDays?: number;
 }
 
 export interface ExportReport {
@@ -270,10 +272,15 @@ export async function runExport(o: ExportOptions): Promise<ExportReport> {
     const rt = d.raw.prepare("SELECT count(*) n FROM fares WHERE return_date != '' AND depart_date >= ?").get(today) as { n: number };
     if (rt.n === 0) throw new ExportError("no RT fares in the database (one_way=false data missing)");
 
-    // Freshness (FRESH): with a max age, only fares found within it build trips; older ones stay in SQLite.
-    const ageDays = o.maxAgeDays != null && o.maxAgeDays > 0 ? Math.min(o.maxAgeDays, RETENTION_DAYS) : RETENTION_DAYS;
+    // Freshness (src/freshness.ts): only fares found in the last 7 days build trips; older ones stay in SQLite for
+    // the history and the rotation. Nothing over 7 days, or undated, is a price (C16). Fewer days for tests only.
+    const ageDays = o.maxAgeDays != null && o.maxAgeDays > 0 ? Math.min(o.maxAgeDays, HIDE_DAYS) : HIDE_DAYS;
     const fares = await loadFares(d, today, new Date(t - ageDays * DAY_MS).toISOString());
-    if (ageDays < RETENTION_DAYS) log(`freshness: trips built only from fares found in the last ${ageDays} days (${fares.length} fares)`);
+    log(`freshness: trips built only from fares found in the last ${ageDays} days (${fares.length} fares)`);
+    // Wrong places (Audit 4 C67): name any place a fare uses that sits over 500 km outside its own country.
+    // data/geo.json already carries the fixes (scripts/build-geo.ts: overrides, then the city's coordinates).
+    const wrong = wrongPlaces(geoJson.places as unknown as Places, fares.flatMap((f) => [f.originAirport, f.destAirport, f.originCity, f.destCity].filter((c): c is string => !!c)));
+    for (const w of wrong) log(`wrong place: ${w.code} is ${w.km} km outside its country in data/geo.json; its pin falls back to its city where one is known`);
     const history = await loadHistory(d);
     const snap = buildSnapshot({ fares, geo, now: t, history });
     // Price history per route for the card (src/price-history.ts): public/api/history/CC.json.
@@ -315,7 +322,7 @@ export async function runExport(o: ExportOptions): Promise<ExportReport> {
   }
 }
 
-/** Drop fares/history/ledger older than RETENTION_DAYS and past departures; collapse duplicate fare rows. */
+/** Drop fares/history/ledger older than RETENTION_DAYS and past departures. Every row of a trip stays (C24). */
 export function prune(raw: ReturnType<typeof sqliteD1>["raw"], now: number): void {
   const today = utcDay(now);
   const cutoff = new Date(now - RETENTION_DAYS * DAY_MS).toISOString();
@@ -323,9 +330,8 @@ export function prune(raw: ReturnType<typeof sqliteD1>["raw"], now: number): voi
   raw.exec("BEGIN");
   try {
     raw.prepare("DELETE FROM fares WHERE found_at < ? OR depart_date < ?").run(cutoff, today);
-    // Same route + dates seen with several airlines/stops: keep the cheapest (then freshest) row only.
-    raw.exec(`DELETE FROM fares WHERE rowid IN (SELECT rowid FROM (SELECT rowid, ROW_NUMBER() OVER (
-      PARTITION BY origin_city, dest_city, depart_date, return_date, market ORDER BY price_usd, found_at DESC) rn FROM fares) WHERE rn > 1)`);
+    // No collapsing of a trip's rows here (Audit 4 C24): SQL can't see `fit`, and the fare sheet's `Other flights`
+    // needs the others. The export chooses, in C22's order.
     raw.prepare("DELETE FROM price_history WHERE day < ?").run(cutoffDay);
     raw.prepare("DELETE FROM call_ledger WHERE day < ?").run(cutoffDay);
     raw.prepare("DELETE FROM pull_cursor WHERE day < ?").run(today);
@@ -375,7 +381,6 @@ export function parseArgs(argv: string[]) {
     nondc: !argv.includes("--no-nondc") && (NONDC.enabled || argv.includes("--nondc")),
     refresh: argv.includes("--refresh"),
     dates: !argv.includes("--no-dates") && (DATES_PULL.enabled || argv.includes("--dates") || argv.includes("--refresh")),
-    maxAgeDays: !argv.includes("--no-fresh") && (FRESH.enabled || argv.includes("--fresh")) ? FRESH.maxAgeDays : null,
   };
 }
 

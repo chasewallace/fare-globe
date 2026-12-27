@@ -3,7 +3,7 @@
 "Live" here means one fresh search for one exact trip (airports and both dates), shown with the time it was
 checked. The globe itself still comes from the free Travelpayouts cache (quotes 0-7 days old); live searches
 confirm the trips worth acting on. The pipeline plan (where pulls run now that GitHub Actions minutes are out)
-is in the architecture plan doc; this page covers the live sources and what `api/verify.ts` does with them.
+is in the architecture plan doc; this page covers the live sources. Release 2 replaced `api/verify.ts` with `api/live.ts`: see [live-checks.md](live-checks.md). It uses SerpApi only; leave `IGNAV_KEY` unset (Audit 4 C50).
 
 ## What "all the flights" can and can't mean
 
@@ -37,7 +37,7 @@ None of these were tested against real DC trips tonight: no keys exist yet, and 
 aren't reachable from the machine this was built on. Tests use hand-made samples shaped after each vendor's
 documented examples.
 
-## What `api/verify.ts` does now
+## What `api/verify.ts` did (deleted in Release 2, Audit 4 C48)
 
 Per ticket, the sources are tried in order (`LIVE_ORDER`, default `serpapi,ignav`):
 
@@ -57,7 +57,7 @@ These steps make an account in your name, so they're yours.
 1. Sign up at https://ignav.com/signup and confirm your email. No card is needed for the first 1,000 requests.
    Copy the API key from your account.
 2. In Vercel: project `fare-globe` → Settings → Environment Variables → add `IGNAV_KEY`, tick Production, save,
-   then redeploy. `VERIFY_PASSCODE` must be set too (see [verify-live.md](verify-live.md)).
+   then redeploy. (Historical: Release 2 does not use Ignav. See [live-checks.md](live-checks.md).)
 3. With both SerpApi and Ignav set, SerpApi goes first. To put Ignav first, add `LIVE_ORDER=ignav,serpapi`.
 4. When the 1,000 run out, Ignav answers "free requests used" and the card says the month's checks are used up.
    To keep going for at most $4.50 a month: add a payment method in Ignav and **set its monthly spend limit to

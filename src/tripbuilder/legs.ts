@@ -5,6 +5,7 @@
 // Geo and rejects are imported lazily so a browser bundle that only uses staticLegSource doesn't pull
 // data/geo.json in.
 import { loadFares, type DB } from "../db";
+import { ageDays, isShowable } from "../freshness";
 import type { Fare } from "../types";
 import type { CachedLeg, CityCode, ISODate, LegSource } from "./types";
 
@@ -23,6 +24,7 @@ export function fareToLeg(f: Fare, now: number): CachedLeg {
   if (f.departAt) leg.departAt = f.departAt;
   if (f.durationToMin !== undefined) leg.durationMin = f.durationToMin;
   if (f.link) leg.link = f.link;
+  if (f.fit !== undefined) leg.fit = f.fit;
   return leg;
 }
 
@@ -65,7 +67,7 @@ export type LegFile = CachedLeg[] | { origin: CityCode; months: string[] };
  * Browser: fetches legs/<ORIGIN>.json (path relative to public/api/) for each origin. An origin whose file
  * is missing counts as never pulled (covers() = false), which the engine reports as waiting, not "no flights".
  */
-export async function staticLegSource(fetchJson: (path: string) => Promise<unknown>, origins: CityCode[]): Promise<LegSource> {
+export async function staticLegSource(fetchJson: (path: string) => Promise<unknown>, origins: CityCode[], now: () => number = Date.now): Promise<LegSource> {
   const legs: CachedLeg[] = [];
   const covered: CityCode[] = [];
   await Promise.all([...new Set(origins)].map(async (o) => {
@@ -82,5 +84,8 @@ export async function staticLegSource(fetchJson: (path: string) => Promise<unkno
     } else return;
     covered.push(o);
   }));
-  return memoryLegSource(legs, covered);
+  // A build can be days old by the time you look: over 7 days, or undated, is not a price (Audit 1 2.3 e, Audit 4 C16).
+  const t = now();
+  const shown = legs.filter((l) => isShowable(l.foundAt, t)).map((l) => ({ ...l, seenDaysAgo: ageDays(l.foundAt, t) }));
+  return memoryLegSource(shown, covered);
 }

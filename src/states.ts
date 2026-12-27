@@ -16,6 +16,7 @@
 import cityStatesJson from "../data/us-city-states.json";
 import { HOME_CITIES } from "./config";
 import { betterFare } from "./coverage";
+import { fareOrder } from "./freshness";
 import { weekStart } from "./dates";
 import type { Geo } from "./geo";
 import type { ApiFare } from "./trips";
@@ -66,6 +67,7 @@ export function buildStatesDoc(
   toApi: (f: Fare) => ApiFare,
   head: { generatedAt: string; asOf: string },
   table: Readonly<Record<string, string>> = CITY_STATES,
+  now = Date.parse(head.generatedAt),
 ): StatesDoc {
   const best = new Map<string, Map<string, Fare>>(); // state -> city|week -> cheapest
   for (const f of fares) {
@@ -74,13 +76,13 @@ export function buildStatesDoc(
     const city = geo.city(f.destCity)?.code ?? f.destCity;
     const k = `${city}|${weekStart(f.departDate)}`;
     const m = best.get(st) ?? best.set(st, new Map()).get(st)!;
-    if (betterFare(f, m.get(k))) m.set(k, f);
+    if (betterFare(f, m.get(k), now)) m.set(k, f);
   }
   const states: Record<string, StateEntry> = {};
   let withRoundTrip = 0;
   for (const s of US_STATES) {
     const list = [...(best.get(s.code)?.values() ?? [])].sort(
-      (a, b) => a.priceUsd - b.priceUsd || b.foundAt.localeCompare(a.foundAt) || a.departDate.localeCompare(b.departDate) || a.destCity.localeCompare(b.destCity),
+      (a, b) => fareOrder(a, b, now) || a.departDate.localeCompare(b.departDate) || a.destCity.localeCompare(b.destCity), // C22
     );
     const rows: ApiFare[] = list.map((f) => {
       const { weak: _w, options: _o, ...api } = toApi(f); // the country weak rule and trip options don't apply here

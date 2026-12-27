@@ -5,6 +5,7 @@
 //            https://davidmegginson.github.io/ourairports-data/countries.csv
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
+import { fixPlaces } from "./lib/place-check";
 
 const rawDir = process.argv[2] ?? "spike-output/geo-raw";
 type Coords = { lat: number; lon: number } | null;
@@ -33,6 +34,11 @@ for (const a of airports) {
 function round(n: number) {
   return Math.round(n * 1e4) / 1e4;
 }
+
+// Wrong places (Audit 1, 4.3; Audit 4 C67): the hand-checked overrides, then any other place over 500 km outside
+// its own country falls back to its city's coordinates. What can't fall back is printed; the export names any a fare uses.
+const fixed = fixPlaces(places);
+console.log(`overrides: ${fixed.overridden.join(" ")}; fell back to their city: ${fixed.fellBack.length}; still outside their country: ${fixed.stillWrong.join(" ") || "none"}`);
 
 mkdirSync("data", { recursive: true });
 writeFileSync("data/geo.json", JSON.stringify({ source: "Travelpayouts static data + OurAirports countries.csv", countries, places }));

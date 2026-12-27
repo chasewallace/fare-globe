@@ -10,6 +10,7 @@
 //   2. it is >= 40% above the median of the same-trip best fares of the 5 nearest countries with a fare
 //      (distance between the best fares' destination airports; needs >= 3 neighbours).
 // A single observation alone is not weak. Weak fares are never hidden; the UI shows "limited data".
+import { fareBeats } from "./freshness";
 import commercialJson from "../data/commercial-airports.json";
 import { DOMESTIC_COUNTRIES, HOME_CITIES, WEAK } from "./config";
 import { distanceKm, type Geo } from "./geo";
@@ -39,7 +40,8 @@ export function countryOf(geo: Geo, f: Pick<Fare, "destAirport" | "destCity">): 
 }
 
 /** Cheapest wins; on a tie the fresher observation. */
-export const betterFare = (a: Fare, b: Fare | undefined) => !b || a.priceUsd < b.priceUsd || (a.priceUsd === b.priceUsd && a.foundAt > b.foundAt);
+/** C22: fit first, then fresh first (src/freshness.ts), then cheapest, then newest. */
+export const betterFare = (a: Fare, b: Fare | undefined, now = Date.now()) => fareBeats(a, b, now);
 
 /** International outbound fares from home departing today or later, by destination country. */
 export function outboundByCountry(fares: Fare[], geo: Geo, today: string): Map<string, Fare[]> {
@@ -55,7 +57,7 @@ export function outboundByCountry(fares: Fare[], geo: Geo, today: string): Map<s
 
 const pointOf = (geo: Geo, f: Fare) => (f.destAirport && geo.point(f.destAirport)) || geo.city(f.destCity);
 
-export function countryStatus(byCountry: Map<string, Fare[]>, geo: Geo, history?: Map<string, { day: string; price: number }[]>): Map<string, CountryStatus> {
+export function countryStatus(byCountry: Map<string, Fare[]>, geo: Geo, history?: Map<string, { day: string; price: number }[]>, now = Date.now()): Map<string, CountryStatus> {
   const status = new Map<string, CountryStatus>();
   for (const [cc, list] of byCountry) {
     const s: CountryStatus = {};
@@ -63,7 +65,7 @@ export function countryStatus(byCountry: Map<string, Fare[]>, geo: Geo, history?
       const fares = list.filter((f) => tripOf(f) === trip);
       if (!fares.length) continue;
       let best: Fare | undefined;
-      for (const f of fares) if (betterFare(f, best)) best = f;
+      for (const f of fares) if (betterFare(f, best, now)) best = f;
       const itineraries = new Set(fares.map((f) => `${f.departDate}|${f.returnDate ?? ""}`)).size;
       const searchDays = new Set(fares.map((f) => f.foundAt.slice(0, 10))).size;
       const historyDays = history?.get(historyKey(best!))?.length ?? 0;
