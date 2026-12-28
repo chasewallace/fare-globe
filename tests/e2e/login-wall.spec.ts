@@ -1,5 +1,6 @@
 // Vercel's login over every path, as the real one is (Audit 4, 3.5). gate.spec.ts only fails /api, so it can't see these.
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { extname, join } from "node:path";
@@ -39,6 +40,19 @@ test.afterAll(() => { for (const s of [app, login]) { s.closeAllConnections(); s
 test.beforeEach(() => { delay = 0; session++; });
 test.use({ baseURL: async ({}, use) => use(base) });
 
+// A Home Screen app keeps its storage on disk. Playwright's usual context is ephemeral, and in WebKit an ephemeral
+// context drops what the page itself wrote to Cache Storage when the page reloads (only the service worker's own
+// caches survive). That is exactly the saved snapshot this file tests, so these tests run in a persistent profile.
+const persistent = test.extend({
+  context: async ({ playwright, browserName, launchOptions, viewport, deviceScaleFactor, isMobile, hasTouch, userAgent, baseURL }, use) => {
+    const dir = mkdtempSync(join(tmpdir(), "login-wall-"));
+    const ctx = await playwright[browserName].launchPersistentContext(dir, { ...launchOptions, viewport, deviceScaleFactor, isMobile, hasTouch, userAgent, baseURL });
+    await use(ctx);
+    await ctx.close();
+    rmSync(dir, { recursive: true, force: true });
+  },
+});
+
 const rows = "#sheet-body .rank-list .row", bar = "#signin-bar";
 const label = (page: Page) => page.evaluate(async () => (await fetch("/api/globe.json")).headers.get("x-fare-globe-cache"));
 const savedFiles = (page: Page) => page.evaluate(async () => {
@@ -48,34 +62,14 @@ const savedFiles = (page: Page) => page.evaluate(async () => {
 });
 /** Signed in, whole snapshot saved, opened once more through the service worker. */
 async function installed(page: Page) {
-  const said: string[] = [];
-  page.on("console", (m) => { if (m.text().includes("offline snapshot")) said.push(m.text().slice(0, 300)); });
   await openApp(page, "?_vercel_jwt=1");
-  const early = { cookies: (await page.context().cookies()).map((c) => c.name), label: await label(page) };
-  const waited = await page.evaluate(async () => { await navigator.serviceWorker.ready; let i = 0; for (; i < 200 && !(await caches.match("/__offline/complete")); i++) await new Promise((r) => setTimeout(r, 200)); return i; });
-  const dump = () => page.evaluate(async () => Promise.all((await caches.keys()).filter((k) => k.startsWith("offline-")).map(async (k) => {
-    const c = await caches.open(k), keys = (await c.keys()).map((r) => new URL(r.url).pathname);
-    return { k, total: keys.length, matchComplete: !!(await c.match("/__offline/complete")), matchGlobe: !!(await c.match("/api/globe.json")) };
-  })));
-  const beforeReload = await dump();
-  // Probe: a cache the page writes itself, outside the app's names. Does WebKit keep it across a reload?
-  await page.evaluate(async () => { const c = await caches.open("probe-page"); await c.put("/probe", new Response("1")); });
-  const probe = () => page.evaluate(async () => (await (await caches.open("probe-page")).keys()).length);
-  const probeBefore = await probe();
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; for (let i = 0; i < 200 && !(await caches.match("/__offline/complete")); i++) await new Promise((r) => setTimeout(r, 200)); });
   await openApp(page);
-  const afterReload = await dump();
-  const probeAfter = await probe();
-  const n = await savedFiles(page);
-  if (n < 700) // what the caches hold, for a browser where this fails (WebKit on CI, Dec 27)
-    console.log("[login-wall diag]", JSON.stringify({ probeBefore, probeAfter, said, early, waited, beforeReload, afterReload, n, cookies: (await page.context().cookies()).map((c) => `${c.name}@${c.domain}:${c.sameSite}`), label: await label(page), url: page.url(), caches: await page.evaluate(async () => Promise.all((await caches.keys()).map(async (k) => {
-      const keys = (await (await caches.open(k)).keys()).map((r) => new URL(r.url).pathname);
-      return { k, total: keys.length, api: keys.filter((p) => p.startsWith("/api/")).length, complete: keys.includes("/__offline/complete"), sample: keys.slice(0, 4) };
-    }))) }));
-  return n;
+  return savedFiles(page);
 }
 
 for (const mode of ["302", "401", "403"])
-  test(`login expired (${mode}): the app opens on saved prices, and Sign in works`, async ({ page }) => {
+  persistent(`login expired (${mode}): the app opens on saved prices, and Sign in works`, async ({ page }) => {
     wall = mode;
     const had = await installed(page);
     expect(had).toBeGreaterThan(700);
