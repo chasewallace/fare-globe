@@ -1,5 +1,6 @@
 // Vercel's login over every path, as the real one is (Audit 4, 3.5). gate.spec.ts only fails /api, so it can't see these.
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { extname, join } from "node:path";
@@ -39,6 +40,19 @@ test.afterAll(() => { for (const s of [app, login]) { s.closeAllConnections(); s
 test.beforeEach(() => { delay = 0; session++; });
 test.use({ baseURL: async ({}, use) => use(base) });
 
+// A Home Screen app keeps its storage on disk. Playwright's usual context is ephemeral, and in WebKit an ephemeral
+// context drops what the page itself wrote to Cache Storage when the page reloads (only the service worker's own
+// caches survive). That is exactly the saved snapshot this file tests, so these tests run in a persistent profile.
+const persistent = test.extend({
+  context: async ({ playwright, browserName, launchOptions, viewport, deviceScaleFactor, isMobile, hasTouch, userAgent, baseURL }, use) => {
+    const dir = mkdtempSync(join(tmpdir(), "login-wall-"));
+    const ctx = await playwright[browserName].launchPersistentContext(dir, { ...launchOptions, viewport, deviceScaleFactor, isMobile, hasTouch, userAgent, baseURL });
+    await use(ctx);
+    await ctx.close();
+    rmSync(dir, { recursive: true, force: true });
+  },
+});
+
 const rows = "#sheet-body .rank-list .row", bar = "#signin-bar";
 const label = (page: Page) => page.evaluate(async () => (await fetch("/api/globe.json")).headers.get("x-fare-globe-cache"));
 const savedFiles = (page: Page) => page.evaluate(async () => {
@@ -55,7 +69,7 @@ async function installed(page: Page) {
 }
 
 for (const mode of ["302", "401", "403"])
-  test(`login expired (${mode}): the app opens on saved prices, and Sign in works`, async ({ page }) => {
+  persistent(`login expired (${mode}): the app opens on saved prices, and Sign in works`, async ({ page }) => {
     wall = mode;
     const had = await installed(page);
     expect(had).toBeGreaterThan(700);
@@ -74,7 +88,8 @@ for (const mode of ["302", "401", "403"])
     await expect(page.locator(rows).first()).toBeVisible({ timeout: 30_000 });
     await expect(page.locator(`${bar}:not([hidden])`)).toHaveCount(0);
     expect(new URL(page.url()).search).toBe("");
-    await expect.poll(() => label(page)).toBeNull(); // fresh again
+    // fresh again. The 739-file offline save can hold the network past the worker's 2.5 s wait on a slow box: give it time
+    await expect.poll(() => label(page), { timeout: 30_000 }).toBeNull();
     expect(await savedFiles(page)).toBe(had);
   });
 
