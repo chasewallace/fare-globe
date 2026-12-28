@@ -39,6 +39,9 @@ test.beforeAll(async () => {
 test.afterAll(() => { for (const s of [app, login]) { s.closeAllConnections(); s.close(); } });
 test.beforeEach(() => { delay = 0; session++; });
 test.use({ baseURL: async ({}, use) => use(base) });
+// With the login run out, WebKit fetches the manifest itself, outside the service worker, and Vercel's redirect sends it to
+// the login host. manifest-src 'self' refusing that is the policy working, not a fault, so only that report is expected here.
+test.use({ policyAllow: ["sso-api\\?url=%2Fmanifest\\.webmanifest.*manifest-src", "manifest-src blocked \\S*/manifest\\.webmanifest"] });
 
 // A Home Screen app keeps its storage on disk. Playwright's usual context is ephemeral, and in WebKit an ephemeral
 // context drops what the page itself wrote to Cache Storage when the page reloads (only the service worker's own

@@ -27,6 +27,8 @@ export interface SafeArea {
 export interface Options {
   /** Emulate the home-screen app: display-mode standalone, navigator.standalone and these safe-area insets. */
   standalone: SafeArea | null;
+  /** Policy reports a test expects, as regex sources. Default none: any other report fails the test. */
+  policyAllow: string[];
 }
 
 /**
@@ -75,11 +77,12 @@ const POLICY = /^\[csp\]|Content Security Policy|Refused to (load|execute|apply|
 
 export const test = base.extend<Options>({
   standalone: [null, { option: true }],
-  page: async ({ page, standalone }, use) => {
+  policyAllow: [[], { option: true }],
+  page: async ({ page, standalone, policyAllow }, use) => {
     // Audit 4 P0.12: the suite runs with vercel.json's headers on, and any policy report fails the test.
     const reports: string[] = [];
     page.on("console", (m) => {
-      if (POLICY.test(m.text())) reports.push(m.text());
+      if (POLICY.test(m.text()) && !policyAllow.some((a) => new RegExp(a).test(m.text()))) reports.push(m.text());
     });
     await page.addInitScript(reportPolicy);
     await page.addInitScript(shiftDate, SHIFT);
