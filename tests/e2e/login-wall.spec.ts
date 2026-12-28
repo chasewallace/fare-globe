@@ -58,11 +58,16 @@ async function installed(page: Page) {
     return { k, total: keys.length, matchComplete: !!(await c.match("/__offline/complete")), matchGlobe: !!(await c.match("/api/globe.json")) };
   })));
   const beforeReload = await dump();
+  // Probe: a cache the page writes itself, outside the app's names. Does WebKit keep it across a reload?
+  await page.evaluate(async () => { const c = await caches.open("probe-page"); await c.put("/probe", new Response("1")); });
+  const probe = () => page.evaluate(async () => (await (await caches.open("probe-page")).keys()).length);
+  const probeBefore = await probe();
   await openApp(page);
   const afterReload = await dump();
+  const probeAfter = await probe();
   const n = await savedFiles(page);
   if (n < 700) // what the caches hold, for a browser where this fails (WebKit on CI, Dec 27)
-    console.log("[login-wall diag]", JSON.stringify({ said, early, waited, beforeReload, afterReload, n, cookies: (await page.context().cookies()).map((c) => `${c.name}@${c.domain}:${c.sameSite}`), label: await label(page), url: page.url(), caches: await page.evaluate(async () => Promise.all((await caches.keys()).map(async (k) => {
+    console.log("[login-wall diag]", JSON.stringify({ probeBefore, probeAfter, said, early, waited, beforeReload, afterReload, n, cookies: (await page.context().cookies()).map((c) => `${c.name}@${c.domain}:${c.sameSite}`), label: await label(page), url: page.url(), caches: await page.evaluate(async () => Promise.all((await caches.keys()).map(async (k) => {
       const keys = (await (await caches.open(k)).keys()).map((r) => new URL(r.url).pathname);
       return { k, total: keys.length, api: keys.filter((p) => p.startsWith("/api/")).length, complete: keys.includes("/__offline/complete"), sample: keys.slice(0, 4) };
     }))) }));
