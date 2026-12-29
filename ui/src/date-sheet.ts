@@ -13,19 +13,34 @@ import type { DateFilter, Flex } from "./dates";
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
+const DAY = 86_400_000;
+const addDays = (iso: string, n: number) => new Date(Date.parse(iso + "T00:00:00Z") + n * DAY).toISOString().slice(0, 10);
+const daysBetween = (a: string, b: string) => Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / DAY);
+
 /**
- * The Dates tab's filter after one of its date fields changes. Picking Depart keeps a later Return and
- * clamps an earlier one to the Depart day; a Return before Depart is clamped to Depart too.
+ * The Dates tab's filter after one of its date fields changes (Audit 1, 5.4; Audit 3, 3.4; C113):
+ * - Return on the Depart day is a same-day trip, and is kept.
+ * - Depart moved past Return keeps the number of nights and moves Return along.
+ * - A Return before Depart is refused (undefined: nothing changes; returnProblem() says why).
+ * - A Return with no Depart changes nothing (the field is greyed out until Depart is set).
  */
 export function nextTabDates(cur: DateFilter | null, key: "d" | "r", raw: string, flex: Flex): DateFilter | null | undefined {
   const v = ISO_DAY.test(raw) ? raw : null;
   if (key === "d") {
     if (!v) return null;
-    const r = cur?.r ? (cur.r < v ? v : cur.r) : null;
+    let r = cur?.r ?? null;
+    if (r && cur && r < v) r = addDays(v, Math.max(0, daysBetween(cur.d, r)));
     return { d: v, r, flex };
   }
-  if (!cur) return undefined; // a Return with no Depart: nothing to change
-  return { ...cur, r: v ? (v < cur.d ? cur.d : v) : null };
+  if (!cur) return undefined;
+  if (v && v < cur.d) return undefined;
+  return { ...cur, r: v };
+}
+/** Why a Return was refused, for a toast; "" when it wasn't. */
+export function returnProblem(cur: DateFilter | null, raw: string): string {
+  if (!ISO_DAY.test(raw)) return "";
+  if (!cur) return "Pick Depart first";
+  return raw < cur.d ? "Return can't be before Depart" : "";
 }
 
 /**
@@ -96,6 +111,11 @@ export function syncDateSheet(live: HTMLElement, fresh: HTMLElement): void {
 }
 
 function syncField(have: HTMLInputElement, haveLabel: Element, want: HTMLInputElement, wantLabel: Element) {
+  have.disabled = want.disabled;
+  haveLabel.classList.toggle("off", wantLabel.classList.contains("off"));
+  const x = wantLabel.querySelector(".df-x"), hx = haveLabel.querySelector(".df-x");
+  if (x && !hx) haveLabel.append(x.cloneNode(true));
+  else if (!x && hx) hx.remove();
   for (const a of ["min", "max"] as const) {
     const v = want.getAttribute(a);
     if (v == null) have.removeAttribute(a);
@@ -125,7 +145,19 @@ export function commitReturn(ret: HTMLInputElement): void {
   delete ret.dataset.primed;
 }
 
-/** The picker closed. If nothing was picked, the Depart day it was holding goes away again. */
+/**
+ * The picker closed (Audit 1, 5.4): what the field shows is the answer. iOS sends no `change` when you pick the
+ * day the field already holds, so picking the Depart day looks exactly like closing the picker: keep it. Returns
+ * the day to commit, or null when the field wasn't primed. The picker's own Reset empties it and sends `change`.
+ */
+export function settleReturn(ret: HTMLInputElement): string | null {
+  const held = ret.dataset.primed;
+  if (!held) return null;
+  delete ret.dataset.primed;
+  return ret.value === held ? held : null;
+}
+
+/** The picker closed. If nothing was picked, the Depart day it was holding goes away again. (Before Audit 1, 5.4.) */
 export function unprimeReturn(ret: HTMLInputElement): void {
   const held = ret.dataset.primed;
   if (!held) return;

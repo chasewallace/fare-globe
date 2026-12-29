@@ -1,4 +1,5 @@
 // Formatting helpers. Pure functions (unit-tested in format.test.ts).
+import { fareGoogleUrl, segmentsUrl } from "../../src/gflights";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const MONTHS_LONG = [
@@ -174,27 +175,29 @@ export function bestMonthsText(months: number[]): string {
     .join(" · ");
 }
 
-/** Google Flights search link built from a fare (used when the backend gives no deep link). */
+const GF = /^https:\/\/www\.google\.com\/travel\/flights/;
+
+/**
+ * Google Flights for a fare (C59). The export's own `trip.googleFlightsUrl` wins when it is Google's; otherwise the
+ * one builder in src/gflights.ts writes Google's `?tfs=` link with the airports the ticket really flies (the old
+ * `?q=` link searched the wrong airports on 440 of 998 round trips). `?q=` is only the builder's own fallback.
+ */
 export function googleFlightsLink(f: {
   originAirport: string;
   destAirport: string;
   depart: string;
   return: string | null;
+  link?: string | null;
+  trip?: { googleFlightsUrl?: string };
 }): string {
-  const q = f.return
-    ? `Flights from ${f.originAirport} to ${f.destAirport} on ${f.depart} through ${f.return}`
-    : `One way flights from ${f.originAirport} to ${f.destAirport} on ${f.depart}`;
-  return `https://www.google.com/travel/flights?q=${encodeURIComponent(q)}`;
+  const u = f.trip?.googleFlightsUrl;
+  return u && GF.test(u) ? u : fareGoogleUrl(f);
 }
 
 /** Google Flights multi-city search for a ticket made of several one-way legs. */
 export function googleFlightsMultiCity(legs: { originAirport: string; destAirport: string; depart: string }[]): string {
-  const parts = legs.map((l) => `${l.originAirport} to ${l.destAirport} on ${l.depart}`);
-  const q = `Multi-city flights ${parts.join(", ")}`;
-  return `https://www.google.com/travel/flights?q=${encodeURIComponent(q)}`;
+  return segmentsUrl(legs.map((l) => ({ from: l.originAirport, to: l.destAirport, date: l.depart })));
 }
-
-const GF = /^https:\/\/www\.google\.com\/travel\/flights/;
 
 /**
  * Which site the primary "Check live" button opens (docs/antipode-v1.md). Aviasales carries the exact

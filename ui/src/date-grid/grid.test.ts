@@ -5,6 +5,7 @@ import { cheapestMatches, type DateFilter, type DatesFile } from "../dates";
 import { cellsFromFile, gridDatesFile, gridSectionHtml, loadGrid, onGridAction, resetGridCache, type GridFile } from "./index";
 import { buildGridModel, cellAt, cleanCells, heatTier, seenDaysAgo, stepMonth, type GridCellData } from "./model";
 import { gridHtml } from "./view";
+import { decodeTfs } from "../../../test/helpers/tfs";
 
 const NOW = Date.parse("2026-12-13T14:00:00Z");
 const cell = (depart: string, ret: string, price: number, seenAt = "2026-12-08", label?: string): GridCellData => ({ depart, return: ret, price, seenAt, label });
@@ -165,7 +166,7 @@ describe("country grid (loading, taps, date filter bridge)", () => {
     const got = cheapestMatches([gridDatesFile(NOW)], { d: "2027-03-10", r: "2027-03-20", flex: 0 }, "2026-12-13").get("PT");
     expect(got?.kind).toBe("two-one-ways");
     expect(got?.pieces?.map((p) => p.price)).toEqual([280, 300]);
-    expect(got?.deepLink).toContain("Multi-city");
+    expect(decodeTfs(got!.deepLink!).kind).toBe(3); // multi-city: one search, both real tickets
   });
 });
 

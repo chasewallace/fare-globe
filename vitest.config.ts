@@ -3,7 +3,8 @@ import { defineConfig } from "vitest/config";
 // Separate from vite.config.ts (whose root is ui/) so backend tests in test/ keep running.
 export default defineConfig({
   test: {
-    include: ["test/**/*.test.ts", "ui/src/**/*.test.ts"],
+    include: ["test/**/*.test.ts", "ui/src/**/*.test.ts", "tests/unit/**/*.test.ts"],
+    setupFiles: ["test/clock.setup.ts"],
     // The export and acceptance tests build a whole snapshot and take ~2 s alone; under load (a slow
     // runner, parallel branches) they passed 5 s. A timeout is not a test result, so give them room.
     testTimeout: 20_000,

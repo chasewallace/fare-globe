@@ -11,7 +11,7 @@ test.describe("bottom sheet", () => {
     expect(await globeZone(page)).toBeGreaterThanOrEqual(MIN_GLOBE_ZONE);
   });
 
-  test("drags to full, scrolls there, and drags back to half and collapsed", async ({ page }) => {
+  test("drags to full, scrolls there, and drags back to half and the dock", async ({ page }) => {
     await openApp(page);
     await sheetSettled(page);
     const vh = page.viewportSize()!.height;
@@ -51,9 +51,9 @@ test.describe("bottom sheet", () => {
     await expect(body).toHaveCSS("overflow-y", "hidden");
 
     await dragSheet(page, vh * 0.4);
-    await expect(page.locator("#sheet")).toHaveAttribute("data-detent", "collapsed");
+    await expect(page.locator("#sheet")).toHaveAttribute("data-detent", "dock");
     const sheet = await box(page, "#sheet");
-    expect(vh - sheet.top).toBeLessThan(160); // collapsed peek, not more
+    expect(vh - sheet.top).toBeLessThan(220); // the dock: 174 plus the home bar (A2 4.3, C91), not more
   });
 
   test("a country card leaves the country visible on the globe", async ({ page }) => {
@@ -89,7 +89,7 @@ test.describe("bottom sheet", () => {
     await page.locator("#sheet-body .rank-list .row").first().tap();
     await expect(page.locator("body")).toHaveClass(/card-open/);
     await sheetSettled(page);
-    // Card half height may differ from home; it must still be the half detent, not full or collapsed.
+    // Card half height may differ from home; it must still be the half detent, not full or the dock.
     await expect(page.locator("#sheet")).toHaveAttribute("data-detent", "half");
     expect(Math.abs((await box(page, "#sheet")).top - before)).toBeLessThan(page.viewportSize()!.height * 0.4);
   });

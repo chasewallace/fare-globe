@@ -4,6 +4,7 @@ import type { DatesFile } from "./dates";
 import type { Fare } from "./types";
 import { FLAGS, homeHtml, rowHtml } from "./views";
 import { activeMonth, countriesInMonth, liveSearchUrl, monthChipsHtml, monthFilter, monthLabel, rowLiveHtml, upcomingMonths } from "./when";
+import { decodeTfs } from "../../test/helpers/tfs";
 
 const fare = (over: Partial<Fare> = {}): Fare =>
   ({
@@ -67,14 +68,12 @@ describe("month chips", () => {
 describe("live check", () => {
   it("a round trip opens the same airports and dates on Google Flights", () => {
     const url = liveSearchUrl(fare())!;
-    expect(url.startsWith("https://www.google.com/travel/flights?q=")).toBe(true);
-    const q = decodeURIComponent(url.split("q=")[1]);
-    expect(q).toBe("Flights from IAD to LIS on 2027-02-03 through 2027-02-12");
+    expect(url.startsWith("https://www.google.com/travel/flights/search?tfs=")).toBe(true);
+    expect(decodeTfs(url)).toEqual({ kind: 1, legs: [{ date: "2027-02-03", from: ["IAD"], to: ["LIS"] }, { date: "2027-02-12", from: ["LIS"], to: ["IAD"] }] });
   });
 
   it("2 tickets open one multi-city search with both tickets' dates", () => {
-    const q = decodeURIComponent(liveSearchUrl(twoTickets)!.split("q=")[1]);
-    expect(q).toBe("Multi-city flights IAD to LIS on 2027-02-03, LIS to DCA on 2027-02-12");
+    expect(decodeTfs(liveSearchUrl(twoTickets)!)).toEqual({ kind: 3, legs: [{ date: "2027-02-03", from: ["IAD"], to: ["LIS"] }, { date: "2027-02-12", from: ["LIS"], to: ["DCA"] }] });
   });
 
   it("no link without a way home (never a one-way search)", () => {
@@ -105,14 +104,12 @@ describe("flags", () => {
     expect(html).not.toContain("row-age");
   });
 
-  it("liveCheck adds the age and the live link to every row", () => {
+  it("every row carries its price's age; the outside Check live link is gone (A1 2.6, C57)", () => {
     FLAGS.liveCheck = true;
     const html = rowHtml(fare(), 1);
-    expect(html).toContain('<li class="has-live">');
-    expect(html).toContain("seen 2 days ago");
-    expect(html).toContain('class="row-live"');
-    // the link follows the row's button, not inside it
-    expect(html.indexOf("</button>")).toBeLessThan(html.indexOf("row-live"));
+    expect(html).toContain("Cached · 2 days ago");
+    expect(html).not.toContain('class="row-live"');
+    expect(html).not.toContain("Check live");
   });
 
   it("monthPicker adds the chips to the Anywhere list only", () => {

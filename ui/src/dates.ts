@@ -11,6 +11,7 @@
 // Rows without a return date (older snapshots' one-way rows) are never a trip and never match.
 // Lives in the URL (?d=2027-01-12&r=2027-01-19&flex=3) so it survives a PWA restart. No d = no filter, and
 // everything works as before.
+import { byFitThenFresh } from "../../src/freshness";
 import { shownFor } from "./shown";
 import type { Fare, GlobeResponse, TripKind } from "./types";
 import { etDay } from "./et-day";
@@ -123,7 +124,7 @@ export function monthsFor(f: DateFilter): string[] {
 export type RowKeep = (row: Pick<DateRow, "depart" | "return" | "price">) => boolean;
 
 /** Cheapest matching complete trip per country (f null = any dates), among the rows `keep` lets through. */
-export function cheapestMatches(files: (DatesFile | null)[], f: DateFilter | null, today: string = etDay(), keep: RowKeep = () => true): Map<string, DateRow> {
+export function cheapestMatches(files: (DatesFile | null)[], f: DateFilter | null, today: string = etDay(), keep: RowKeep = () => true, now: number = Date.now()): Map<string, DateRow> {
   const out = new Map<string, DateRow>();
   for (const file of files) {
     if (!file) continue;
@@ -131,7 +132,7 @@ export function cheapestMatches(files: (DatesFile | null)[], f: DateFilter | nul
       for (const row of rows) {
         if (row.type === "ow" || !row.return || row.depart <= today || (f && !matches(row, f)) || !keep(row)) continue; // a trip that has left isn't a price
         const cur = out.get(cc);
-        if (!cur || row.price < cur.price) out.set(cc, row);
+        if (!cur || byFitThenFresh(row, cur, now) < 0) out.set(cc, row); // C22: fit, then fresh first, then price
       }
     }
   }

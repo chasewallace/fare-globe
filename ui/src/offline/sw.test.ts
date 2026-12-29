@@ -13,11 +13,12 @@ const template = readFileSync(fileURLToPath(new URL("../../sw-template.js", impo
 function boot() {
   const caches = new FakeCaches();
   const handlers: Record<string, (e: unknown) => void> = {};
-  const net = { online: true, served: new Map<string, { body: unknown; date: string }>(), seen: [] as string[] };
+  const net = { online: true, wall: false, served: new Map<string, { body: unknown; date: string }>(), seen: [] as string[] };
   const fetch = async (r: RequestInfo | URL) => {
     const url = new URL(typeof r === "string" ? r : r instanceof URL ? r.href : r.url, ORIGIN);
     net.seen.push(url.pathname);
     if (!net.online) throw new TypeError("Failed to fetch");
+    if (net.wall) return Object.defineProperties(new Response(null), { type: { value: "opaqueredirect" }, status: { value: 0 }, ok: { value: false } }); // Vercel's login
     const hit = net.served.get(url.pathname);
     if (!hit) return new Response("not found", { status: 404 });
     return new Response(JSON.stringify(hit.body), { headers: { "content-type": "application/json", date: hit.date } });
@@ -30,10 +31,11 @@ function boot() {
   };
   caches.fetcher = (u) => fetch(u);
   const src = template.replace("__PRECACHE__", JSON.stringify(["/", "/assets/app.js"])).replace("__VERSION__", '"t1"');
-  vm.runInNewContext(src, { self, caches, fetch, Response, Headers, URL, Date, Promise, JSON });
+  vm.runInNewContext(src, { self, caches, fetch, Request, Response, Headers, URL, Date, Promise, JSON, setTimeout });
 
   async function request(path: string, init: { mode?: string; headers?: Record<string, string> } = {}) {
-    const request = { method: "GET", url: ORIGIN + path, headers: new Headers(init.headers), mode: init.mode ?? "cors" };
+    const request = new Request(ORIGIN + path, { headers: init.headers });
+    Object.defineProperty(request, "mode", { value: init.mode ?? "cors" }); // "navigate" can't be set by hand
     let responded: Promise<Response> | undefined;
     const later: Promise<unknown>[] = [];
     handlers.fetch({ request, respondWith: (p: Promise<Response>) => (responded = p), waitUntil: (p: Promise<unknown>) => later.push(p) });
@@ -57,6 +59,24 @@ const snapshot = (generatedAt: string): SnapshotIndex => ({
 });
 
 describe("service worker, offline", () => {
+  it("signed out: saved prices, labelled, and nothing saved is overwritten", async () => {
+    const sw = boot();
+    sw.net.served.set("/", { body: "<html>", date: "Sun, 13 Dec 2026 14:00:00 GMT" });
+    sw.net.served.set("/assets/app.js", { body: "js", date: "Sun, 13 Dec 2026 14:00:00 GMT" });
+    sw.net.served.set("/api/globe.json", { body: { good: 1 }, date: "Sun, 13 Dec 2026 14:00:00 GMT" });
+    await sw.install();
+    await sw.request("/api/globe.json");
+    sw.net.wall = true;
+    const saved = (await sw.request("/api/globe.json")) as Response;
+    expect([saved.status, saved.headers.get("x-fare-globe-cache"), await saved.json()]).toEqual([200, "signed-out", { good: 1 }]);
+    const never = (await sw.request("/api/country/PT.json")) as Response;
+    expect([never.status, await never.json()]).toEqual([401, { status: "signed-out" }]);
+    expect(await ((await sw.request("/", { mode: "navigate" })) as Response).json()).toBe("<html>"); // the app, not the login page
+    expect(await sw.request("/?signin=1", { mode: "navigate" })).toBe("passthrough"); // this one has to reach Vercel
+    sw.net.wall = false;
+    sw.net.online = false;
+    expect(((await sw.request("/api/globe.json")) as Response).headers.get("x-fare-globe-cache")).toBe("hit"); // the good copy is still there
+  });
   it("opens the app and the saved snapshot with no network", async () => {
     const sw = boot();
     sw.net.served.set("/", { body: "<html>", date: "Sun, 13 Dec 2026 14:00:00 GMT" });

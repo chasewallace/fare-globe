@@ -25,6 +25,12 @@ export interface Fare {
   market: string;
   seenDaysAgo: number;
   stale: boolean;
+  /** When someone saw the price (ISO). A trip takes its oldest ticket's. Release 2 contract (Audit 4, 5.3). */
+  seenAt?: string;
+  /** C22: 0 a trip you'd take, 1 times unknown, 2 long or 2+ stops */
+  fit?: 0 | 1 | 2;
+  /** Airports you change by road, one list per direction: [[["LHR","STN"]], []]. Absent when there are none */
+  changes?: [string, string][][];
 
   // optional additions
   options?: Option[]; // /api/country city rows: round trip vs 2 tickets, when both are priced

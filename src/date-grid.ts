@@ -16,6 +16,7 @@
 //
 // Why a new file: dates/YYYY-MM.json keeps only the cheapest fare per departure week per trip type, about one
 // round trip a week per country, which is too thin for a day-by-day depart x return grid.
+import { byFitThenFresh } from "./freshness";
 import { COMPLETE_TRIPS, DOMESTIC_COUNTRIES, HOME_CITIES, STAY_DAYS } from "./config";
 import type { Geo } from "./geo";
 import { arrivalDate, daysBetween, type LegIndex } from "./join";
@@ -76,7 +77,10 @@ interface Cell {
   fares: Fare[];
 }
 
-const better = (a: Cell, b: Cell | undefined) => !b || a.total < b.total || (a.total === b.total && a.seen > b.seen);
+const fitOfCell = (c: Cell) => Math.max(...c.fares.map((f) => f.fit ?? 1)) as 0 | 1 | 2;
+/** C22: fit, then fresh first (the cell's age is its oldest piece's), then cheapest. */
+const better = (a: Cell, b: Cell | undefined, now: number) =>
+  !b || byFitThenFresh({ price: a.total, seenAt: a.oldest, fit: fitOfCell(a) }, { price: b.total, seenAt: b.oldest, fit: fitOfCell(b) }, now) < 0;
 const code = (airport: string | undefined, city: string) => airport ?? city;
 const stayOk = (o: Fare, i: Fare) => {
   const stay = daysBetween(arrivalDate(o), i.departDate);
@@ -89,12 +93,13 @@ const stayOk = (o: Fare, i: Fare) => {
  */
 export function buildGridFiles(byCountry: Map<string, Fare[]>, geo: Geo, generatedAt: string, idx?: LegIndex): Map<string, GridFile> {
   const out = new Map<string, GridFile>();
+  const now = Date.parse(generatedAt);
   for (const [cc, fares] of [...byCountry].sort(([a], [b]) => a.localeCompare(b))) {
     if (DOMESTIC_COUNTRIES.has(cc)) continue;
     const best = new Map<string, Cell>();
     const offer = (c: Cell) => {
       const k = `${c.depart}|${c.ret}`;
-      if (better(c, best.get(k))) best.set(k, c);
+      if (better(c, best.get(k), now)) best.set(k, c);
     };
     const owCities = new Set<string>();
     for (const f of fares) {

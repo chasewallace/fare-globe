@@ -31,3 +31,24 @@
   background: currentColor;
   vertical-align: 1px;
 }
+
+/* The login banner (session.ts). Under the top bar, above the globe, 44pt tall. */
+#signin-bar {
+  position: fixed;
+  z-index: 60;
+  left: 12px;
+  right: 12px;
+  top: calc(max(env(safe-area-inset-top, 0px), 20px) + 54px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 6px 0 14px;
+  border-radius: 12px;
+  background: var(--surface, #0e1117);
+  color: var(--text, #fff);
+  font: 600 13px/18px var(--font-ui, -apple-system, sans-serif);
+}
+#signin-bar[hidden] { display: none; }
+#signin-bar button { min-height: 44px; padding: 0 12px; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; }

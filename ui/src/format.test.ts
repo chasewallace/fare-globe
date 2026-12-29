@@ -18,6 +18,7 @@ import {
   seenTag,
   seenText,
 } from "./format";
+import { decodeTfs } from "../../test/helpers/tfs";
 
 const NOW = Date.parse("2026-12-13T12:00:00Z");
 
@@ -90,8 +91,7 @@ describe("links", () => {
   const leg = { originAirport: "IAD", destAirport: "EZE", depart: "2027-03-06", return: "2027-03-17" };
   it("builds a Google Flights search for the exact route and dates", () => {
     const u = googleFlightsLink(leg);
-    expect(u.startsWith("https://www.google.com/travel/flights?q=")).toBe(true);
-    expect(decodeURIComponent(u)).toContain("IAD to EZE on 2027-03-06 through 2027-03-17");
+    expect(decodeTfs(u)).toEqual({ kind: 1, legs: [{ date: "2027-03-06", from: ["IAD"], to: ["EZE"] }, { date: "2027-03-17", from: ["EZE"], to: ["IAD"] }] });
   });
   it("uses a multi-city search for options made of several tickets", () => {
     const u = optionCheckLiveUrl({
@@ -102,7 +102,7 @@ describe("links", () => {
         { originAirport: "SCL", destAirport: "IAD", depart: "2027-03-17", return: null },
       ],
     });
-    expect(decodeURIComponent(u!)).toContain("Multi-city");
+    expect(decodeTfs(u!).kind).toBe(3);
   });
   it("ignores a backend URL that is not Google Flights", () => {
     const u = optionCheckLiveUrl({ structure: "round-trip", googleFlightsUrl: "https://evil.example/x", legs: [leg] });

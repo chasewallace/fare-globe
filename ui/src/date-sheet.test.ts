@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from "vitest";
-import { commitReturn, nextTabDates, primeReturn, renderKeepingDateSheet, unprimeReturn } from "./date-sheet";
+import { commitReturn, nextTabDates, returnProblem, settleReturn, primeReturn, renderKeepingDateSheet, unprimeReturn } from "./date-sheet";
 import type { DateFilter, Flex } from "./dates";
 import { dateSheet } from "./views";
 
@@ -51,14 +51,14 @@ describe("Dates tab on iPhone: the native date fields stay mounted", () => {
     expect(document.activeElement).toBe(r0);
   });
 
-  it("updates Return's value in place when it is clamped to Depart", () => {
+  it("updates Return's value in place when Depart moves past it (nights kept, A3 3.4)", () => {
     const body = mount({ d: "2027-03-20", r: "2027-03-24", flex: 3 });
     const r0 = field(body, "r")!;
     expect(r0.value).toBe("2027-03-24");
     const next = nextTabDates({ d: "2027-03-20", r: "2027-03-24", flex: 3 }, "d", "2027-03-26", 3)!;
     renderKeepingDateSheet(body, page(next, 3));
     expect(field(body, "r")).toBe(r0);
-    expect(r0.value).toBe("2027-03-26");
+    expect(r0.value).toBe("2027-03-30");
     expect(r0.getAttribute("min")).toBe("2027-03-26");
   });
 
@@ -126,16 +126,31 @@ describe("Return opens on the Depart month", () => {
 });
 
 describe("nextTabDates", () => {
-  it("Depart keeps a later Return and clamps an earlier one to Depart", () => {
+  it("Depart keeps a later Return, and moving Depart past Return keeps the nights (A3 3.4)", () => {
     expect(nextTabDates({ d: "2027-03-01", r: "2027-03-30", flex: 3 }, "d", "2027-03-26", 3)).toEqual({ d: "2027-03-26", r: "2027-03-30", flex: 3 });
-    expect(nextTabDates({ d: "2027-03-01", r: "2027-03-05", flex: 0 }, "d", "2027-03-26", 0)).toEqual({ d: "2027-03-26", r: "2027-03-26", flex: 0 });
+    expect(nextTabDates({ d: "2027-03-01", r: "2027-03-05", flex: 0 }, "d", "2027-03-26", 0)).toEqual({ d: "2027-03-26", r: "2027-03-30", flex: 0 });
     expect(nextTabDates(null, "d", "2027-03-26", 3)).toEqual({ d: "2027-03-26", r: null, flex: 3 });
     expect(nextTabDates({ d: "2027-03-01", r: null, flex: 3 }, "d", "", 3)).toBeNull(); // cleared
   });
-  it("Return before Depart is clamped; a cleared Return is null; no Depart changes nothing", () => {
-    expect(nextTabDates({ d: "2027-03-26", r: null, flex: 3 }, "r", "2027-03-20", 3)).toEqual({ d: "2027-03-26", r: "2027-03-26", flex: 3 });
+  it("Return before Depart is refused; same-day is kept; a cleared Return is null; no Depart changes nothing", () => {
+    expect(nextTabDates({ d: "2027-03-26", r: null, flex: 3 }, "r", "2027-03-20", 3)).toBeUndefined();
+    expect(returnProblem({ d: "2027-03-26", r: null, flex: 3 }, "2027-03-20")).toBe("Return can't be before Depart");
+    expect(nextTabDates({ d: "2027-03-26", r: null, flex: 3 }, "r", "2027-03-26", 3)).toEqual({ d: "2027-03-26", r: "2027-03-26", flex: 3 });
     expect(nextTabDates({ d: "2027-03-26", r: null, flex: 3 }, "r", "2027-03-30", 3)).toEqual({ d: "2027-03-26", r: "2027-03-30", flex: 3 });
     expect(nextTabDates({ d: "2027-03-26", r: "2027-03-30", flex: 3 }, "r", "", 3)).toEqual({ d: "2027-03-26", r: null, flex: 3 });
     expect(nextTabDates(null, "r", "2027-03-30", 3)).toBeUndefined();
+  });
+});
+
+describe("settleReturn (Audit 1, 5.4)", () => {
+  it("what the field shows when it closes is the answer", () => {
+    const f = document.createElement("input");
+    f.dataset.date = "r";
+    primeReturn(f, "2027-03-26");
+    expect(settleReturn(f)).toBe("2027-03-26"); // picked the Depart day: iOS sent no change, keep it
+    expect(settleReturn(f)).toBeNull(); // not primed any more
+    primeReturn(f, "2027-03-26");
+    f.value = "";
+    expect(settleReturn(f)).toBeNull(); // Reset
   });
 });

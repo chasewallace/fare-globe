@@ -55,6 +55,18 @@ describe("saving the snapshot", () => {
     expect([...rt.store.keys()]).toEqual(["/generated/textures/standard-2048.jpg"]);
   });
 
+  it.each([
+    ["a login page", () => new Response("<h1>Log in</h1>", { headers: { "content-type": "text/html" } })],
+    ["half a file", () => new Response('{"url":"/api/co', { headers: { "content-type": "application/json" } })],
+  ])("never trades a good copy for one with %s in it", async (_, broken) => {
+    const c = new FakeCaches();
+    await saveSnapshot(c.api, server(idx("2026-12-13T13:00:00Z")).doFetch);
+    const next = server(idx("2026-12-14T13:00:00Z"));
+    const r = await saveSnapshot(c.api, async (url, init) => (url === "/api/country/C3.json" ? broken() : next.doFetch(url, init)));
+    expect(r).toMatchObject({ status: "incomplete", failed: 1 });
+    expect(await c.map.get(cacheNameFor("2026-12-13T13:00:00Z"))!.match(COMPLETE_MARKER)).toBeTruthy();
+  });
+
   it("gives up quietly with no index (offline, or a build without a snapshot)", async () => {
     const c = new FakeCaches();
     const r = await saveSnapshot(c.api, async () => {

@@ -42,9 +42,14 @@ describe("pairing one-ways into a trip home", () => {
     expect(daysBetween(arrivalDate(p![0]), p![1].departDate)).toBe(21);
   });
 
-  it("uses departAt + duration for the arrival date (overnight flight lands next day)", () => {
-    expect(arrivalDate(out("2027-01-10", 300, { departAt: "2027-01-10T22:00:00-05:00", durationToMin: 600 }))).toBe("2027-01-11");
-    expect(arrivalDate(out("2027-01-10", 300, { departAt: "2027-01-10T06:00:00-05:00", durationToMin: 120 }))).toBe("2027-01-10");
+  // Audit 4 C66 (A1 4.4): departAt + duration_to was wrong on 782 of 1,733 fares, because duration_to leaves out layovers.
+  it("reads the landing day from the link; without one it leaves room, never less", () => {
+    const sec = (iso: string) => Date.parse(iso + "Z") / 1000;
+    const link = (dep: string, arr: string) => `/search/X?t=TP${sec(dep)}${sec(arr)}000600IADLIS_x`;
+    expect(arrivalDate(out("2027-01-10", 300, { link: link("2027-01-10T22:00", "2027-01-11T10:00") }))).toBe("2027-01-11");
+    expect(arrivalDate(out("2027-01-10", 300, { link: link("2027-01-10T06:00", "2027-01-10T20:00") }))).toBe("2027-01-10");
+    expect(arrivalDate(out("2027-01-10", 300, { departAt: "2027-01-10T06:00:00-05:00", durationToMin: 120, stops: 0 }))).toBe("2027-01-11");
+    expect(arrivalDate(out("2027-01-10", 300, { departAt: "2027-01-10T06:00:00-05:00", durationToMin: 120, stops: 1 }))).toBe("2027-01-12");
   });
 
   it("picks the cheapest valid pair, not the cheapest legs", () => {

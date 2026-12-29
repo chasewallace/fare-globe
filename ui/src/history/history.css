@@ -34,10 +34,10 @@
   color: var(--l2);
 }
 .ph-verdict.low {
-  color: #30d158;
+  color: var(--low);
 }
 .ph-verdict.high {
-  color: #ff9f0a;
+  color: var(--error);
 }
 .ph-sub {
   font-size: 12px;

@@ -31,7 +31,7 @@ test.describe("home-screen app", () => {
   test("layout clears the notch and the home indicator", async ({ page, standalone }) => {
     const inset = insets(standalone);
     await openApp(page);
-    const header = await box(page, ".top h1");
+    const header = await box(page, ".topbar"); // Release 2: the visible top bar (the h1 is for screen readers only)
     expect(header.top).toBeGreaterThanOrEqual(Math.max(inset.top, 20));
     const buttons = await box(page, ".map-buttons");
     expect(buttons.top).toBeGreaterThanOrEqual(Math.max(inset.top, 20));

@@ -1,0 +1,652 @@
+/* Release 2 screens (Audit 4 P0.14 to P0.19): top bar, dock, fare sheet, price ages, live checks, trains, layers.
+   Colours from tokens.css only. Every control has a 44 pt hit area; main buttons are 48 (C107, C108). */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+#globe :focus-visible,
+.top :focus-visible,
+.map-buttons :focus-visible {
+  outline-color: var(--focus-ring-chrome);
+}
+.price,
+.code,
+.time,
+.duration,
+.fs-price,
+.hero-price {
+  font-family: var(--font-data);
+}
+
+/* ---- top bar (A2 4.4): 38 tall, 8 under --safe-top, no second row ---- */
+.top {
+  top: calc(var(--safe-top) + 8px);
+  left: max(12px, env(safe-area-inset-left));
+  right: calc(max(12px, env(safe-area-inset-right)) + 52px);
+  pointer-events: none;
+}
+.topbar {
+  display: flex;
+  gap: 6px;
+  height: 38px;
+  pointer-events: auto;
+}
+.topbar-cell {
+  position: relative;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 10px;
+  color: var(--text-on-chrome);
+  background: var(--chrome);
+  box-shadow: inset 0 0 0 1px var(--chrome-line);
+  font: 700 11px/14px var(--font-data);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.topbar-cell::before {
+  content: "";
+  position: absolute;
+  inset: -3px 0; /* 44 pt hit area */
+}
+.top-trip:empty,
+.top-trip[hidden] {
+  display: none;
+}
+.topbar-cell:active {
+  opacity: 0.85;
+}
+.top-menu {
+  margin-top: 8px;
+  width: 220px;
+  padding: 6px;
+  border-radius: 16px;
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--hairline), var(--shadow-dock);
+  pointer-events: auto;
+}
+.top-menu[hidden] {
+  display: none;
+}
+.map-buttons {
+  top: calc(var(--safe-top) + 4px);
+}
+.layers-pop {
+  top: calc(var(--safe-top) + 56px);
+  width: 280px;
+  max-height: calc(100dvh - var(--safe-top) - 72px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* No WebGL (C88): the list opens at full and says why the globe is missing. */
+.no-globe-note {
+  display: none;
+}
+body.no-globe .no-globe-note {
+  display: block;
+  position: fixed;
+  top: calc(var(--safe-top) + 54px);
+  left: 16px;
+  right: 16px;
+  margin: 0;
+  color: var(--text-on-chrome-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* ---- the dock (A2 4.4): search, chips, then the list ---- */
+.dock-search {
+  flex: none;
+  margin: 0 16px 8px;
+}
+.dock-search input {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-control);
+  color: var(--text);
+  background: var(--surface-inset);
+  font: 400 16px/20px var(--font-ui); /* C96: 16, or iOS zooms the page */
+  -webkit-appearance: none;
+  appearance: none;
+}
+.dock-search input::placeholder {
+  color: var(--text-tertiary);
+}
+body.card-open .dock-search {
+  display: none;
+}
+.dock-chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 2px -20px 6px;
+  padding: 7px 20px;
+  touch-action: pan-x;
+}
+.dock-chips::-webkit-scrollbar {
+  display: none;
+}
+.dchip {
+  position: relative;
+  flex: none;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 15px;
+  color: var(--text);
+  background: var(--surface-inset);
+  box-shadow: inset 0 0 0 1px var(--hairline-strong);
+  font: 600 12px/16px var(--font-ui);
+  white-space: nowrap;
+}
+.dchip::before {
+  content: "";
+  position: absolute;
+  inset: -7px -4px; /* 44 pt hit area */
+}
+.dchip.on {
+  color: var(--chip-on-text);
+  background: var(--chip-on-bg);
+  box-shadow: inset 0 0 0 1px var(--chip-on-line);
+}
+.dchip-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+.dchip-choices .dchip {
+  height: 36px;
+}
+.dock-showing {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-secondary);
+  margin: 0 0 6px;
+}
+.meta .updated {
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+/* ---- price age (C16 to C20, C122): days, never hours; dashes from 3 to 6 days ---- */
+.age-tag {
+  display: inline-block;
+  font: 600 11px/14px var(--font-ui);
+  letter-spacing: 0.01em;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+}
+.age-tag.dashed {
+  padding: 1px 5px;
+  border-radius: 4px;
+  outline: 1.5px dashed var(--stale);
+  outline-offset: 0;
+}
+.age-tag.live {
+  color: var(--text-secondary);
+}
+.row .right,
+.more-trip .right,
+.t-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+.row .right .age-tag,
+.more-trip .right .age-tag {
+  margin-left: 0;
+}
+.ageline .age-tag {
+  margin-right: 6px;
+}
+
+/* ---- the fare sheet (A2 4.6): price and age, flight out, flight home, then the rest ---- */
+.fare-sheet {
+  margin: 4px 0 12px;
+}
+.fs-head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  column-gap: 12px;
+  row-gap: 2px;
+}
+.fs-place {
+  font-size: 20px;
+  line-height: 24px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  min-width: 0;
+}
+.fs-place .code {
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+}
+.fs-price {
+  text-align: right;
+  font-size: 28px;
+  line-height: 32px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.fs-price .price {
+  font: inherit;
+}
+.fs-dates {
+  justify-self: start;
+  min-height: 44px;
+  margin: -12px 0 -12px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+}
+.fs-age {
+  text-align: right;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-tertiary);
+}
+.fs-status {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.shimmer {
+  background: linear-gradient(90deg, var(--text-secondary) 30%, var(--text-tertiary) 50%, var(--text-secondary) 70%) 0 0 / 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer 1.2s linear infinite;
+}
+@keyframes shimmer {
+  to {
+    background-position: -150% 0;
+  }
+}
+.fs-hide {
+  opacity: 0;
+  pointer-events: none;
+  animation: fs-appear 0s 1.5s forwards; /* `Hide` after 1.5 s (C54) */
+}
+@keyframes fs-appear {
+  to {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+.fs-flight {
+  padding: 8px 0;
+  border-top: 1.5px var(--perforation-style) var(--perforation);
+}
+.fs-flight:first-of-type {
+  margin-top: 8px;
+}
+.fs-label {
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}
+.fs-when {
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 700;
+}
+.fs-when sup {
+  font-size: 10px;
+  color: var(--text-tertiary);
+  margin-left: 1px;
+}
+.fs-what {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-secondary);
+}
+.fs-what .low {
+  color: var(--low);
+  font-weight: 600;
+}
+.fs-what .muted {
+  margin-left: 4px;
+}
+.fs-flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 2px;
+}
+.fs-flag {
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--surface-inset);
+}
+.fs-flag.rare {
+  color: var(--rare-on);
+  background: var(--rare-text);
+}
+.fs-bags {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-tertiary);
+  margin: 4px 0 0;
+}
+.fs-actions {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0 4px;
+}
+.fs-main {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  height: 48px;
+  border-radius: 12px;
+  color: var(--text-on-primary);
+  background: var(--primary);
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+}
+.fs-main:active {
+  background: var(--primary-pressed);
+}
+.fs-main[disabled] {
+  opacity: 0.4;
+}
+.fs-more {
+  position: relative;
+  flex: none;
+}
+.fs-more summary {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 48px;
+  border-radius: 12px;
+  color: var(--text);
+  background: var(--surface-inset);
+  box-shadow: inset 0 0 0 1px var(--hairline-strong);
+  font-size: 20px;
+  list-style: none;
+  cursor: pointer;
+}
+.fs-more summary::-webkit-details-marker {
+  display: none;
+}
+.fs-menu {
+  position: absolute;
+  right: 0;
+  bottom: 56px;
+  min-width: 220px;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--surface-elevated);
+  box-shadow: inset 0 0 0 1px var(--hairline), var(--shadow-pop);
+  z-index: 3;
+}
+.fs-menu a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  color: var(--text);
+  font-weight: 600;
+}
+.fs-menu a:active {
+  background: var(--surface-pressed);
+}
+.fs-left {
+  align-self: center;
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+.fs-others {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.fs-other {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  width: 100%;
+  min-height: 56px;
+  padding: 6px 0;
+  border-top: 1px solid var(--hairline);
+}
+.fs-other.on {
+  box-shadow: inset 3px 0 0 var(--primary);
+  padding-left: 8px;
+}
+.fs-other .price {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  font-weight: 700;
+}
+
+/* ---- trains (Audit 4, 2.5): an outline badge, the same in both themes; never a price ---- */
+.by-train {
+  margin: 12px 0;
+}
+.train-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.train-head .caption {
+  margin: 0;
+}
+.train-badge {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--hairline-strong);
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+}
+.train-list,
+.train-states {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+.train-row {
+  padding: 8px 0;
+  border-top: 1px solid var(--hairline);
+}
+.train-route {
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 600;
+}
+.train-day {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.train-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--link);
+  font-weight: 600;
+}
+.train-pick {
+  min-height: 44px;
+}
+.train-recent {
+  margin-top: 4px;
+}
+.train-state > .row {
+  margin-top: 8px;
+}
+.or-train {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin: 8px 0;
+}
+.or-train .caption {
+  margin: 0;
+}
+
+/* ---- layers menu (build-spec §3.2 as amended; C121, C122) ---- */
+.lp-title {
+  margin-top: 10px;
+}
+.lp-title:first-child {
+  margin-top: 0;
+}
+.lp-group {
+  display: flex;
+  flex-direction: column;
+}
+.lp-choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 6px;
+  border-radius: 10px;
+  color: var(--text);
+  font-weight: 500;
+  width: 100%;
+}
+.lp-choice.on {
+  font-weight: 700;
+}
+.lp-choice:active {
+  background: var(--surface-pressed);
+}
+.lp-tick {
+  width: 18px;
+  color: var(--link);
+  font-weight: 700;
+  text-align: center;
+}
+.lp-legend {
+  margin: 8px 0 2px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.sw.rare {
+  background: var(--rare);
+}
+.sw.low {
+  background: var(--low);
+}
+.lp-legend .sw.old {
+  border: 1.5px dashed var(--stale);
+}
+.lp-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.lp-field {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.lp-field input {
+  height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  color: var(--text);
+  background: var(--surface-inset);
+  font: 400 16px/20px var(--font-ui);
+}
+.lp-form .lp-link {
+  width: auto;
+  min-height: 44px;
+}
+.lp-step {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.lp-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: var(--surface-inset);
+  color: var(--text);
+  font-size: 18px;
+  text-align: center;
+}
+.lp-key summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+.lp-left {
+  font-weight: 600;
+}
+
+/* ---- the Dates panel: Return greyed out until Depart is set, and a × to undo it (A1 5.4, A3 3.4) ---- */
+.df {
+  position: relative;
+}
+.df.off {
+  opacity: 0.4;
+}
+.df-x {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 44px;
+  height: 44px;
+  color: var(--text-secondary);
+  font-size: 18px;
+}
+
+/* ---- motion ---- */
+@media (prefers-reduced-motion: reduce) {
+  .shimmer {
+    animation: none;
+    color: var(--text-secondary);
+    background: none;
+  }
+}

@@ -121,3 +121,19 @@ describe("map style files", () => {
     }
   });
 });
+
+describe("Release 2 styles (C82)", () => {
+  it("are Globe and Satellite, reading Release 1's saved names", async () => {
+    const { GLOBE_STYLES, readGlobeStyle, saveGlobeStyle, STYLE_KEY } = await import("./map-style");
+    expect(GLOBE_STYLES.map((s) => s.label)).toEqual(["Globe", "Satellite"]);
+    const m = new Map<string, string>();
+    const store = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };
+    expect(readGlobeStyle(store)).toBe("globe");
+    m.set(STYLE_KEY, "satellite");
+    expect(readGlobeStyle(store)).toBe("satellite");
+    m.set(STYLE_KEY, "calm");
+    expect(readGlobeStyle(store)).toBe("globe");
+    saveGlobeStyle(store, "satellite");
+    expect(m.get(STYLE_KEY)).toBe("satellite");
+  });
+});

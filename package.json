@@ -19,6 +19,7 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p ui/tsconfig.json",
     "fixtures": "node ui/scripts/make-fixtures.mjs",
     "test:e2e": "tsc -p tests/e2e/tsconfig.json && playwright test -c tests/e2e",
+    "ci-local": "sh scripts/gate.sh",
     "export:legs": "tsx scripts/export-legs.ts",
     "build:edge": "tsx scripts/build-edge.ts",
     "edge:dry-run": "tsx scripts/edge-dry-run.ts"

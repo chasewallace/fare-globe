@@ -1,5 +1,23 @@
 // Shared setup for the iPhone e2e suite (Playwright WebKit). See README.md for what this can and can't prove.
+import { readFileSync } from "node:fs";
 import { test as base, expect, type Page } from "@playwright/test";
+
+/** The app runs an hour after its own snapshot, whatever today is. Only Date moves: page.clock would also stop the globe. */
+const built = JSON.parse(readFileSync(new URL("../../public/api/globe.json", import.meta.url), "utf8")).generatedAt as string;
+const SHIFT = Date.parse(built) + 3_600_000 - Date.now();
+function shiftDate(ms: number) {
+  const Real = Date;
+  class Shifted extends Real {
+    constructor(...a: unknown[]) {
+      if (a.length) super(...(a as [number]));
+      else super(Shifted.now());
+    }
+    static now() {
+      return Real.now() + ms;
+    }
+  }
+  globalThis.Date = Shifted as DateConstructor;
+}
 
 export interface SafeArea {
   top: number;
@@ -9,6 +27,8 @@ export interface SafeArea {
 export interface Options {
   /** Emulate the home-screen app: display-mode standalone, navigator.standalone and these safe-area insets. */
   standalone: SafeArea | null;
+  /** Policy reports a test expects, as regex sources. Default none: any other report fails the test. */
+  policyAllow: string[];
 }
 
 /**
@@ -47,11 +67,28 @@ function emulateStandalone(inset: SafeArea) {
   }) as typeof window.getComputedStyle;
 }
 
+/** Every policy report the page raises reaches the console, in WebKit and in Chromium alike. */
+function reportPolicy() {
+  document.addEventListener("securitypolicyviolation", (e) =>
+    console.error(`[csp] ${e.violatedDirective} blocked ${e.blockedURI || "inline"} at ${e.sourceFile || "?"}:${e.lineNumber || 0}`),
+  );
+}
+const POLICY = /^\[csp\]|Content Security Policy|Refused to (load|execute|apply|connect|create|frame)/i;
+
 export const test = base.extend<Options>({
   standalone: [null, { option: true }],
-  page: async ({ page, standalone }, use) => {
+  policyAllow: [[], { option: true }],
+  page: async ({ page, standalone, policyAllow }, use) => {
+    // Audit 4 P0.12: the suite runs with vercel.json's headers on, and any policy report fails the test.
+    const reports: string[] = [];
+    page.on("console", (m) => {
+      if (POLICY.test(m.text()) && !policyAllow.some((a) => new RegExp(a).test(m.text()))) reports.push(m.text());
+    });
+    await page.addInitScript(reportPolicy);
+    await page.addInitScript(shiftDate, SHIFT);
     if (standalone) await page.addInitScript(emulateStandalone, standalone);
     await use(page);
+    expect(reports, "Content-Security-Policy reports").toEqual([]);
   },
 });
 export { expect };
@@ -66,6 +103,12 @@ export async function openApp(page: Page, query = "") {
   await page.goto(`/${query}`);
   await expect(page.locator("#splash")).toHaveClass(/gone/, { timeout: 30_000 });
   await expect(page.locator("#sheet-body .rank-list .row").first()).toBeVisible({ timeout: 30_000 });
+}
+
+/** Open the app at an address that never shows the fare list (Landfall's deep link): wait for the splash only. */
+export async function openAt(page: Page, query: string) {
+  await page.goto(`/${query}`);
+  await expect(page.locator("#splash")).toHaveClass(/gone/, { timeout: 30_000 });
 }
 
 /** True when the page could create a WebGL context (headless WebKit on some Linux boxes can't). */

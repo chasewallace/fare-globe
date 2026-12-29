@@ -13,6 +13,7 @@
 // trip-length filter can still find a short version when the cheapest one is long.
 //
 // multi.json  { generatedAt, asOf, trips: MultiTripDoc[] }, best fuzzy score first, at most MULTI.maxTrips.
+import { fareBeats } from "./freshness";
 import { DOMESTIC_COUNTRIES, HOME_CITIES, MULTI } from "./config";
 import { distanceKm, type Geo } from "./geo";
 import { arrivalDate } from "./join";
@@ -78,11 +79,10 @@ const dn = (date: string) => {
   return n;
 };
 
-/** Cheapest fare per departure day (ties: fresher). */
-function keepCheapest(m: ByDate, f: Fare) {
+/** The best fare per departure day in C22's order: fit, then fresh first, then cheapest, then newest. */
+function keepCheapest(m: ByDate, f: Fare, now: number) {
   const d = dn(f.departDate);
-  const cur = m.get(d);
-  if (!cur || f.priceUsd < cur.priceUsd || (f.priceUsd === cur.priceUsd && f.foundAt > cur.foundAt)) m.set(d, f);
+  if (fareBeats(f, m.get(d), now)) m.set(d, f);
 }
 
 const mins = new WeakMap<ByDate, number>();
@@ -130,19 +130,19 @@ export function indexMulti(fares: Fare[], geo: Geo, now: number): MultiIndex {
     if (fromHome && toHome) continue;
     if (fromHome) {
       if (!abroad(country(to))) continue;
-      if (f.returnDate === null) keepCheapest(byDate(idx.out, to), f);
+      if (f.returnDate === null) keepCheapest(byDate(idx.out, to), f, now);
       else {
         const k = `${to}|${f.departDate}|${f.returnDate}`;
         const cur = rtSeen.get(k);
-        if (!cur || f.priceUsd < cur.priceUsd) rtSeen.set(k, f);
+        if (fareBeats(f, cur, now)) rtSeen.set(k, f); // C22
       }
     } else if (toHome) {
-      if (f.returnDate === null && abroad(country(from))) keepCheapest(byDate(idx.home, from), f);
+      if (f.returnDate === null && abroad(country(from))) keepCheapest(byDate(idx.home, from), f, now);
     } else if (f.returnDate === null) {
       const a = country(from);
       const b = country(to);
       if (!abroad(a) || !abroad(b) || a === b) continue;
-      keepCheapest(byDate(idx.hop, `${from}>${to}`), f);
+      keepCheapest(byDate(idx.hop, `${from}>${to}`), f, now);
       (idx.hopsFrom.get(from) ?? idx.hopsFrom.set(from, new Set()).get(from)!).add(to);
     }
   }

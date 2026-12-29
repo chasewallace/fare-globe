@@ -46,7 +46,8 @@ export function isIndex(x: unknown): x is SnapshotIndex {
   );
 }
 
-const init = (): RequestInit => ({ cache: "no-store", headers: { [BYPASS_HEADER]: "1" } });
+// redirect: "manual": a login redirect fails here instead of fetching the login host (blocked by connect-src, and never saved)
+const init = (): RequestInit => ({ cache: "no-store", redirect: "manual", headers: { [BYPASS_HEADER]: "1" } });
 
 export async function saveSnapshot(cachesApi: CacheStorage, doFetch: Fetch): Promise<SaveResult> {
   let index: unknown;
@@ -75,8 +76,10 @@ export async function saveSnapshot(cachesApi: CacheStorage, doFetch: Fetch): Pro
       if (await cache.match(f.url)) continue;
       try {
         const res = await doFetch(f.url, init());
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        await cache.put(f.url, res);
+        if (!res.ok || !(res.headers.get("content-type") ?? "").includes("json")) throw new Error(`HTTP ${res.status}`);
+        const text = await res.text();
+        JSON.parse(text); // a login page or half a file must never count towards a complete copy
+        await cache.put(f.url, new Response(text, { status: 200, headers: res.headers }));
         fetched++;
       } catch {
         failed++;

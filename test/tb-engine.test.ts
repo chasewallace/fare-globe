@@ -297,9 +297,9 @@ describe("case 3: Central Texas wedding", () => {
 });
 
 describe("ranking", () => {
-  it("adds $5 a day for fares older than 7 days (capped at 30 days)", () => {
+  it("adds $5 a day for fares older than 3 days (capped at 30 days; staleAfterDays is 3, Audit 4 C21)", () => {
     const old = (days: number) => leg("WAS", "LAS", "2027-05-01", "2027-05-04", 300, { foundAt: new Date(NOW - days * 86_400_000).toISOString() });
-    expect(priceTrip(spec("v", vegas("2027-05-02")), memoryLegSource([old(10)]), places, TODAY).best?.rankUsd).toBe(300 + 5 * 3);
+    expect(priceTrip(spec("v", vegas("2027-05-02")), memoryLegSource([old(10)]), places, TODAY).best?.rankUsd).toBe(300 + 5 * 7);
     expect(priceTrip(spec("v", vegas("2027-05-02")), memoryLegSource([old(90)]), places, TODAY).best?.rankUsd).toBe(300 + 5 * 30);
   });
 

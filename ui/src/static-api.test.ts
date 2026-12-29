@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createStaticApi, snapshotUrl } from "./static-api";
-import type { CheapestResponse, CountryResponse, Fare, GlobeResponse } from "./types";
+import { createStaticApi, snapshotUrl, withAges } from "./static-api";
+import type { CheapestResponse, CountryResponse, Fare, GlobeResponse, StatesResponse } from "./types";
 
 const fare = (price: number, depart: string, cc = "AR", oneWay = false): Fare => ({
   price, depart, return: oneWay ? null : "2027-03-01", oneWay, originAirport: "IAD", destAirport: "EZE", destCity: "BUE", destCityName: "Buenos Aires",
@@ -110,5 +110,47 @@ describe("trips that have already left", () => {
     const g = (await at("2027-02-01")("/globe")) as GlobeResponse;
     expect(g.countries.MX.cheapestTrip).toBeNull();
     expect(g.countries.AR.cheapestTrip).toBeNull();
+  });
+});
+
+describe("true ages, and nothing over 7 days (Audit 4 C16 to C21)", () => {
+  const built = "2026-12-13T12:00:00Z", t0 = Date.parse(built);
+  const aged = (price: number, seen: number | string, cc = "AR", depart = "2027-01-10"): Fare => {
+    const f = fare(price, depart, cc);
+    return typeof seen === "string" ? { ...f, seenAt: seen } : { ...f, seenDaysAgo: seen };
+  };
+  it("works seenAt out of an older file's frozen number, and keeps ages true as time passes", () => {
+    let now = t0;
+    const doc = withAges({ generatedAt: built, fares: [aged(400, 2)] }, built, () => now);
+    const f = doc.fares[0];
+    expect([f.seenAt, f.seenDaysAgo, f.stale]).toEqual(["2026-12-11T12:00:00.000Z", 2, false]);
+    now = t0 + 2 * 86_400_000;
+    expect([f.seenDaysAgo, f.stale]).toEqual([4, true]);
+    expect(JSON.parse(JSON.stringify(f)).seenDaysAgo).toBe(4);
+  });
+  it("keeps a seenAt the file already has", () => {
+    const f = withAges({ x: aged(400, "2026-12-12T12:00:00Z") }, built, () => t0).x;
+    expect([f.seenAt, f.seenDaysAgo]).toEqual(["2026-12-12T12:00:00Z", 1]);
+  });
+  const snap: Record<string, unknown> = {
+    globe: { generatedAt: built, asOf: built, countries: { AR: { cheapestTrip: aged(300, 8) }, CL: { cheapestTrip: aged(700, 1, "CL") } } },
+    "globe-2027-01": { generatedAt: built, asOf: built, countries: { AR: { cheapestTrip: aged(300, 8) }, CL: { cheapestTrip: aged(700, 1, "CL") } } },
+    cheapest: { generatedAt: built, asOf: built, fares: [aged(300, 8), aged(700, 1, "CL"), aged(650, 5, "PE")] },
+    "country-AR": { generatedAt: built, asOf: built, country: { cc: "AR", name: "Argentina" }, fares: [aged(300, 8), aged(500, 6)], facts: null },
+    states: { generatedAt: built, asOf: built, states: { NY: { name: "New York", cheapestRoundTrip: aged(90, 9, "US"), fares: [aged(90, 9, "US"), aged(120, 2, "US"), aged(110, 5, "US")] } } },
+    "dates-2027-01": { generatedAt: built, month: "2027-01", countries: { AR: [{ depart: "2027-01-10", price: 300, seenAt: "2026-12-01T00:00:00Z" }, { depart: "2027-01-11", price: 500, seenAt: "2026-12-12T00:00:00Z" }] } },
+  };
+  const api = createStaticApi(async <T,>(name: string) => (structuredClone(snap[name]) as T) ?? null, undefined, () => "2026-12-14", () => t0);
+  it("hides a price over 7 days old on every screen, states included", async () => {
+    expect(((await api("/globe")) as GlobeResponse).countries.AR.cheapestTrip).toBeNull();
+    expect(((await api("/globe?from=2027-01&to=2027-01")) as GlobeResponse).countries.AR.cheapestTrip).toBeNull();
+    expect(((await api("/country/AR")) as CountryResponse).fares.map((f) => f.price)).toEqual([500]);
+    const ny = ((await api("/states")) as StatesResponse).states.NY;
+    expect([ny.cheapestRoundTrip?.price, ny.fares.map((f) => f.price)]).toEqual([120, [120, 110]]);
+    const d = (await api("/dates/2027-01")) as { countries: Record<string, { price: number }[]> };
+    expect(d.countries.AR.map((r) => r.price)).toEqual([500]);
+  });
+  it("lists fresh first: a price seen yesterday beats an older cheaper one (C22)", async () => {
+    expect(((await api("/cheapest")) as CheapestResponse).fares.map((f) => f.price)).toEqual([700, 650]);
   });
 });

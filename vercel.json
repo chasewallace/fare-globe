@@ -7,10 +7,18 @@
   "cleanUrls": false,
   "trailingSlash": false,
   "rewrites": [
-    { "source": "/api/verify", "destination": "/api/verify" },
+    { "source": "/api/live", "destination": "/api/live" },
     { "source": "/api/(.*)", "destination": "/api/$1.json" }
   ],
   "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "Content-Security-Policy", "value": "default-src 'none'; script-src 'self' 'sha256-2CMdpH+7FgmCM+RlEkAnsKTP1DusK81ju2ycv3trN2s='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action https:; frame-ancestors 'none'" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "no-referrer" }
+      ]
+    },
     {
       "source": "/sw.js",
       "headers": [

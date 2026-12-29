@@ -7,7 +7,7 @@ import "./progress.css";
 import { HOME_CITIES } from "../../../src/config";
 import { formatKmToGo, kmToGo } from "../antipode";
 import { esc } from "../dom";
-import { checkLinks, formatDateRange, formatDay, formatPrice } from "../format";
+import { formatDateRange, formatDay, formatPrice } from "../format";
 import type { Fare } from "../types";
 import { ageLine } from "../views";
 import { PROGRESS, pickClosest, type AntipodeRecord, type ProgressDoc } from "./rule";
@@ -96,12 +96,11 @@ export function progressHtml(v: ProgressView): string {
   </div>`;
   let trip = `<div class="pg-none muted">No round trip from DC priced yet.</div>`;
   if (c) {
-    const links = checkLinks(c);
     trip = `<button type="button" class="row pg-trip" data-action="open" data-cc="${esc(c.countryCode)}"><span class="main"><span class="sub">Cheapest round trip that gets closest</span><span class="name">${esc(
       c.destCityName,
     )} · ${esc(c.originAirport)} ⇄ ${esc(c.destAirport)}</span><span class="sub">${esc(formatDateRange(c.depart, c.return))}</span></span><span class="right"><span class="price">${esc(
       formatPrice(c.price),
-    )}</span></span></button>${ageLine(v.asOf, c.seenDaysAgo, { url: links.check, compare: links.compare })}`;
+    )}</span></span></button>${ageLine(c)}`;
   }
   return `<section class="block progress" aria-label="Antipode progress"><div class="caption">Antipode progress</div>${meter}${trip}${recordLine(v)}</section>`;
 }

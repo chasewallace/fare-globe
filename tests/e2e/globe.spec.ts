@@ -5,10 +5,11 @@ const MIN_FPS = Number(process.env.E2E_MIN_FPS ?? 10); // software GL in CI; a r
 const MAX_LOAD_MS = Number(process.env.E2E_MAX_LOAD_MS ?? 10_000);
 
 test.describe("globe", () => {
-  test("loads within budget, with the 2048 map on iPhone", async ({ page }, info) => {
+  test("loads within budget, with the one baked map and never a 4096 one", async ({ page }, info) => {
     const textures: string[] = [];
     page.on("request", (r) => {
-      if (r.url().includes("/generated/textures/")) textures.push(new URL(r.url()).pathname);
+      const path = new URL(r.url()).pathname;
+      if (path.includes("/generated/textures/") || /\/assets\/(globe-mask|satellite)-/.test(path)) textures.push(path);
     });
     await openApp(page);
     const t = await page.evaluate(() => {
@@ -21,14 +22,16 @@ test.describe("globe", () => {
     expect(t.ready).toBeLessThan(MAX_LOAD_MS);
 
     await page.waitForTimeout(1500);
-    expect(textures).toContain("/generated/textures/standard-2048.jpg");
+    // Audit 3 2.4, C83: one baked map, its name hashed by Vite, coloured in the shader for either theme.
+    expect(textures.some((t) => /^\/assets\/globe-mask-[\w-]+\.webp$/.test(t)), textures.join(", ")).toBe(true);
     expect(textures, "an iPhone must not fetch the 4096 map").not.toContain("/generated/textures/standard-4096.jpg");
+    expect(textures.some((t) => t.includes("satellite")), "Satellite loads only when picked").toBe(false);
   });
 
-  test("frame rate while idle-rotating and while dragged (indicative)", async ({ page }, info) => {
+  test("frame rate at rest and while dragged (indicative)", async ({ page }, info) => {
     await openApp(page);
     test.skip(!(await hasWebGL(page)), "no WebGL in this WebKit build");
-    await page.waitForTimeout(2500); // idle rotation starts 1.5 s after load
+    await page.waitForTimeout(2500); // no auto-turn any more (C70): the page at rest
     const idle = await frameStats(page, 3000);
 
     const vp = page.viewportSize()!;
@@ -81,6 +84,9 @@ test.describe("globe", () => {
     test.skip(!(await hasWebGL(page)), "no WebGL in this WebKit build");
     const base = await globePixels(page);
     expect(base.distinct, "the map shows before the loss").toBeGreaterThan(4);
+    // Pins are laid out a beat after the map shows (later in WebKit): count them once they've settled
+    await expect.poll(() => page.locator(".pill").count(), { timeout: 15_000 }).toBeGreaterThan(0);
+    await page.waitForTimeout(1000);
     const pillsBefore = await page.locator(".pill").count();
     const canvasesBefore = await page.locator("#globe canvas").count();
     const outcome = await page.evaluate(async () => {

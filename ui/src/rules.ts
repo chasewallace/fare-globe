@@ -1,4 +1,5 @@
 // Product rules for the v1 additions (Dec 13). Pure, unit-tested in rules.test.ts.
+import { byFitThenFresh } from "../../src/freshness";
 import type { Fare, Layover, Option } from "./types";
 
 /** Layover worth exploring: in a third country, 8–23h = "day stop", 24h+ = "stopover". */
@@ -85,7 +86,7 @@ export function tagsFor(
     const s = bestLayoverStop(f, opts.countryOfAirport);
     if (s) tags.push({ kind: "stop", text: s.text, country: s.country });
   }
-  if (isUnverified(f)) tags.push({ kind: "unverified", text: "Unverified" });
+  if (isUnverified(f)) tags.push({ kind: "unverified", text: "Rare find · check live" }); // C32: never "unverified" on screen
   if (opts.programs) {
     const p = stopoverProgramFor(f, opts.programs);
     if (p) tags.push({ kind: "stopover-program", text: p.tag });
@@ -94,10 +95,11 @@ export function tagsFor(
 }
 
 /** Anywhere order: by price only. Rare finds keep their tag but are not pinned to the top (Pushback). */
-export function sortAnywhere(fares: Fare[]): Fare[] {
+export function sortAnywhere(fares: Fare[], now: number = Date.now()): Fare[] {
+  // C22: trips you'd take first, then fresh first (A1's freshFirst), then cheapest; ties keep their order.
   return fares
     .map((f, i) => ({ f, i }))
-    .sort((a, b) => a.f.price - b.f.price || a.i - b.i)
+    .sort((a, b) => byFitThenFresh(a.f, b.f, now) || a.i - b.i)
     .map((x) => x.f);
 }
 
@@ -127,5 +129,5 @@ export function pinnedRareFind(fares: Fare[]): Fare | null {
   return sortAnywhere(fares.filter((f) => f.rareFind === true))[0] ?? null;
 }
 
-/** "Rare find · unverified" until the backend sets verified, then "Rare find". */
-export const rareFindLabel = (f: Pick<Fare, "verified">) => (f.verified === true ? "Rare find" : "Rare find · unverified");
+/** C32: `Rare find · check live`, never "unverified". It loses `· check live` only once a live check confirms it (the fare sheet). */
+export const rareFindLabel = (_f?: Pick<Fare, "verified">) => "Rare find · check live";
